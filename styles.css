@@ -1198,7 +1198,15 @@ body.popup-open{overflow:hidden}
 .founder__quote figcaption{margin-top:14px;color:var(--frost)}
 .founder__line{margin:clamp(18px,2.4vw,24px) 0 0;color:var(--frost)}
 #faq .faq__list{margin-top:clamp(22px,3vw,32px)}
-#faq .qa__q{font-family:var(--body);font-weight:600;font-size:18px;letter-spacing:0;text-transform:none;padding:18px 0 8px;margin:0}
+#faq .qa__h{margin:0}
+.qa__btn{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;
+  padding:14px 0;background:none;border:0;cursor:pointer;text-align:left;color:inherit;
+  font-family:var(--body);font-weight:600;font-size:18px;line-height:1.35;
+}
+.qa__btn .qa__i{margin-left:auto}
+.qa__btn[aria-expanded="true"] .qa__i::after{opacity:0}
+#faq .qa__a{padding:0 0 18px}
 #faq .qa__a a{display:inline-block;padding-block:11px;margin-block:-11px}
 
 /* The buy box (#packs). Flavor cards sit side by side even on a phone. */

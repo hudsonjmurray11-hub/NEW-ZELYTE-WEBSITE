@@ -14,7 +14,7 @@
      2b. Sticky mobile CTA           11. Mono scramble
      3. Loader
      4. Reveals                      12b. One time / Subscribe & save
-     5. Mobile menu                  13. Email capture
+     5. Mobile menu + accordion                  13. Email capture
      6. The orbit                    13b. Waitlist popup
                                      13c. Pack builder + checkout
                                      14. Pouch stacking
@@ -420,6 +420,18 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
   }
+
+
+  /* 5a. QUESTIONS ACCORDION ---------------------------------------------- */
+  $$('.qa__btn[aria-controls]').forEach(function (btn) {
+    var panel = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!panel) return;
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      panel.hidden = !open;
+    });
+  });
 
 
   /* 5b. MARQUEE -----------------------------------------------------------
