@@ -103,12 +103,10 @@
   </div>
 </header>
 
-<!-- Sticky mobile CTA. Below 820 the stylesheet hides .nav__cta and shows
-     this instead, so exactly one CTA is in the chrome at every width. Written
-     before .menu in source order so an open menu paints over it; main.js
-     section 2b toggles .is-on and hides it over #capture. -->
+<!-- Sticky mobile CTA. main.js section 2b shows it only while no other CTA
+     is on screen, and never over the footer. -->
 <div class="cta-bar" id="cta-bar">
-  <span class="cta-bar__text">January 2027, limited</span>
+  <span class="cta-bar__text">3 tins · <span data-cfg="PRICE_3"></span></span>
   <a class="btn" data-cta></a>
 </div>
 

@@ -163,17 +163,15 @@
       <a href="faq.html">FAQ</a>
       <a href="account.html">Account</a>
     </nav>
-    <a class="btn nav__cta" href="#bundles">Bundles</a>
+    <a class="btn nav__cta" data-cta></a>
     <button class="nav__toggle" id="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
   </div>
 </header>
 
-<!-- Sticky mobile CTA. Below 820 the stylesheet hides .nav__cta and shows
-     this instead, so exactly one CTA is in the chrome at every width. Written
-     before .menu in source order so an open menu paints over it; main.js
-     section 2b toggles .is-on and hides it over #capture. -->
+<!-- Sticky mobile CTA. main.js section 2b shows it only while no other CTA
+     is on screen, and never over the footer. -->
 <div class="cta-bar" id="cta-bar">
-  <span class="cta-bar__text">First batch, January 2027</span>
+  <span class="cta-bar__text">3 tins · <span data-cfg="PRICE_3"></span></span>
   <a class="btn" data-cta></a>
 </div>
 
@@ -206,7 +204,7 @@
             </h1>
             <p class="lede reveal">Dark and tart, not sweet. <span data-formula="sodium.mg" data-fmt="compact">55mg</span> sodium and <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> caffeine, released under your lip. Use one to three per session.</p>
             <div class="hero__actions reveal">
-              <a class="btn" href="#bundles">See bundles</a>
+              <a class="btn" data-cta></a>
               <a class="btn btn--ghost" href="#inside">What's inside</a>
             </div>
             <ul class="stats pdp__spec reveal">
@@ -407,7 +405,7 @@
             <div class="buy__price"><span class="m-sub">$30</span><span class="m-one">$33</span></div>
             <p class="buy__unit"><span class="m-sub"><s>$33.00</s> · $10.00 per tin · save $3.00</span><span class="m-one">$11.00 per tin</span></p>
             <ul class="buy__list"><li><span data-formula="perTin.x3">54</span> pouches total</li><li>3 tins of your choice</li><li>Mix &amp; match flavors</li></ul>
-            <a class="btn buy__btn" href="#capture" data-pack="pro">Notify me</a>
+            <a class="btn buy__btn" data-cta data-pack="pro"></a>
           </article>
           <article class="buy__card reveal">
             <span class="buy__tag buy__tag--ghost">Best value</span>
@@ -416,7 +414,7 @@
             <p class="buy__unit"><span class="m-sub"><s>$55.00</s> · $9.00 per tin · save $10.00</span><span class="m-one"><s>$55.00</s> · $10.00 per tin · save $5.00</span></p>
             <p class="buy__note m-sub">Best value per tin</p>
             <ul class="buy__list"><li><span data-formula="perTin.x5">90</span> pouches total</li><li>5 tins of your choice</li><li>Mix &amp; match flavors</li></ul>
-            <a class="btn btn--ghost buy__btn" href="#capture" data-pack="elite">Notify me</a>
+            <a class="btn btn--ghost buy__btn" data-cta data-pack="elite"></a>
           </article>
         </div>
         <!-- The shipping promise. It used to be the one line below, which is

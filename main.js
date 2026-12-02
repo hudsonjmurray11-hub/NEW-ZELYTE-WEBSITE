@@ -12,7 +12,7 @@
      1c. Site config                 10. Magnetic buttons
      2. Nav height
      2b. Sticky mobile CTA           11. Mono scramble
-     3. Loader                       12. Sticky bar updates
+     3. Loader
      4. Reveals                      12b. One time / Subscribe & save
      5. Mobile menu                  13. Email capture
      6. The orbit                    13b. Waitlist popup
@@ -273,47 +273,36 @@
 
 
   /* 2b. STICKY MOBILE CTA -------------------------------------------------
-     Below 820 the stylesheet hides .nav__cta, so this bar is the only CTA in
-     the chrome. It shows once the first card is behind you and hides again
-     over the page's own #capture — a "join the list" bar floating on top of
-     the actual signup form is noise, not a conversion.
+     Below 820 the stylesheet hides .nav__cta and shows #cta-bar instead. The
+     bar is on screen only while no other CTA is: an IntersectionObserver
+     tracks every [data-cta] and [data-cta-label] outside the bar, plus the
+     footer, and the bar shows when none of them is in view. No scroll
+     listener.
 
-     Visibility is a class, set by updateCtaBar() from section 12.
-
-     Nothing here reads window.innerWidth. The bar's existence is a CSS media
-     query and JS does not duplicate that decision; toggling a class on a
-     display:none element is free and cannot disagree with the breakpoint.
+     Nothing here reads window.innerWidth. Above 820 the bar is display:none
+     and toggling a class on it costs nothing.
      ---------------------------------------------------------------------- */
   var ctaBar = $('#cta-bar');
-  var ctaAnchor = $('#main .stack__item');       // the hero slot
-  var ctaHide = $('#signup') || $('#capture');
-
-  function updateCtaBar() {
-    if (!ctaBar) return;
-    var on = true;
-
-    /* Past the hero. offsetHeight (not innerHeight) so a --flow hero, which
-       is shorter than a screen, still resolves at its own real bottom. */
-    if (ctaAnchor) {
-      var r = ctaAnchor.getBoundingClientRect();
-      on = r.bottom < window.innerHeight * 0.6;
-    }
-    /* Off from the moment the capture card arrives, and it stays off. Testing
-       `bottom > 0` as well would switch it back on for the last sliver of the
-       page, once capture has scrolled past and only the footer is left — a bar
-       that vanishes and then reappears at the very bottom, over a footer that
-       already carries every link. Reaching the signup form is the end of the
-       bar's job. */
-    if (on && ctaHide && ctaHide.getBoundingClientRect().top < window.innerHeight) {
-      on = false;
-    }
-    ctaBar.classList.toggle('is-on', on);
-    /* Inert to the keyboard and to AT while it is off screen, so tabbing does
-       not land on an invisible button. visibility:hidden already handles this
-       in browsers that support inert; this covers the rest. */
-    ctaBar.setAttribute('aria-hidden', on ? 'false' : 'true');
-    var btn = $('a,button', ctaBar);
-    if (btn) btn.tabIndex = on ? 0 : -1;
+  if (ctaBar && 'IntersectionObserver' in window) {
+    var inView = new Set();
+    var watched = $$('[data-cta],[data-cta-label],.footer').filter(function (n) {
+      return !ctaBar.contains(n);
+    });
+    var barBtn = $('a,button', ctaBar);
+    var setBar = function (on) {
+      ctaBar.classList.toggle('is-on', on);
+      /* Out of the tab order and the accessibility tree while it is off. */
+      ctaBar.setAttribute('aria-hidden', on ? 'false' : 'true');
+      if (barBtn) barBtn.tabIndex = on ? 0 : -1;
+    };
+    setBar(false);
+    var barIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target);
+      });
+      setBar(inView.size === 0);
+    });
+    watched.forEach(function (n) { barIO.observe(n); });
   }
 
 
@@ -619,12 +608,6 @@
       })(performance.now());
     });
   }
-
-
-  /* 12. STICKY BAR UPDATES ------------------------------------------------- */
-  window.addEventListener('scroll', updateCtaBar, { passive: true });
-  window.addEventListener('resize', updateCtaBar, { passive: true });
-  updateCtaBar();
 
 
   /* 14. POUCH STACKING -----------------------------------------------------
