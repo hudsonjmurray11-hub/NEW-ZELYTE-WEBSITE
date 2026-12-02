@@ -1241,6 +1241,21 @@ body.popup-open{overflow:hidden}
 }
 
 
+/* 22b HOMEPAGE SECTIONS ================================================== */
+.strip{
+  margin:0 var(--frame) var(--frame);padding:18px var(--gutter);max-width:none;
+  border-block:1px solid var(--hair-dark);
+  color:var(--chalk);font-size:16px;line-height:1.7;text-align:center;
+}
+.strip span{white-space:nowrap}
+.how,.why{margin:clamp(22px,3vw,32px) 0 0;padding:0;list-style:none;display:grid;gap:14px;font-size:clamp(17px,1.4vw,19px)}
+.how{counter-reset:how}
+.how li{counter-increment:how;display:grid;grid-template-columns:36px 1fr;align-items:baseline}
+.how li::before{content:counter(how) ".";font-family:var(--data);font-weight:500;color:var(--voltage)}
+.why li{border-top:1px solid var(--hair-light);padding-top:14px}
+.note{margin:clamp(20px,2.6vw,28px) 0 0;color:var(--iron)}
+
+
 /* 23 LEGAL PAGES ==========================================================
    privacy / terms / shipping, and the long-form founder story. Straight prose,
    which the rest of the site has almost none of — every other page is

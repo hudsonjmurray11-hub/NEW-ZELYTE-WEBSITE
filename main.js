@@ -1133,7 +1133,7 @@
      CFG.SHOP and opens its secure checkout. Each flavor mix is its own variant,
      so the split arrives on the order as the line item itself.
 
-     GATED TWICE. On #bundles existing, like every other block here, and on
+     GATED TWICE. On the packs section existing, like every other block here, and on
      SALES_OPEN in config.js — until launch the authored "Notify me" and its
      href="#capture" stand untouched on every host, localhost included.
      checkout() re-checks the flag itself, so nothing can create a cart
@@ -1158,7 +1158,7 @@
   };
 
   var salesOpen = CFG.SALES_OPEN === true;
-  var bundles = $('#bundles');
+  var bundles = $('#packs') || $('#bundles');
 
   if (bundles && salesOpen) {
     (function () {
