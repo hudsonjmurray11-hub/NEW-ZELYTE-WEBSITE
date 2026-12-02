@@ -8,7 +8,7 @@
      03 Type               16 Questions           22 Reduced motion
      04 Buttons            17 Forms               22b Homepage sections
      05 Lockup             17c Popup              22c Type and tap targets
-     06 The Split          17d Pack builder       23 Legal pages
+                           17d Pack builder       23 Legal pages
      08 Floating nav       18 Purchase option + timeline
      08c Sticky mobile CTA 18e Supplement Facts
      08b Cards
@@ -178,34 +178,6 @@ p{max-width:68ch}
 /* Nav wears the wordmark alone. The footer keeps the full lockup. */
 .lockup--word .lockup__icon{display:none}
 .lockup--word{gap:0}
-
-
-/* 06 THE SPLIT ============================================================
-   Instrumentation. Elements only — no gradient functions anywhere.
-   ========================================================================== */
-.split{width:100%}
-.split__rule{
-  position:relative;height:5px;
-  border-bottom:1px solid var(--iron);
-  display:flex;justify-content:space-between;align-items:flex-end;
-}
-.split__rule i{width:1px;height:3px;background:var(--iron);flex:none}
-.split__rule i:first-child,.split__rule i:last-child{height:5px}
-.split__fill{
-  position:absolute;left:0;right:0;bottom:-1px;height:1px;
-  background:var(--voltage);
-  transform:scaleX(var(--p,0));transform-origin:left center;
-}
-.split__labels{
-  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
-  margin-top:7px;
-  font-family:var(--data);font-weight:400;font-size:13px;
-  letter-spacing:.05em;text-transform:uppercase;color:var(--iron);
-}
-.split__label{flex:1;text-align:center}
-.split--dark .split__rule{border-bottom-color:var(--frost)}
-.split--dark .split__rule i{background:var(--frost)}
-.split--dark .split__labels{color:var(--frost)}
 
 
 /* 08 FLOATING NAV =========================================================
@@ -646,7 +618,6 @@ html.js .reveal.is-now{transition:none}
      capture section at phone widths. Reset the basis with the direction. */
   .capture__form .capture__input{flex:0 0 auto;width:100%}
   .capture__form .btn{width:100%}
-  .split__label{display:none}
   .timeline li{grid-template-columns:1fr;gap:6px}
 }
 

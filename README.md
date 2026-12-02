@@ -459,12 +459,6 @@ overshoot is the brand — do not "fix" it.** Never letter-space the wordmark.
 The **nav** uses `.lockup--word` (wordmark alone). The **footer** keeps the
 full icon + wordmark, so the measured geometry still ships.
 
-### The Split
-
-Instrumentation, not decoration. Elements only, no gradient functions.
-`.split` (dividers) · `.split--dark` · `.split--progress` (pinned page
-progress) · `.split--track` (the 25:00 fill).
-
 ## Layout and motion
 
 Every section is a rounded card on black, in normal document flow. Nothing
