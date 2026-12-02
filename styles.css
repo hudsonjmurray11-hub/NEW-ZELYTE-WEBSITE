@@ -1192,6 +1192,9 @@ body.popup-open{overflow:hidden}
 .inside__line{margin:clamp(18px,2.4vw,24px) 0 0;font-weight:600}
 .inside__more{margin:6px 0 0}
 .inside__more a{display:inline-flex;align-items:center;min-height:44px;color:var(--voltage);text-underline-offset:3px}
+.founder{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
+.founder__img{width:100%;height:auto;border-radius:calc(var(--r-card) - 6px)}
+@media (min-width:820px){.founder{grid-template-columns:1fr 1fr}}
 .founder__quote{margin:clamp(22px,3vw,32px) 0 0}
 .founder__quote blockquote{margin:0}
 .founder__quote p{font-size:clamp(18px,1.9vw,22px);line-height:1.45;color:var(--chalk);max-width:46ch;margin:0}
