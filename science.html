@@ -40,10 +40,6 @@
   </symbol>
 </svg>
 
-<div class="split split--progress" id="scroll-progress" role="progressbar" aria-label="Page scroll progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <div class="split__rule"><span class="split__fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-</div>
-
 <header class="nav" id="nav">
   <div class="nav__inner">
     <a class="lockup lockup--word" href="index.html" aria-label="ZELYTE home"><span class="lockup__word">ZELYTE</span></a>
@@ -65,7 +61,7 @@
      section 2b toggles .is-on and hides it over #capture. -->
 <div class="cta-bar" id="cta-bar">
   <span class="cta-bar__text">40mg caffeine per pouch</span>
-  <a class="btn" href="index.html#capture">Get early access</a>
+  <a class="btn" data-cta></a>
 </div>
 
 <div class="menu" id="menu" hidden>
@@ -92,7 +88,7 @@
         </h1>
         <p class="lede reveal">The pouch sits under your lip. Your mouth absorbs it over 25 minutes. No bottle, no swallowing.</p>
         <div class="hero__actions reveal">
-          <a class="btn" href="index.html#capture">Get early access</a>
+          <a class="btn" data-cta></a>
           <a class="btn btn--ghost" href="#buccal">How it absorbs</a>
         </div>
         <div class="split hero__split reveal" aria-hidden="true" style="max-width:640px">
@@ -132,30 +128,25 @@
   </div>
 
   <!-- ============ THE 25:00 WINDOW ============ -->
-  <div class="stack__item stack__item--tall" id="how-item">
+  <div class="stack__item" id="how-item">
     <section class="stack__card is-dark" id="window" aria-labelledby="win-h">
       <div class="wrap">
         <p class="eyebrow">The window</p>
         <h2 class="display" id="win-h">What 25 minutes looks like.</h2>
-        <div class="how__clock"><span id="how-clock">00:00</span></div>
-        <div class="split split--track split--dark" aria-hidden="true">
-          <div class="split__rule"><span class="split__fill" id="how-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="split__labels"><span>00:00</span><span class="split__label">Active window</span><span>25:00</span></div>
-        </div>
-        <ol class="how__stages" id="how-stages">
-          <li class="stage" data-at="0.02">
+        <ol class="how__stages">
+          <li class="stage">
             <span class="stage__t">00:00</span><h3 class="stage__h3">Wetting</h3>
             <p>Saliva reaches the blend. Salts start dissolving.</p>
           </li>
-          <li class="stage" data-at="0.28">
+          <li class="stage">
             <span class="stage__t">00:04</span><h3 class="stage__h3">Mineral release</h3>
             <p>Sodium and chloride release steadily.</p>
           </li>
-          <li class="stage" data-at="0.55">
+          <li class="stage">
             <span class="stage__t">00:12</span><h3 class="stage__h3">Caffeine mid-window</h3>
             <p>Caffeine is fully on board.</p>
           </li>
-          <li class="stage" data-at="0.82">
+          <li class="stage">
             <span class="stage__t">00:25</span><h3 class="stage__h3">Window closes</h3>
             <p>Released. Take it out, or start the next.</p>
           </li>

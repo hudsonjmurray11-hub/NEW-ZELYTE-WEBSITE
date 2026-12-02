@@ -89,10 +89,6 @@
   </symbol>
 </svg>
 
-<div class="split split--progress" id="scroll-progress" role="progressbar" aria-label="Page scroll progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <div class="split__rule"><span class="split__fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-</div>
-
 <header class="nav" id="nav">
   <div class="nav__inner">
     <a class="lockup lockup--word" href="index.html" aria-label="ZELYTE home"><span class="lockup__word">ZELYTE</span></a>
@@ -113,7 +109,7 @@
      section 2b toggles .is-on and hides it over #capture. -->
 <div class="cta-bar" id="cta-bar">
   <span class="cta-bar__text">January 2027, limited</span>
-  <a class="btn" href="#capture">Get early access</a>
+  <a class="btn" data-cta></a>
 </div>
 
 <div class="menu" id="menu" hidden>
@@ -152,7 +148,7 @@
             </h1>
             <p class="eyebrow hero__kicker scramble reveal">ELECTROLYTES AND CAFFEINE IN A POUCH.</p>
             <div class="hero__actions reveal">
-              <a class="btn" href="#capture">Get early access</a>
+              <a class="btn" data-cta></a>
               <a class="btn btn--ghost" href="#how-it-works">How it works</a>
             </div>
             <div class="split hero__split reveal" aria-hidden="true">
@@ -203,34 +199,26 @@
     </section>
   </div>
 
-  <!-- ============ HOW IT WORKS — scroll-linked, --tall supplies the travel ===
-       The height is a CLASS, not an inline style: an inline height cannot be
-       overridden by the reduced-motion rule that flattens the stack, which
-       left this item 3 screens tall with an un-stuck card inside it. -->
-  <div class="stack__item stack__item--tall" id="how-item">
+  <!-- ============ HOW IT WORKS ============ -->
+  <div class="stack__item" id="how-item">
     <section class="stack__card" id="how-it-works" aria-labelledby="how-h">
       <div class="wrap">
         <p class="eyebrow">How it works</p>
         <h2 class="display" id="how-h">One pouch, start to finish.</h2>
-        <div class="how__clock"><span id="how-clock">00:00</span></div>
-        <div class="split split--track" aria-hidden="true">
-          <div class="split__rule"><span class="split__fill" id="how-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="split__labels"><span>00:00</span><span class="split__label">Active window</span><span>25:00</span></div>
-        </div>
-        <ol class="how__stages" id="how-stages">
-          <li class="stage" data-at="0.02">
+        <ol class="how__stages">
+          <li class="stage">
             <span class="stage__t">00:00</span><h3 class="stage__h3">Pouch in</h3>
             <p>Under the lip. Keep going.</p>
           </li>
-          <li class="stage" data-at="0.28">
+          <li class="stage">
             <span class="stage__t">00:04</span><h3 class="stage__h3">Electrolytes releasing</h3>
             <p>Sodium and chloride start releasing.</p>
           </li>
-          <li class="stage" data-at="0.55">
+          <li class="stage">
             <span class="stage__t">00:12</span><h3 class="stage__h3">Caffeine peak</h3>
             <p>Caffeine is fully on board.</p>
           </li>
-          <li class="stage" data-at="0.82">
+          <li class="stage">
             <span class="stage__t">00:25</span><h3 class="stage__h3">Still going</h3>
             <p>Window closes. Take it out.</p>
           </li>
@@ -419,7 +407,8 @@
 
   <!-- ============ LAUNCH LIST ============ -->
   <div class="stack__item">
-    <section class="stack__card" id="capture" aria-labelledby="cap-h">
+    <section class="stack__card" id="signup" aria-labelledby="cap-h">
+      <span id="capture"></span><!-- old links, including the ones in the policy text -->
       <div class="wrap">
         <p class="eyebrow reveal">Launch list</p>
         <h2 class="display" id="cap-h">
@@ -442,7 +431,7 @@
           </div>
           <label class="visually-hidden" for="email">Email address</label>
           <input class="capture__input" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
-          <button class="btn" type="submit">Get early access</button>
+          <button class="btn" type="submit" data-cta-label></button>
         </form>
         <p class="capture__micro" id="signup-status" role="status" aria-live="polite">No spam. One email when the first batch ships.</p>
       </div>

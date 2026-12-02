@@ -1,21 +1,22 @@
 /* ==========================================================================
    ZELYTE — main.js (v2)
-   Shared by all thirteen pages. No libraries. One IntersectionObserver for
-   reveals, one requestAnimationFrame loop for everything scroll-linked.
-   Every page-specific block is gated on its elements existing.
+   Shared by every page. No libraries. Nothing here is tied to scroll position
+   except the sticky CTA bar. Every page-specific block is gated on its
+   elements existing.
 
    Accounts live in auth.js, which the six account pages load alongside this.
    Credentials for both come from config.js.
 
-     1. Helpers + reduced motion      8. Scroll: timeline, the pan, the tin
+     1. Helpers + reduced motion      8. mm:ss
      1b. Formula: hydrate + drift     9. Counters
-     2. Nav height                   10. Magnetic buttons
+     1c. Site config                 10. Magnetic buttons
+     2. Nav height
      2b. Sticky mobile CTA           11. Mono scramble
-     3. Loader                       12. The rAF loop
+     3. Loader                       12. Sticky bar updates
      4. Reveals                      12b. One time / Subscribe & save
      5. Mobile menu                  13. Email capture
      6. The orbit                    13b. Waitlist popup
-     7. Card stack                   13c. Pack builder + checkout
+                                     13c. Pack builder + checkout
                                      14. Pouch stacking
                                      15. Reviews (reviews.js, flag-gated)
    ========================================================================== */
@@ -243,6 +244,25 @@
   }
 
 
+  /* 1c. SITE CONFIG --------------------------------------------------------
+     config.js holds the button label, the button target, the prices, the
+     shipping line and the ship date. Nothing else does. [data-cta] is a button
+     that gets both label and target; [data-cta-label] gets the label only (the
+     submit buttons); [data-cfg="KEY"] shows that value.
+
+     An #anchor target that is not on this page is on the homepage.
+     ---------------------------------------------------------------------- */
+  var CFG = window.ZELYTE_CONFIG || {};
+
+  function ctaHref() {
+    var h = String(CFG.CTA_HREF || '');
+    return h.charAt(0) === '#' && !document.getElementById(h.slice(1)) ? '/' + h : h;
+  }
+  $$('[data-cfg]').forEach(function (n) { n.textContent = CFG[n.dataset.cfg] || ''; });
+  $$('[data-cta],[data-cta-label]').forEach(function (n) { n.textContent = CFG.CTA_LABEL || ''; });
+  $$('[data-cta]').forEach(function (n) { n.setAttribute('href', ctaHref()); });
+
+
   /* 2. NAV HEIGHT --------------------------------------------------------- */
   var nav = $('#nav');
   function measureNav() {
@@ -258,11 +278,7 @@
      over the page's own #capture — a "join the list" bar floating on top of
      the actual signup form is noise, not a conversion.
 
-     Visibility is a class, and the class is set from updateScroll() inside the
-     existing rAF loop. No second scroll listener: section 12 is deliberately
-     the only one on the page, and under reduced motion it is never registered
-     at all — which is why CSS section 22 renders the bar visible outright
-     rather than waiting for an .is-on that would never arrive.
+     Visibility is a class, set by updateCtaBar() from section 12.
 
      Nothing here reads window.innerWidth. The bar's existence is a CSS media
      query and JS does not duplicate that decision; toggling a class on a
@@ -270,7 +286,7 @@
      ---------------------------------------------------------------------- */
   var ctaBar = $('#cta-bar');
   var ctaAnchor = $('#main .stack__item');       // the hero slot
-  var ctaHide = $('#capture');
+  var ctaHide = $('#signup') || $('#capture');
 
   function updateCtaBar() {
     if (!ctaBar) return;
@@ -531,232 +547,10 @@
   }
 
 
-  /* 7. CARD STACK ---------------------------------------------------------- */
-  var stackItems = $$('.stack__item').filter(function (el) {
-    return !el.classList.contains('stack__item--flow');
-  });
-
-  function updateStack() {
-    for (var i = 0; i < stackItems.length; i++) {
-      var card = $('.stack__card', stackItems[i]);
-      if (!card) continue;
-      var next = stackItems[i].nextElementSibling;
-      if (!next) { card.style.transform = ''; card.style.opacity = ''; continue; }
-      // How much of the viewport the incoming section has claimed.
-      var cover = clamp((window.innerHeight - next.getBoundingClientRect().top) / window.innerHeight, 0, 1);
-      card.style.transform = 'scale(' + (1 - 0.06 * cover).toFixed(4) + ')';
-      card.style.opacity = (1 - 0.5 * cover).toFixed(3);
-    }
-  }
-
-
-  /* 8b. THE REEL — a frame sequence scrubbed by scroll ---------------------
-     Both product pages; every line below is gated on #reel-item. Each page
-     says where its frames live and how many there are on #reel itself
-     (data-frames, data-last), because the two clips stop on different frames
-     — each one ends on the last frame before its baked-in callouts begin.
-
-     Frames, not <video>. Setting currentTime on scroll is choppy on desktop
-     and close to broken on iOS Safari, so the clip ships as 97 JPEGs and is
-     drawn to a canvas. Two sets: lg (1600w) and sm (1100w), chosen by how
-     many device pixels the frame actually covers.
-
-     Loading never touches the hero. It starts after window load, coarse to
-     fine (every 8th frame, then 4th, 2nd, the rest), and drawReel falls back
-     to the nearest frame that HAS loaded — so a fast scroll on a slow line
-     steps through a lower frame rate instead of flashing blank.
-
-     The card's background is re-sampled per frame from the footage's own
-     top corners, because the studio pink drifts across the clip (#E5D2D3 to
-     #FBE9E9) and a fixed color would show the frame edge as a seam. Sampled
-     once per image on load, never per draw. */
-  var reelItem = $('#reel-item');
-  var reel = $('#reel');
-  var reelCanvas = $('#reel-canvas');
-  var reelFill = $('#reel-fill');
-  var reelStep = $('#reel-step');
-  var reelBeats = $$('#reel .reel__beat');
-  var REEL_LAST = reel ? parseInt(reel.dataset.last, 10) || 0 : 0;
-  var REEL_PATH = reel ? reel.dataset.frames : '';
-  var REEL_END = 0.8;            // the clip ends here; the rest draws callouts
-  var reelImgs = [], reelBg = [], reelCtx = null, reelDrawn = -1, reelWant = 0;
-  var lastReelBeat = -1;
-
-  function drawReel(i) {
-    reelWant = i;
-    if (!reelCtx) return;
-    var j = i;
-    while (j >= 0 && !reelImgs[j]) j--;               // nearest loaded, below
-    if (j < 0) { j = i; while (j <= REEL_LAST && !reelImgs[j]) j++; }  // or above
-    if (j > REEL_LAST || j === reelDrawn) return;
-    reelCtx.drawImage(reelImgs[j], 0, 0, reelCanvas.width, reelCanvas.height);
-    if (reelBg[j]) reel.style.setProperty('--reel-bg', reelBg[j]);
-    reelDrawn = j;
-  }
-
-  function startReel() {
-    if (reelCtx) return;
-    var frame = $('#reel-frame');
-    var px = (frame ? frame.getBoundingClientRect().width : window.innerWidth) *
-             Math.min(window.devicePixelRatio || 1, 1.5);
-    var set = px > 1200 ? 'lg' : 'sm';
-    reelCanvas.width = set === 'lg' ? 1600 : 1100;
-    reelCanvas.height = set === 'lg' ? 900 : 618;
-    reelCtx = reelCanvas.getContext('2d');
-
-    var probe = document.createElement('canvas');
-    probe.width = probe.height = 1;
-    var pctx = probe.getContext('2d', { willReadFrequently: true });
-    function sample(img) {
-      // Average of the two top corners, 5% x 6% each, into one pixel.
-      var w = img.naturalWidth, h = img.naturalHeight, c = [0, 0, 0];
-      [0, w * 0.95].forEach(function (x) {
-        pctx.clearRect(0, 0, 1, 1);
-        pctx.drawImage(img, x, 0, w * 0.05, h * 0.06, 0, 0, 1, 1);
-        var d = pctx.getImageData(0, 0, 1, 1).data;
-        c[0] += d[0]; c[1] += d[1]; c[2] += d[2];
-      });
-      return 'rgb(' + (c[0] >> 1) + ',' + (c[1] >> 1) + ',' + (c[2] >> 1) + ')';
-    }
-
-    var order = [], seen = {};
-    [8, 4, 2, 1].forEach(function (step) {
-      for (var n = 0; n <= REEL_LAST; n += step) if (!seen[n]) { seen[n] = 1; order.push(n); }
-    });
-    if (!seen[REEL_LAST]) order.push(REEL_LAST);
-    order.forEach(function (n) {
-      var img = new Image();
-      img.decoding = 'async';
-      img.onload = function () {
-        try { reelBg[n] = sample(img); } catch (e) { /* tainted canvas: keep the fallback */ }
-        reelImgs[n] = img;
-        reelDrawn = -1;               // a closer frame may now exist
-        drawReel(reelWant);
-        reel.classList.add('is-drawn');
-      };
-      img.src = REEL_PATH + '/' + set + '/f' + ('00' + n).slice(-3) + '.jpg';
-    });
-    // The reader may already be inside the reel when load fires.
-    updateScroll();
-  }
-
-  if (reelItem && reel && reelCanvas && REEL_PATH && REEL_LAST && !reduced) {
-    reel.classList.add('is-live');
-    // Callouts start undrawn and the first beat leads; updateScroll takes it
-    // from there. With JS off both stay at their authored end state.
-    for (var rk = 1; rk <= 4; rk++) reel.style.setProperty('--k' + rk, 0);
-    reelBeats.forEach(function (b, i) { b.classList.toggle('is-on', i === 0); });
-    if (document.readyState === 'complete') startReel();
-    else window.addEventListener('load', startReel);
-  }
-
-
-  /* 8. SCROLL — PAGE PROGRESS, 25:00 TIMELINE, THE PAN, THE PRODUCT TIN ---- */
-  var progressFill = $('#scroll-progress .split__fill');
-  var progressEl = $('#scroll-progress');
-  var how = $('#how-item') || $('#how-it-works');
-  var howFill = $('#how-fill');
-  var howClock = $('#how-clock');
-  var stages = $$('#how-stages .stage');
-  var tin = $('.orbit__tin');
-  var lastPct = -1;
-
-  // Product pages only. Every one of these is null elsewhere, and each block
-  // below is gated on that, so the other five pages run exactly as before.
-  var panItem = $('#pan-item');
-  var panTrack = $('#pan-track');
-  var panFill = $('#pan-fill');
-  var panStep = $('#pan-step');
-  var pdpHero = $('#pdp-hero');
-  var pdpTin = $('#pdp-tin');
-  var lastStep = -1;
-
+  /* 8. mm:ss, for the counters ---------------------------------------------- */
   function mmss(sec) {
     var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-  }
-
-  function updateScroll() {
-    var y = window.pageYOffset;
-    if (nav) nav.classList.toggle('is-stuck', y > 8);
-
-    var max = root.scrollHeight - window.innerHeight;
-    var p = max > 0 ? clamp(y / max, 0, 1) : 0;
-    if (progressFill) progressFill.style.setProperty('--p', p.toFixed(4));
-    var pct = Math.round(p * 100);
-    if (pct !== lastPct && progressEl) { progressEl.setAttribute('aria-valuenow', pct); lastPct = pct; }
-
-    if (how && howFill) {
-      var r = how.getBoundingClientRect();
-      var span = how.offsetHeight - window.innerHeight;
-      var hp = span > 0 ? clamp(-r.top / span, 0, 1) : 0;
-      howFill.style.setProperty('--p', hp.toFixed(4));
-      if (howClock) howClock.textContent = mmss(hp * 25 * 60);
-      for (var i = 0; i < stages.length; i++) {
-        stages[i].classList.toggle('is-on', hp >= parseFloat(stages[i].dataset.at));
-      }
-    }
-
-    // The tin turns slowly with the page — the orbit's only scroll-linked part.
-    if (tin) tin.style.setProperty('--tin-rot', (y * 0.02).toFixed(2) + 'deg');
-
-    /* THE PAN — scrolling down drives the panel row sideways. Same progress
-       math as the 25:00 timeline above: how far the pinned item has travelled
-       through its own extra height. Translating by the MEASURED remaining
-       width rather than a percentage is what guarantees the last panel lands
-       flush at p=1 with no dead run — the mistake the marquee used to make. */
-    if (panItem && panTrack) {
-      var pr = panItem.getBoundingClientRect();
-      var pspan = panItem.offsetHeight - window.innerHeight;
-      var pp = pspan > 0 ? clamp(-pr.top / pspan, 0, 1) : 0;
-      var travel = Math.max(panTrack.scrollWidth - panTrack.parentNode.clientWidth, 0);
-      panTrack.style.transform = 'translate3d(' + (-travel * pp).toFixed(1) + 'px,0,0)';
-      if (panFill) panFill.style.setProperty('--p', pp.toFixed(4));
-      if (panStep) {
-        var step = clamp(Math.floor(pp * panTrack.children.length) + 1, 1, panTrack.children.length);
-        if (step !== lastStep) {
-          panStep.textContent = (step < 10 ? '0' : '') + step;
-          lastStep = step;
-        }
-      }
-    }
-
-    /* THE REEL — same progress math as the pan. The clip plays across the
-       first REEL_END of the item's travel and holds on the settled pouch;
-       the remainder draws the four callouts in, staggered, through --k1..4. */
-    if (reelItem && reelCtx) {
-      var rr = reelItem.getBoundingClientRect();
-      var rspan = reelItem.offsetHeight - window.innerHeight;
-      var rp = rspan > 0 ? clamp(-rr.top / rspan, 0, 1) : 0;
-      drawReel(Math.round(clamp(rp / REEL_END, 0, 1) * REEL_LAST));
-      var cp = clamp((rp - REEL_END) / (1 - REEL_END - 0.04), 0, 1);
-      for (var c = 0; c < 4; c++) {
-        reel.style.setProperty('--k' + (c + 1), clamp(cp * 2.2 - c * 0.4, 0, 1).toFixed(3));
-      }
-      if (reelFill) reelFill.style.setProperty('--p', rp.toFixed(4));
-      var beat = 0;
-      for (var b = 0; b < reelBeats.length; b++) {
-        if (rp >= parseFloat(reelBeats[b].dataset.at)) beat = b;
-      }
-      if (beat !== lastReelBeat) {
-        for (b = 0; b < reelBeats.length; b++) reelBeats[b].classList.toggle('is-on', b === beat);
-        if (reelStep) reelStep.textContent = '0' + (beat + 1);
-        lastReelBeat = beat;
-      }
-    }
-
-    /* The product hero's tin, scoped to the hero's OWN exit rather than the
-       whole page, so it reads as one deliberate quarter-turn instead of a
-       drift that never resolves. */
-    if (pdpHero && pdpTin) {
-      var hp = clamp(-pdpHero.getBoundingClientRect().top / window.innerHeight, 0, 1);
-      pdpTin.style.setProperty('--tin-rot', (hp * 90).toFixed(2) + 'deg');
-      pdpTin.style.setProperty('--tin-y', (hp * -60).toFixed(1) + 'px');
-      pdpTin.style.setProperty('--tin-s', (1 - hp * 0.12).toFixed(4));
-    }
-
-    updateCtaBar();
-    updateStack();
   }
 
 
@@ -827,34 +621,10 @@
   }
 
 
-  /* 12. THE rAF LOOP ------------------------------------------------------- */
-  if (reduced) {
-    if (progressFill) progressFill.style.setProperty('--p', 0);
-    if (howFill) howFill.style.setProperty('--p', 1);
-    if (howClock) howClock.textContent = '25:00';
-    stages.forEach(function (s) { s.classList.add('is-on'); });
-  } else {
-    var dirty = true;
-    var soil = function () { dirty = true; };
-    window.addEventListener('scroll', soil, { passive: true });
-    window.addEventListener('resize', soil, { passive: true });
-    // updateScroll only runs while dirty, and the pan's travel distance is
-    // measured inside it — so a measurement taken before layout settled would
-    // stick until the next scroll. Re-dirty on load and whenever the pan's box
-    // changes, the same way buildOrbit re-measures.
-    window.addEventListener('load', soil);
-    if (window.ResizeObserver) {
-      var pan = $('#pan');
-      if (pan) new ResizeObserver(soil).observe(pan);
-    }
-    (function frame() {
-      requestAnimationFrame(frame);
-      if (!dirty) return;
-      dirty = false;
-      updateScroll();
-    })();
-    updateScroll();
-  }
+  /* 12. STICKY BAR UPDATES ------------------------------------------------- */
+  window.addEventListener('scroll', updateCtaBar, { passive: true });
+  window.addEventListener('resize', updateCtaBar, { passive: true });
+  updateCtaBar();
 
 
   /* 14. POUCH STACKING -----------------------------------------------------
@@ -982,7 +752,6 @@
      to keep working if auth.js fails to load, it needs no session, and it is
      wired to markup on six pages that auth.js never visits.
      ---------------------------------------------------------------------- */
-  var CFG = window.ZELYTE_CONFIG || {};
   var SUPABASE_URL = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
   var SUPABASE_ANON_KEY = String(CFG.SUPABASE_ANON_KEY || '');
 
@@ -1151,7 +920,7 @@
   if (document.body.hasAttribute('data-waitlist-popup') && !popupAnswered()) {
     (function () {
       var wlp = null, panel = null, lastPopupFocus = null, fired = false;
-      var captureSection = $('#capture');
+      var captureSection = $('#signup') || $('#capture');
 
       function el(tag, cls, text) {
         var n = document.createElement(tag);
@@ -1233,7 +1002,7 @@
         input.required = true;
         form.appendChild(input);
 
-        var submit = el('button', 'btn', 'Get early access');
+        var submit = el('button', 'btn', CFG.CTA_LABEL);
         submit.type = 'submit';
         form.appendChild(submit);
         panel.appendChild(form);
@@ -1414,7 +1183,7 @@
       if (note) note.textContent = 'Secure checkout by Shopify. Have a launch code? It goes in on the checkout page.';
 
       $$('.buy__btn[data-pack]', bundles).forEach(function (a) {
-        a.textContent = 'Buy';
+        a.textContent = CFG.CTA_LABEL;
         a.addEventListener('click', function (e) {
           e.preventDefault();
           var card = a.closest('.stack__card');

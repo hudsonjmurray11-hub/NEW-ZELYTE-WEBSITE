@@ -66,10 +66,6 @@
   </symbol>
 </svg>
 
-<div class="split split--progress" id="scroll-progress" role="progressbar" aria-label="Page scroll progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <div class="split__rule"><span class="split__fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-</div>
-
 <header class="nav" id="nav">
   <div class="nav__inner">
     <a class="lockup lockup--word" href="index.html" aria-label="ZELYTE home"><span class="lockup__word">ZELYTE</span></a>
@@ -274,7 +270,7 @@
           </div>
           <label class="visually-hidden" for="email">Email address</label>
           <input class="capture__input" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
-          <button class="btn" type="submit">Get early access</button>
+          <button class="btn" type="submit" data-cta-label></button>
         </form>
         <p class="capture__micro" id="signup-status" role="status" aria-live="polite">No spam. One email when the first batch ships.</p>
       </div>

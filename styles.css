@@ -12,7 +12,7 @@
      07 Loader           16 FAQ / accordion
      08 Floating nav     17 Forms
      08c Sticky mobile CTA   17b Auth & account
-     08b Card stack      18 Shop / bundles / compare / story
+     08b Cards      18 Shop / bundles / compare / story
                          18b Product pages (hero, the pan, swap)
                          18c Pouch stacking (the dose control)
                          18d The promise strip
@@ -86,8 +86,6 @@ body{
   background:var(--asphalt);color:var(--asphalt);
   font-family:var(--body);font-weight:400;font-size:clamp(16px,1.05vw,17px);line-height:1.5;
   -webkit-font-smoothing:antialiased;
-  /* clip, NOT hidden: overflow:hidden establishes a scroll container and
-     breaks every position:sticky in the card stack. */
   overflow-x:clip;
 }
 img{max-width:100%;height:auto;display:block}
@@ -220,14 +218,6 @@ p{max-width:68ch}
 .split--dark .split__rule{border-bottom-color:var(--frost)}
 .split--dark .split__rule i{background:var(--frost)}
 .split--dark .split__labels{color:var(--frost)}
-.split--progress{
-  position:fixed;top:0;left:0;right:0;z-index:800;
-  padding:0 var(--frame);height:6px;display:flex;align-items:flex-end;
-}
-.split--progress .split__rule{width:100%;border-bottom-color:var(--hair-dark)}
-.split--progress .split__rule i{background:var(--hair-dark)}
-.split--track{margin-top:clamp(18px,2.5vw,26px)}
-.split--track .split__fill{height:2px;bottom:-1px}
 
 
 /* 07 LOADER ===============================================================
@@ -289,10 +279,7 @@ html.js.is-ready main{animation:page-rise 480ms var(--ease) both}
      border-box totals, so each one is 34 + its own padding + the 1px borders. */
   min-height:54px;
   padding:9px clamp(14px,1.8vw,20px);
-  transition:padding 200ms var(--ease),min-height 200ms var(--ease),border-color 200ms var(--ease);
 }
-/* 9+9+34+2 = 54 at rest, 5+5+34+2 = 46 scrolled. */
-.nav.is-stuck .nav__inner{min-height:46px;padding-block:5px;border-color:var(--hair-light)}
 .nav .lockup{--cap:15px;margin-right:auto}
 .nav__links{display:flex;gap:clamp(14px,1.8vw,28px)}
 /* Stays 12px. The nav gets thinner through padding and the wordmark, never by
@@ -383,49 +370,24 @@ body.menu-open .cta-bar{transform:translateY(calc(100% + 20px));opacity:0;visibi
 .cta-bar .btn{flex:0 0 auto;border-radius:999px;padding:10px 18px;font-size:12px}
 
 
-/* 08b CARD STACK ==========================================================
-   Each item supplies the scroll distance; the card inside pins to the top
-   for that distance. Consecutive cards therefore rise over one another.
-   Depth comes from scale + the black showing through, never a shadow.
+/* 08b CARDS ===============================================================
+   Every section is a rounded card on black, in normal document flow. Nothing
+   pins and nothing supplies extra scroll distance.
    ========================================================================== */
 .stack{background:var(--asphalt);position:relative}
-.stack__item{position:relative;height:100svh}
-.stack__item--auto{height:auto}
-/* Extra scroll distance for the scroll-scrubbed sections. CLASSES, not inline
-   styles: section 22 flattens the stack with .stack__item{height:auto}, and a
-   stylesheet rule can never override an inline height — which left 2.2 screens
-   of black under prefers-reduced-motion for as long as this was written on the
-   element. Two of them because the two sections want different speeds: the
-   25:00 clock wants a long, slow scrub; the pan wants to keep up with the
-   finger (see the ratio note in section 18b). */
-.stack__item--tall{height:300svh}
-/* 280 not 220: the pan went from five panels to six when the formula moved to
-   elemental values, which added 480px of travel without adding any scroll to
-   cross it — 1.16x became 1.78x at 1440, i.e. the row outran the finger. The
-   extra 60svh buys that travel back. Re-measure if the panel count changes
-   again; the ratio note on .pan__panel is what it has to satisfy. */
-.stack__item--pan{height:280svh}
+.stack__item{position:relative}
 .stack__card{
-  position:sticky;top:0;
-  min-height:100svh;
-  margin-inline:var(--frame);
+  position:relative;
+  margin:0 var(--frame) var(--frame);
   background:var(--chalk);
   border-radius:var(--r-card);
   overflow:hidden;                      /* clips its own content only */
-  display:flex;align-items:center;
-  padding:calc(var(--nav-h) + 28px) 0 var(--sec);
-  transform-origin:center top;
-  will-change:transform,opacity;
+  padding:var(--sec) 0;
 }
-/* Cards whose content genuinely cannot fit one screen (long tables, the FAQ
-   list) opt out of pinning and simply scroll — still a rounded card on black. */
-.stack__item--flow{height:auto}
-/* margin-bottom keeps the black frame visible between two adjacent flow cards,
-   which pinned cards get for free from their scale-down. */
-.stack__item--flow .stack__card{position:static;min-height:0;padding:var(--sec) 0;margin-bottom:var(--frame)}
+/* The first card runs under the floating nav. */
+.stack__item:first-child .stack__card{padding-top:calc(var(--nav-h) + 44px)}
 .stack__card.is-dark{background:var(--asphalt);color:var(--chalk)}
 .stack__card>.wrap{width:100%}
-.stack__item+.stack__item{margin-top:0}
 
 
 /* 09 MARQUEE ============================================================== */
@@ -449,8 +411,8 @@ body.menu-open .cta-bar{transform:translateY(calc(100% + 20px));opacity:0;visibi
 /* 10 HERO + ORBIT ========================================================= */
 /* The orbit is an absolute background layer now, so the hero is a single
    constrained column of copy sitting on top of it. */
-/* Deliberately NOT positioned: the orbit should anchor to the sticky card so
-   it centres in the full hero height, not in the copy block's height. */
+/* Deliberately NOT positioned: the orbit anchors to the card so it centres in
+   the full hero height, not in the copy block's height. */
 .hero__grid{width:100%}
 /* 62%, not 56%: measured, that is where the column's right edge meets the tin's
    left edge at every desktop width, so it is the most the headline can take
@@ -505,7 +467,7 @@ body.menu-open .cta-bar{transform:translateY(calc(100% + 20px));opacity:0;visibi
   position:absolute;left:50%;top:50%;
   width:clamp(190px,24vw,380px);   /* absolute, so it is independent of the
                                       now-much-larger orbit box */
-  transform:translate(-50%,-50%) rotate(var(--tin-rot,0deg));
+  transform:translate(-50%,-50%);
   z-index:1;
 }
 .orbit__ring{position:absolute;inset:0;animation:orbit var(--dur) linear infinite}
@@ -538,25 +500,13 @@ body.menu-open .cta-bar{transform:translateY(calc(100% + 20px));opacity:0;visibi
 .is-dark .feat p{color:var(--frost)}
 
 /* 12 HOW IT WORKS ========================================================= */
-.how__clock{
-  font-family:var(--data);font-weight:500;
-  font-size:clamp(2.4rem,6.5vw,4.6rem);line-height:1;
-  letter-spacing:.02em;color:var(--voltage);font-variant-numeric:tabular-nums;
-}
 .how__stages{
   list-style:none;margin:clamp(26px,3.4vw,44px) 0 0;padding:0;
   display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.4vw,34px);
 }
-.stage{
-  opacity:.85;transform:translateY(10px);
-  transition:opacity 220ms var(--ease),transform 220ms var(--ease);
-  border-top:1px solid var(--hair-light);padding-top:14px;
-}
-.stage.is-on{opacity:1;transform:none;border-top-color:var(--iron)}
-.stage__t{display:block;font-family:var(--data);font-weight:500;font-size:12px;letter-spacing:.05em;color:var(--iron);margin-bottom:8px;transition:color 220ms var(--ease)}
-.stage.is-on .stage__t{color:var(--voltage)}
-.stage__h3{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px;color:var(--iron);transition:color 220ms var(--ease)}
-.stage.is-on .stage__h3{color:var(--asphalt)}
+.stage{border-top:1px solid var(--iron);padding-top:14px}
+.stage__t{display:block;font-family:var(--data);font-weight:500;font-size:12px;letter-spacing:.05em;color:var(--iron);margin-bottom:8px}
+.stage__h3{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px;color:var(--iron)}
 .stage p{margin:0;font-size:1rem;color:var(--iron)}
 .is-dark .stage p{color:var(--frost)}
 
@@ -943,14 +893,7 @@ body.popup-open{overflow:hidden}
 
 .pdp__hero{display:grid;grid-template-columns:.92fr 1.08fr;gap:clamp(24px,4vw,64px);align-items:center;width:100%}
 .pdp__stage{display:flex;justify-content:center}
-/* Composited transform only. The three custom properties are driven by the
-   hero's own scroll progress in main.js, so the move reads as a deliberate
-   quarter-turn on exit rather than an endless drift. */
-.pdp__tin{
-  width:clamp(190px,25vw,360px);height:auto;max-width:100%;
-  transform:translateY(var(--tin-y,0)) rotate(var(--tin-rot,0deg)) scale(var(--tin-s,1));
-  will-change:transform;
-}
+.pdp__tin{width:clamp(190px,25vw,360px);height:auto;max-width:100%}
 .pdp__chip{
   display:inline-block;margin:0 0 clamp(16px,2.2vw,24px);
   font-family:var(--data);font-weight:500;font-size:12px;
@@ -963,24 +906,10 @@ body.popup-open{overflow:hidden}
 .pdp__h1{font-size:clamp(2.6rem,min(7vw,10vh),5.2rem)}
 .pdp__spec{margin-top:clamp(24px,3.2vw,36px)}
 
-/* THE PAN — five panels tracking sideways while the card is pinned. The
-   right gutter is pulled off so the first panel lines up with the headline
-   and the row runs off the card edge; .stack__card's overflow does the clip.
-
-   PANEL WIDTH IS THE SPEED CONTROL. What decides whether this reads as an
-   animation is travel ÷ scroll distance. At 340px wide, 3.1 of the 5 panels
-   were already on screen, so the row only had 656px to travel across 1800px
-   of scroll — 0.36x, slow enough to read as "nothing is happening". At 460px
-   only 2.3 fit, travel is 1256px, and --pan cuts the scroll span to 1080px:
-   1.16x, so the row moves marginally faster than the finger. Measured 0.89x
-   at 1024 and 1.02x at 375. Do not shrink these without re-checking that. */
-.pan{overflow:hidden;margin-top:clamp(28px,3.6vw,44px);margin-right:calc(-1 * var(--gutter))}
-.pan__track{display:flex;gap:clamp(12px,1.6vw,20px);width:max-content;margin:0;padding:0;list-style:none;will-change:transform}
+/* INSIDE THE POUCH — a plain grid of panels. */
+.pan{margin-top:clamp(28px,3.6vw,44px)}
+.pan__track{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(12px,1.6vw,20px);margin:0;padding:0;list-style:none}
 .pan__panel{
-  flex:none;width:clamp(260px,34vw,460px);
-  /* The svh term stops a taller panel pushing the card past its scroll slot
-     on a short laptop screen. */
-  min-height:min(clamp(230px,24vw,300px),34svh);
   background:var(--white);border:1px solid var(--hair-light);
   border-radius:calc(var(--r-card) - 6px);
   padding:clamp(22px,2.6vw,32px);
@@ -996,138 +925,6 @@ body.popup-open{overflow:hidden}
 /* The payoff: the last panel arrives in the flavor color as the pan lands. */
 .pan__panel--end{background:var(--sku);border-color:var(--sku);color:var(--sku-ink)}
 .pan__panel--end .pan__n,.pan__panel--end p{color:var(--sku-ink)}
-.pan__foot{margin-top:clamp(24px,3vw,34px)}
-
-/* THE REEL — the tin opens under the scroll (both product pages).
-   The card's background is NOT a palette color, and that is the point: it is
-   the video's own studio pink, re-sampled per frame by main.js (section 8b)
-   so the edge of the footage never shows as a seam. The fallback below is
-   the settled-pouch value for no-JS and reduced motion.
-
-   Color runs through two variables, set per flavor, for the reason the 18b
-   note gives: cherry is legible as text on its pale pink, mint is not on its
-   pale blue (~2.8:1). So cherry inks and accents in cherry, and mint inks in
-   asphalt and keeps --mint for the non-text marks only: leaders, dots, rules.
-
-   .reel__frame is a 16:9 box that always holds the full frame. Everything
-   the footage shows (tin, pouch, callouts) sits between 26% and 74% of its
-   width, which is what both layouts are built on:
-     landscape  the frame is the card's full height, centered at 66% across,
-                so the subject clears the copy column on the left the way the
-                hero's tin does. Its side edges feather into the pink.
-     portrait   190% of the card's width, so a phone still shows the whole
-                tin; top and bottom feather instead, for the lid leaving frame.
-   Measured clear of the copy at 1024x768, 1280x800, 1440x900, 1920x1080. Callouts, leaders and the
-   canvas all live inside it, so they share one coordinate space — the
-   leader paths are authored in the 1600x900 pixels of the frame itself. */
-.stack__item--reel{height:320svh}
-.reel{
-  --reel-bg:#FCEAEA;--reel-ink:var(--cherry);--reel-accent:var(--cherry);
-  --k1:1;--k2:1;--k3:1;--k4:1;
-  background:var(--reel-bg);color:var(--reel-ink);
-  padding:0;align-items:center;
-}
-.pdp--mint .reel{--reel-bg:#DCEAF6;--reel-ink:var(--asphalt);--reel-accent:var(--mint)}
-.reel__frame{
-  position:absolute;left:66%;top:50%;
-  height:100%;aspect-ratio:16/9;
-  transform:translate(-50%,-50%);
-  container-type:inline-size;
-  pointer-events:none;
-}
-.reel__canvas,.reel__poster,.reel__lines{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* The feather is on the footage only, never the frame: the phone layout puts
-   the callouts inside the frame's lower edge, where a frame mask faded them. */
-.reel__canvas,.reel__poster{
-  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 10%,#000 90%,transparent 100%);
-          mask-image:linear-gradient(to right,transparent 0,#000 10%,#000 90%,transparent 100%);
-}
-.reel__poster{object-fit:cover}
-/* Live: the canvas owns the frame. display:none also stops the lazy poster
-   from ever being fetched. */
-.reel.is-live .reel__poster{display:none}
-.reel__lines{overflow:visible}
-.reel__line path{
-  fill:none;stroke:var(--reel-accent);stroke-width:2;vector-effect:non-scaling-stroke;
-  stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--k,1));
-}
-.reel__line circle{
-  fill:var(--reel-accent);
-  transform-box:fill-box;transform-origin:center;
-  transform:scale(clamp(0,calc(var(--k,1) * 4),1));
-}
-.reel__calls{position:absolute;inset:0;margin:0;padding:0;list-style:none}
-/* Labels sit on the horizontal run of each leader: above it on the top pair,
-   below it on the bottom pair — the same arrangement the footage used. They
-   fade in over the second half of their own leader's draw. */
-.reel__call{
-  position:absolute;
-  font-family:var(--data);font-weight:500;
-  font-size:clamp(11px,1.05cqw,17px);letter-spacing:.04em;line-height:1;
-  white-space:nowrap;font-variant-numeric:tabular-nums;
-  opacity:clamp(0,calc(var(--k,1) * 2 - 1),1);
-  transform:translateY(calc((1 - var(--k,1)) * 8px));
-}
-.reel__k{text-transform:uppercase}
-.reel__k::after{content:':'}
-.reel__call--tl,.reel__call--bl{right:60%}             /* ends at x=640 */
-.reel__call--tr,.reel__call--br{left:59.6875%}         /* starts at x=955 */
-.reel__call--tl,.reel__call--tr{bottom:calc(100% - 28.333% + .7em)}  /* above y=255 */
-.reel__call--bl,.reel__call--br{top:calc(67.778% + .7em)}            /* below y=610 */
-
-.reel__copy{position:relative;z-index:2}
-.reel__eyebrow{color:var(--reel-ink);margin-bottom:clamp(12px,1.6vw,18px)}
-/* All four beats share one grid cell, so swapping them never moves the
-   layout. Width is held to the left of the tin, which starts ~27% in. */
-.reel__h{
-  display:grid;max-width:min(24vw,340px);
-  font-size:clamp(1.8rem,3.4vw,3.2rem);
-}
-.reel__beat{
-  grid-area:1/1;align-self:start;
-  opacity:0;transform:translateY(.35em);
-  clip-path:inset(0 0 100% 0);
-  transition:opacity 420ms var(--ease),transform 620ms var(--ease),clip-path 620ms var(--ease);
-}
-.reel__beat.is-on{opacity:1;transform:none;clip-path:inset(0 0 -.2em 0)}
-
-.reel__foot{position:absolute;left:0;right:0;bottom:clamp(22px,3.2vw,40px);z-index:2}
-.reel__foot .split__rule{border-bottom-color:var(--reel-accent)}
-.reel__foot .split__rule i{background:var(--reel-accent)}
-.reel__foot .split__labels{color:var(--reel-ink)}
-.reel__foot .split__fill{background:var(--reel-accent)}
-
-/* Portrait: the frame is sized to the card's width rather than covering
-   it, the copy moves to the top, and the callouts leave the frame for a
-   2x2 grid under the pouch — at this scale the leaders would put the labels
-   off the edge of the screen. */
-@media (orientation:portrait){
-  .reel{align-items:flex-start;padding-top:calc(var(--nav-h) + 24px)}
-  .reel__frame{
-    /* The svh cap is for portrait windows that are not phone-shaped (a
-       606x728 browser, an iPad): 190% of the width alone made the frame
-       taller than the space between the headline and the progress rule. */
-    left:50%;top:54%;width:min(190%,105svh);height:auto;
-  }
-  .reel__canvas,.reel__poster{
-    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 94%,transparent 100%);
-            mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 94%,transparent 100%);
-  }
-  .reel__h{max-width:none;font-size:clamp(2rem,9vw,3.4rem)}
-  .reel__lines{display:none}
-  .reel__calls{
-    inset:auto;top:83%;left:50%;
-    width:calc(100vw - 2 * var(--frame) - 2 * var(--gutter));
-    transform:translateX(-50%);
-    display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;
-  }
-  .reel__call{position:static;font-size:12px;padding-top:9px;border-top:1px solid var(--reel-accent)}
-  .reel__call--tr,.reel__call--br{text-align:right}
-}
-/* The sticky CTA pill sits over the bottom of the card below 820. */
-@media (max-width:820px){
-  .reel__foot{bottom:calc(var(--frame) + 74px + env(safe-area-inset-bottom,0px))}
-}
 
 /* Cross-link to the other flavor. */
 .pdp__swap{
@@ -1411,13 +1208,11 @@ body.popup-open{overflow:hidden}
   .footer__legal nav{margin-left:0}
 }
 @media (max-width:560px){
-  .stack__card{padding-top:calc(var(--nav-h) + 20px)}
   .how__stages{grid-template-columns:1fr;gap:9px}
   .stage{padding-top:9px}
   .stage__t{margin-bottom:4px}
   .stage__h3{margin-bottom:4px;font-size:12px}
   .stage p{font-size:.95rem;line-height:1.45}
-  .how__clock{font-size:2.2rem}
   .capture__form{flex-direction:column}
   /* .capture__input carries `flex:1 1 250px` for the one-line row. Once the
      form turns into a column, flex-basis stops meaning width and starts
@@ -1432,8 +1227,7 @@ body.popup-open{overflow:hidden}
 
 
 /* 22 REDUCED MOTION =======================================================
-   Everything at rest. JS additionally skips the loader, never starts the
-   rAF loop, and never registers the scroll listener.
+   Everything at rest. JS additionally skips the loader.
    ========================================================================== */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{
@@ -1441,52 +1235,17 @@ body.popup-open{overflow:hidden}
     transition-duration:.001ms!important;scroll-behavior:auto!important;
   }
   .reveal{opacity:1;transform:none}
-  .stage{opacity:1;transform:none;border-top-color:var(--iron)}
-  .split--track .split__fill{transform:scaleX(1)}
-  /* Cards un-stick and simply flow. */
-  .stack__item{height:auto}
-  .stack__card{position:static;min-height:0;transform:none!important;opacity:1!important;margin-bottom:var(--frame)}
-  /* The pan gives up scroll-scrubbing. It does NOT become a sideways scroller:
-     that left the row clipped with two panels off the edge and a progress rule
-     that could never fill, which read as an unfinished section. The panels wrap
-     into a grid instead, so all five are visible and nothing is cut off. */
-  .pan{overflow:visible;margin-right:0}
-  /* 280px, so a desktop lands on 3+2 rather than a lopsided 4+1. */
-  .pan__track{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
-    width:auto;transform:none!important;
-  }
-  /* The min-height exists to give the pinned row a consistent panel size;
-     stacked in a grid it only opens up voids, so the panels size to content. */
-  .pan__panel{width:auto;min-height:0}
-  .pan__foot{display:none}
-  .pdp__tin{transform:none!important}
-  /* The reel's frame is absolutely positioned, so a flattened card would
-     collapse to the height of its copy. It keeps one screen and shows the
-     poster with the callouts already drawn (main.js never runs it here). */
-  .stack__card.reel{min-height:100svh}
-  /* Orbit holds a still, deliberate arrangement. */
   .orbit__ring,.marquee__track{animation-play-state:paused}
   .loader{display:none}
-  html.js body>*:not(.loader){opacity:1}
   html.js.is-ready main{animation:none}
-  /* The rAF loop is never started in this mode, so nothing will ever add
-     .is-on. The bar has to be visible from the start or it never appears —
-     and it must not animate in when it does. */
-  .cta-bar{transform:none;opacity:1;visibility:visible}
-  body.menu-open .cta-bar{visibility:hidden;opacity:0}
 }
 
 
 /* 23 LEGAL PAGES ==========================================================
    privacy / terms / shipping, and the long-form founder story. Straight prose,
    which the rest of the site has almost none of — every other page is
-   components. Two rules matter here:
-
-   1. The card MUST be .stack__item--flow. A pinned item supplies exactly one
-      screen of scroll, and a policy is many; pinned, the next card clips it.
-   2. Links inside .legal are covered by the whitelist in section 03. Adding a
-      prose container without adding it there ships default-blue links.
+   components. Links inside .legal are covered by the whitelist in section 03;
+   adding a prose container without adding it there ships default-blue links.
    ========================================================================== */
 .legal{max-width:72ch}
 .legal__updated{

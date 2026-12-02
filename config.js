@@ -35,8 +35,20 @@
    Never put Admin tokens, private Storefront tokens, or app secrets here.
    Shopify prices and validates the actual cart. No payment data touches this
    site, and the pack builder does not forward site-account personal data.
+
+   THE FIRST BLOCK IS THE SITE'S COPY. main.js section 1c reads it: CTA_LABEL
+   and CTA_HREF drive every primary button, and every [data-cfg] element shows
+   the value it names. No page or script holds its own copy of any of these.
+   A CTA_HREF that is an #anchor points at the homepage from every other page.
    ========================================================================== */
 window.ZELYTE_CONFIG = {
+  CTA_LABEL: 'Get early access',   // later becomes 'Preorder'
+  CTA_HREF: '#signup',             // later becomes the checkout URL
+  PRICE_3: '$33', PRICE_3_SUB: '$30',
+  PRICE_5: '$50', PRICE_5_SUB: '$45',
+  SHIPPING_LINE: 'US shipping is $4.99 on 3 tins and free on 5 tins.',
+  SHIP_DATE: 'January 2027',
+
   SUPABASE_URL: 'https://yyutliqftvhmkvxgwpxz.supabase.co',
   SALES_OPEN: false,
   SHOP: {
