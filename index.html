@@ -130,33 +130,19 @@
 <main id="main">
 <div class="stack">
 
-  <!-- ============ 1 HERO ============ -->
+  <!-- ============ 1 HERO ============
+       Copy first in source order, so on a phone the headline, subhead, price
+       and button all sit above the tin, inside the first screen. -->
   <div class="stack__item" id="hero">
-    <section class="stack__card" aria-labelledby="hero-h">
-      <div class="wrap">
-        <div class="hero__grid">
-          <!-- Background layer: the tin, ringed by orbiting pouches. Rings are
-               generated in main.js so radius and pouch size are real pixels. -->
-          <div class="orbit" id="orbit">
-            <img class="orbit__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
-          </div>
-
-          <div class="hero__copy">
-            <h1 class="hero__h1" id="hero-h">
-              <span class="hero__fuel reveal">KEEP MOVING.</span>
-              <span class="hero__fuel reveal">IT KEEPS WORKING.</span>
-            </h1>
-            <p class="eyebrow hero__kicker scramble reveal">ELECTROLYTES AND CAFFEINE IN A POUCH.</p>
-            <div class="hero__actions reveal">
-              <a class="btn" data-cta></a>
-              <a class="btn btn--ghost" href="#how-it-works">How it works</a>
-            </div>
-            <div class="split hero__split reveal" aria-hidden="true">
-              <div class="split__rule"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <div class="split__labels"><span>00:00</span><span class="split__label">Active window</span><span>25:00</span></div>
-            </div>
-          </div>
+    <section class="stack__card hero" aria-labelledby="hero-h">
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <h1 class="display hero__h1" id="hero-h">Electrolytes and caffeine in a pouch.</h1>
+          <p class="hero__sub">Put one under your lip before practice. <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine, zero sugar, no nicotine. Nothing to drink or carry.</p>
+          <p class="hero__price">3 tins (<span data-formula="perTin.x3">54</span> pouches) for <span data-cfg="PRICE_3"></span>.</p>
+          <a class="btn hero__btn" data-cta></a>
         </div>
+        <img class="hero__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
       </div>
     </section>
   </div>

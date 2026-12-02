@@ -408,52 +408,21 @@ body.menu-open .cta-bar{transform:translateY(calc(100% + 20px));opacity:0;visibi
 @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--group,50%)))}}
 
 
-/* 10 HERO + ORBIT ========================================================= */
-/* The orbit is an absolute background layer now, so the hero is a single
-   constrained column of copy sitting on top of it. */
-/* Deliberately NOT positioned: the orbit anchors to the card so it centres in
-   the full hero height, not in the copy block's height. */
-.hero__grid{width:100%}
-/* 62%, not 56%: measured, that is where the column's right edge meets the tin's
-   left edge at every desktop width, so it is the most the headline can take
-   without running onto the tin. */
-.hero__copy{position:relative;z-index:2;max-width:min(62%,700px)}
-/* No UA h1 margin here — the span owns all the spacing. */
-.hero__h1{margin:0}
-/* Sized to keep BOTH headline lines on ONE line each. Measured at this
-   letter-spacing: "IT KEEPS WORKING." renders 10.57x its font-size wide (the
-   longer of the two; "KEEP MOVING." is 7.74x), so the longer line is what every
-   term below is derived from. This rule fits the 62%
-   column above, i.e. right up to the tin. The column is narrowest (~575px) at
-   a 1025px viewport — just above the breakpoint where it goes full width — so
-   that point, not 1440, is what caps the vw term. The stacked layout under
-   1024 has no tin beside it and is sized separately in section 21. Measured to
-   hold one line from 360px up; it wraps somewhere under that, which is
-   deliberate: no white-space:nowrap, since clipping beats wrapping there.
-   Every term is the previous headline's ("NO BREAKS.", 6.49x) divided by
-   1.627 — the ratio of this headline's longest line to that one's — INCLUDING
-   the vh term, and including the rem floor, which would otherwise force a wrap
-   on small phones. Holding vh
-   while the width terms grew was tried and is wrong: vh then binds at every
-   ordinary desktop size and the headline sets at 51-79% of the column instead
-   of the 93-96% the old one measured. Scaled, it reproduces that fill curve
-   almost exactly (96% at 900px tall, 93% at 800, 82% at 700 — matching the old
-   build within a point), because the rem max goes back to being the term that
-   binds on a normal desktop and vh only takes over on a short window, which is
-   what it is for. The taller block that buys costs ~50px at 1440x700, against
-   200px+ of slack in the card there. */
-.hero__fuel{
-  display:block;                 /* inline spans ran onto one line at 375 */
-  font-family:var(--display);text-transform:uppercase;
-  font-size:clamp(1.76rem,min(5.07vw,7.38vh),3.78rem);
-  letter-spacing:-.045em;line-height:.82;margin:0;
+/* 10 HERO ================================================================
+   Mobile first: one column, copy then tin, and everything that sells (the
+   headline, the subhead, the price and the button) fits a 375x667 screen.
+   From 820 the tin moves beside the copy.
+   ========================================================================== */
+.hero__grid{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
+h1.hero__h1{font-size:clamp(1.75rem,9.6vw,4.6rem);max-width:14ch}
+.hero__sub{font-size:clamp(17px,1.5vw,20px);line-height:1.45;color:var(--iron);margin:clamp(14px,2vw,22px) 0 0;max-width:40ch}
+.hero__price{font-weight:600;font-size:clamp(17px,1.5vw,20px);margin:clamp(12px,1.6vw,18px) 0 0}
+.hero__btn{margin-top:clamp(16px,2vw,24px);min-height:48px;min-width:12em}
+.hero__tin{width:min(62vw,240px);justify-self:center}
+@media (min-width:820px){
+  .hero__grid{grid-template-columns:1.15fr .85fr}
+  .hero__tin{width:min(100%,380px)}
 }
-/* .eyebrow's margin assumes it sits above the headline; under it, it flips.
-   The size overrides .eyebrow's flat 12px, which read as a footnote under a
-   headline this large. Scoped here so every other eyebrow is untouched. */
-.hero__kicker{margin:clamp(14px,2vw,20px) 0 0;font-size:clamp(13px,1.6vw,19px)}
-.hero__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(22px,3vw,34px)}
-.hero__split{margin-top:clamp(22px,3vw,34px)}
 
 /* The solar system. A background layer inside the hero card, centred on the
    right, wide enough that the outer rings drift behind the headline. The
@@ -1162,23 +1131,7 @@ body.popup-open{overflow:hidden}
 
 /* 21 RESPONSIVE =========================================================== */
 @media (max-width:1024px){
-  /* Orbit re-centres above the copy; the copy takes top padding so the
-     headline clears the tin instead of sitting on top of it. */
   .orbit{top:0;left:50%;transform:translate(-50%,-14%);width:min(150%,720px)}
-  .hero__copy{max-width:none;padding-top:min(52vw,300px)}
-  /* The copy is full width here — no tin beside it — so the headline is fitted
-     to the wrap instead of to the 62% column, which is worth far more size than
-     the base rule allows. Full-width fit for this headline is 8.75vw from
-     500px up and ~8.47vw at 360; 7.81vw clears both with the same margin the
-     previous headline carried (these figures are the "NO BREAKS." headline's
-     values divided by 1.627 — the ratio of "IT KEEPS WORKING." to
-     "NO BREAKS."). The vh term is scaled by the same 1.627 for the same reason
-     as the base rule — left at 10vh it binds early and undersizes the headline.
-     It is still doing real work in this range, since the stacked hero also
-     carries up to 300px of padding-top to clear the orbit, so a short landscape
-     window is the one case where the card runs out of height before it runs out
-     of width; measured at 896x414 and 812x375, the taller block still clears. */
-  .hero__fuel{font-size:clamp(1.76rem,min(7.81vw,9.59vh),5.16rem)}
   .feats{grid-template-columns:1fr}
   .how__stages{grid-template-columns:repeat(2,1fr)}
   .story{grid-template-columns:1fr}
