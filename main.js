@@ -4,17 +4,15 @@
    except the sticky CTA bar. Every page-specific block is gated on its
    elements existing.
 
-   Accounts live in auth.js, which the six account pages load alongside this.
-   Credentials for both come from config.js.
+   Settings and copy come from config.js; formula numbers from formula.js.
 
-     1. Helpers + reduced motion      12b. One time / Subscribe
-     1b. Formula: hydrate + drift     13. Email capture
-     1c. Site config                  13b. Waitlist popup
-     2. Nav height                    13c. Pack builder + checkout
-     2b. Sticky mobile CTA            14. Pouch stacking
-     3. Ready                         15. Reviews (reviews.js, flag-gated)
+     1. Helpers + reduced motion      5. Mobile menu + accordion
+     1b. Formula: hydrate + drift     12b. One time / Subscribe
+     1c. Site config                  13. Email capture
+     2. Nav height                    13b. Waitlist popup
+     2b. Sticky mobile CTA            13c. Pack builder + checkout
+     3. Ready
      4. Reveals
-     5. Mobile menu + accordion
    ========================================================================== */
 (function () {
   'use strict';
@@ -37,15 +35,12 @@
      as a fallback and this block makes formula.js authoritative whenever JS
      runs — and, on localhost, warns about any fallback that has drifted out of
      agreement with it. That warning is the thing that keeps "authored twice"
-     from decaying into "wrong in one of fourteen files".
+     from decaying into "wrong in one of several files".
 
      Compound weights are unreachable from here on purpose. The token grammar
      resolves against `mg` and computed `dv` only; there is no path to
      `.compound`. checkDrift additionally scans the rendered page for a
      compound weight and complains if one has leaked in by hand.
-
-     Runs before section 9, which zeroes every [data-count] and animates it to
-     its data-count target — so the targets have to be correct before it does.
      ---------------------------------------------------------------------- */
   var F = window.ZELYTE_FORMULA || null;
 
@@ -178,41 +173,6 @@
       var authored = el.textContent.trim();
       if (authored && authored !== value) drift.push({ token: token, was: authored, now: value });
       el.textContent = value;
-    });
-
-    /* The stacking table's cells belong to section 14, which renders them from
-       formula.js. Their authored text is the no-JS fallback, so it still has to
-       agree — and it is checked here rather than there because at this point
-       section 14 has not run and the authored text is still in the DOM. */
-    $$('[data-dose]').forEach(function (cell) {
-      var key = cell.dataset.dose;
-      if (!F.perPouch[key]) { warn('unknown data-dose key "' + key + '"'); return; }
-      var value = cell.dataset.doseField === 'dv' ? dvPct(key, 1) : mgText(key, 1);
-      var authored = cell.textContent.trim();
-      if (authored && authored !== value) {
-        drift.push({ token: key + ' (dose table)', was: authored, now: value });
-      }
-    });
-
-    /* Counter targets, set before section 9 reads them. The visible text is
-       left alone here — section 9 owns it from this point. */
-    $$('[data-formula-count]').forEach(function (el) {
-      var key = el.dataset.formulaCount;
-      if (key === 'perTin') {
-        var tin = String(F.perTin);
-        if (el.dataset.count && el.dataset.count !== tin) {
-          drift.push({ token: 'perTin (data-count)', was: el.dataset.count, now: tin });
-        }
-        el.dataset.count = tin;
-        return;
-      }
-      if (!F.perPouch[key]) { warn('unknown data-formula-count key "' + key + '"'); return; }
-      var mg = String(mgOf(key, 1));
-      if (el.dataset.count && el.dataset.count !== mg) {
-        drift.push({ token: key + '.mg (data-count)', was: el.dataset.count, now: mg });
-      }
-      el.dataset.count = mg;
-      el.dataset.suffix = 'mg';
     });
 
     if (DEV) {
@@ -361,94 +321,6 @@
       var open = btn.getAttribute('aria-expanded') !== 'true';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       panel.hidden = !open;
-    });
-  });
-
-
-  /* 14. POUCH STACKING -----------------------------------------------------
-     A pouch is not a fixed dose. The control scales the session to the effort:
-     press 2 and every elemental value recomputes, live.
-
-     ELEMENTAL ONLY. mgOf multiplies what the pouch delivers. Compound weights
-     are never multiplied and never shown — three pouches is 165 mg of sodium,
-     not "420 mg of sodium chloride", and the second number would be both
-     meaningless to a reader and wrong to print.
-
-     No animation frame. This is click- and key-driven, and it writes
-     textContent directly. The one persistent rAF loop is section 12's and it
-     stays that way.
-
-     Values are authored into the markup at n=1, so with JS off the table is a
-     correct per-pouch panel and the directions still read. The control simply
-     is not there to press.
-     ---------------------------------------------------------------------- */
-  $$('.dose').forEach(function (dose) {
-    if (!F) return;
-    var tiles = $$('.plus__tile', dose);
-    var cells = $$('[data-dose]', dose);
-    var live = $('[data-dose-live]', dose);
-    var countEl = $('[data-dose-n]', dose);
-    var unitEl = $('[data-dose-unit]', dose);
-    if (!tiles.length || !cells.length) return;
-
-    function render(n, announce) {
-      cells.forEach(function (cell) {
-        var key = cell.dataset.dose;
-        if (!F.perPouch[key]) return;
-        cell.textContent = cell.dataset.doseField === 'dv'
-          ? dvPct(key, n)
-          : mgText(key, n);
-      });
-      if (countEl) countEl.textContent = String(n);
-      if (unitEl) unitEl.textContent = n === 1 ? 'pouch' : 'pouches';
-
-      /* One sentence, not the whole table. An aria-live region wrapped around
-         five rows re-reads every label and header on each press, which
-         punishes the reader for using the control. The two values the copy
-         leads with are the two worth hearing.
-
-         Silent on the initial render: the reader has not pressed anything yet,
-         and a live region that speaks on page load is a bug, not a feature. */
-      if (live && announce) {
-        live.textContent = n + (n === 1 ? ' pouch' : ' pouches') + ' per session. ' +
-          F.perPouch.sodium.label + ' ' + mgText('sodium', n) + ', ' +
-          F.perPouch.caffeine.label + ' ' + mgText('caffeine', n) + '.';
-      }
-    }
-
-    /* Render once from formula.js rather than trusting the authored markup, so
-       the table matches every other number on the page. Section 1b has already
-       compared that markup against formula.js and reported any disagreement. */
-    var start = tiles.filter(function (t) { return t.getAttribute('aria-pressed') === 'true'; })[0];
-    render(parseInt((start || tiles[0]).dataset.pouches, 10) || 1, false);
-
-    function select(tile) {
-      tiles.forEach(function (t) {
-        var on = t === tile;
-        t.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      render(parseInt(tile.dataset.pouches, 10) || 1, true);
-    }
-
-    dose.addEventListener('click', function (e) {
-      var hit = e.target.closest('.plus__tile');
-      if (hit) select(hit);
-    });
-
-    /* Enter and Space come free with <button>. Arrow keys, Home and End do
-       not, and a three-stop control is exactly where a reader expects them. */
-    dose.addEventListener('keydown', function (e) {
-      var i = tiles.indexOf(document.activeElement);
-      if (i < 0) return;
-      var to = -1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = (i + 1) % tiles.length;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = (i - 1 + tiles.length) % tiles.length;
-      else if (e.key === 'Home') to = 0;
-      else if (e.key === 'End') to = tiles.length - 1;
-      if (to < 0) return;
-      e.preventDefault();
-      tiles[to].focus();
-      select(tiles[to]);
     });
   });
 
@@ -658,7 +530,7 @@
   if (document.body.hasAttribute('data-waitlist-popup') && !popupAnswered()) {
     (function () {
       var wlp = null, panel = null, lastPopupFocus = null, fired = false;
-      var captureSection = $('#signup') || $('#capture');
+      var captureSection = $('#signup');
 
       function el(tag, cls, text) {
         var n = document.createElement(tag);
@@ -865,15 +737,10 @@
   };
 
   var salesOpen = CFG.SALES_OPEN === true;
-  var bundles = $('#packs') || $('#bundles');
+  var bundles = $('#packs');
 
   if (bundles && salesOpen) {
     (function () {
-      var page = location.pathname.split('/').pop() || 'index.html';
-      /* A product page has already stated a flavor by being read, the same
-         reasoning #capture's preselected radio uses. */
-      var lean = page === 'crispy-mint.html' ? 'mint' : page === 'black-cherry.html' ? 'cherry' : null;
-
       var sheet = null, panel = null, lastFocus = null;
       var state = { pack: 'pro', mode: 'one', mint: 0, cherry: 0 };
       var ui = {};
@@ -896,8 +763,6 @@
       });
 
       function split(tins) {
-        if (lean === 'mint') return { mint: tins, cherry: 0 };
-        if (lean === 'cherry') return { mint: 0, cherry: tins };
         return { mint: Math.ceil(tins / 2), cherry: Math.floor(tins / 2) };
       }
 
@@ -1244,115 +1109,5 @@
         }
       }
     })();
-  }
-
-
-  /* 15. REVIEWS ===========================================================
-     Renders reviews.js into #reviews on the product pages, and ONLY when that
-     file's LIVE flag is true. Gated on the container existing, like every
-     other page-specific block here.
-
-     Everything is built with createElement and textContent — never innerHTML.
-     Review text is the one string on this site that will eventually come from
-     a member of the public, and the markup path it takes should already be
-     safe on the day it stops being a constant in a file we control.
-
-     The AggregateRating is injected into the page's existing Product JSON-LD
-     rather than authored into it. See the header of reviews.js for why that
-     distinction is load-bearing and not a style preference.
-     ---------------------------------------------------------------------- */
-  var reviewsHost = $('#reviews');
-  var R = window.ZELYTE_REVIEWS;
-
-  if (reviewsHost && R && R.LIVE) {
-    var sku = reviewsHost.dataset.sku;
-    var items = (R.items && R.items[sku]) || [];
-
-    if (items.length) {
-      /* The whole slot — heading included — ships `hidden` and is revealed
-         here. Authoring the heading visible and only filling the list would
-         leave a card reading "What people are saying" over empty space
-         whenever the flag is off or JS fails, which is a worse first
-         impression than no section at all. */
-      var slot = reviewsHost.closest('.stack__item');
-      if (slot) slot.hidden = false;
-
-      var list = document.createElement('ul');
-      list.className = 'reviews';
-
-      items.forEach(function (rv) {
-        var li = document.createElement('li');
-        li.className = 'review';
-
-        /* Stars carry the rating in text for AT; the glyphs themselves are
-           decorative and hidden, so a screen reader hears "4 out of 5" once
-           rather than five separate star characters. */
-        var stars = document.createElement('p');
-        stars.className = 'review__stars';
-        var sr = document.createElement('span');
-        sr.className = 'visually-hidden';
-        sr.textContent = rv.stars + ' out of 5 stars';
-        stars.appendChild(sr);
-        var glyphs = document.createElement('span');
-        glyphs.setAttribute('aria-hidden', 'true');
-        for (var s = 1; s <= 5; s++) {
-          if (s <= rv.stars) {
-            glyphs.appendChild(document.createTextNode('★'));
-          } else {
-            var dim = document.createElement('i');
-            dim.textContent = '★';
-            glyphs.appendChild(dim);
-          }
-        }
-        stars.appendChild(glyphs);
-        li.appendChild(stars);
-
-        var q = document.createElement('p');
-        q.className = 'review__q';
-        q.textContent = rv.text;
-        li.appendChild(q);
-
-        var by = document.createElement('p');
-        by.className = 'review__by';
-        var who = document.createElement('b');
-        who.textContent = rv.name;
-        by.appendChild(who);
-        if (rv.title) by.appendChild(document.createTextNode(' · ' + rv.title));
-        li.appendChild(by);
-
-        list.appendChild(li);
-      });
-
-      reviewsHost.appendChild(list);
-
-      /* Mean to one decimal, and only over what actually rendered. */
-      var sum = items.reduce(function (a, rv) { return a + rv.stars; }, 0);
-      var avg = Math.round((sum / items.length) * 10) / 10;
-
-      var agg = document.createElement('p');
-      agg.className = 'reviews__agg';
-      agg.textContent = avg + ' out of 5 · ' + items.length +
-                        (items.length === 1 ? ' review' : ' reviews');
-      reviewsHost.appendChild(agg);
-
-      /* Into the Product block, not a second block of our own. Two Product
-         nodes for one page is what produces "duplicate field" in the Rich
-         Results Test. */
-      var ldNodes = $$('script[type="application/ld+json"]');
-      for (var n = 0; n < ldNodes.length; n++) {
-        var data;
-        try { data = JSON.parse(ldNodes[n].textContent); } catch (e) { continue; }
-        if (!data || data['@type'] !== 'Product') continue;
-        data.aggregateRating = {
-          '@type': 'AggregateRating',
-          ratingValue: String(avg),
-          reviewCount: items.length,
-          bestRating: '5',
-          worstRating: '1'
-        };
-        ldNodes[n].textContent = JSON.stringify(data, null, 2);
-        break;
-      }
-    }
   }
 })();

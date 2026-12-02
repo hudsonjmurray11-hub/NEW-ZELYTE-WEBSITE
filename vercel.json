@@ -1,0 +1,16 @@
+{
+  "redirects": [
+    { "source": "/shop.html", "destination": "/#packs", "permanent": true },
+    { "source": "/crispy-mint.html", "destination": "/#packs", "permanent": true },
+    { "source": "/black-cherry.html", "destination": "/#packs", "permanent": true },
+    { "source": "/about.html", "destination": "/#founder", "permanent": true },
+    { "source": "/founder.html", "destination": "/#founder", "permanent": true },
+    { "source": "/faq.html", "destination": "/#faq", "permanent": true },
+    { "source": "/account.html", "destination": "/", "permanent": true },
+    { "source": "/signin.html", "destination": "/", "permanent": true },
+    { "source": "/signup.html", "destination": "/", "permanent": true },
+    { "source": "/forgot.html", "destination": "/", "permanent": true },
+    { "source": "/reset.html", "destination": "/", "permanent": true },
+    { "source": "/welcome.html", "destination": "/", "permanent": true }
+  ]
+}
