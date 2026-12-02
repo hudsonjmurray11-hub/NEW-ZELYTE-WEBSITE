@@ -1225,6 +1225,12 @@ body.popup-open{overflow:hidden}
 @media (min-width:560px){.packs{grid-template-columns:1fr 1fr}}
 
 
+/* The homepage's two-column formula table: fits a 375px screen, no scroll. */
+.spec--two{min-width:0;margin-top:clamp(20px,2.6vw,28px);max-width:560px;font-family:var(--body);font-size:17px;letter-spacing:0;text-transform:none}
+.spec--two tbody th{width:auto}
+.spec--two td,.spec--two thead th:last-child{text-align:right;padding-right:0}
+
+
 /* 22c TYPE AND TAP TARGETS ==============================================
    Body text is 16px or more and every label, caption and table cell 13px or
    more (the font-size values above). Every control is at least 44x44.
