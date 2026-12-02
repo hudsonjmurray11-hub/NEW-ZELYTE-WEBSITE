@@ -207,50 +207,46 @@
     </section>
   </div>
 
-  <!-- ============ 6 FLAVORS AND PACKS ============ -->
+  <!-- ============ 6 FLAVORS AND PACKS ============
+       One buy box. The section carries the purchase option as a class
+       (.is-mode-one / .is-mode-sub) and CSS shows the matching price, so
+       with JavaScript off the one-time prices still show. -->
   <div class="stack__item">
-    <section class="stack__card is-mode-sub" id="packs" aria-labelledby="packs-h">
+    <section class="stack__card is-mode-one" id="packs" aria-labelledby="packs-h">
       <div class="wrap">
         <h2 class="display" id="packs-h">Two flavors. Pick your pack.</h2>
         <div class="flavors__grid">
-          <article class="sku sku--mint reveal">
-            <div class="sku__img">
-              <img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
-            </div>
+          <article class="sku sku--mint">
+            <img class="sku__img" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
             <h3 class="sku__name">Crispy Mint</h3>
             <p class="sku__desc">Cool and clean.</p>
           </article>
-          <article class="sku sku--cherry reveal">
-            <div class="sku__img">
-              <img src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
-            </div>
+          <article class="sku sku--cherry">
+            <img class="sku__img" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
             <h3 class="sku__name">Black Cherry</h3>
             <p class="sku__desc">Dark and tart, not sweet.</p>
           </article>
         </div>
+
         <div class="mode" role="group" aria-label="Purchase option">
-          <button class="mode__btn is-on" type="button" data-mode="sub" aria-pressed="true">Subscribe &amp; save</button>
-          <button class="mode__btn" type="button" data-mode="one" aria-pressed="false">One time</button>
+          <button class="mode__btn is-on" type="button" data-mode="one" aria-pressed="true">One time</button>
+          <button class="mode__btn" type="button" data-mode="sub" aria-pressed="false">Subscribe</button>
         </div>
-        <div class="buy">
-          <article class="buy__card buy__card--best reveal">
-            <span class="buy__tag">Starter</span>
-            <h3 class="buy__n">Pro Pack: 3 tins</h3>
-            <div class="buy__price"><span class="m-sub">$30</span><span class="m-one">$33</span></div>
-            <p class="buy__unit"><span class="m-sub"><s>$33.00</s> · $10.00 per tin · save $3.00</span><span class="m-one">$11.00 per tin</span></p>
-            <ul class="buy__list"><li><span data-formula="perTin.x3">54</span> pouches total</li><li>3 tins of your choice</li><li>Mix &amp; match flavors</li></ul>
-            <a class="btn buy__btn" href="#capture" data-pack="pro">Notify me</a>
-          </article>
-          <article class="buy__card reveal">
-            <span class="buy__tag buy__tag--ghost">Best value</span>
-            <h3 class="buy__n">Elite Pack: 5 tins</h3>
-            <div class="buy__price"><span class="m-sub">$45</span><span class="m-one">$50</span></div>
-            <p class="buy__unit"><span class="m-sub"><s>$55.00</s> · $9.00 per tin · save $10.00</span><span class="m-one"><s>$55.00</s> · $10.00 per tin · save $5.00</span></p>
-            <p class="buy__note m-sub">Best value per tin</p>
-            <ul class="buy__list"><li><span data-formula="perTin.x5">90</span> pouches total</li><li>5 tins of your choice</li><li>Mix &amp; match flavors</li></ul>
-            <a class="btn btn--ghost buy__btn" href="#capture" data-pack="elite">Notify me</a>
-          </article>
+        <p class="packs__sub">Subscribe and pay <span data-cfg="PRICE_3_SUB"></span> or <span data-cfg="PRICE_5_SUB"></span>.</p>
+
+        <div class="packs">
+          <div class="pack">
+            <h3 class="pack__n" id="pack-3">3 tins: <span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span>. <span data-formula="perTin.x3">54</span> pouches.</h3>
+            <a class="btn pack__btn" data-cta data-pack="pro" aria-describedby="pack-3"></a>
+          </div>
+          <div class="pack">
+            <h3 class="pack__n" id="pack-5">5 tins: <span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span>. <span data-formula="perTin.x5">90</span> pouches.</h3>
+            <a class="btn pack__btn" data-cta data-pack="elite" aria-describedby="pack-5"></a>
+          </div>
         </div>
+        <p class="packs__line" data-cfg="SHIPPING_LINE"></p>
+        <p class="packs__line">Not for you? Email us within 30 days and we'll refund your first order.</p>
+        <p class="packs__line">Mix flavors however you want.</p>
       </div>
     </section>
   </div>

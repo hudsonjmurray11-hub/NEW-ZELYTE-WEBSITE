@@ -717,8 +717,8 @@
 
   /* 12b. ONE TIME / SUBSCRIBE & SAVE --------------------------------------
      Both price sets are in the markup; a class on the owning card decides
-     which one CSS shows. With JS off the authored .is-mode-sub stands and the
-     subscribe prices render, so the page is never priceless.
+     which one CSS shows. With JS off the authored .is-mode-one stands and the
+     one-time prices render.
      ---------------------------------------------------------------------- */
   $$('.mode').forEach(function (group) {
     var card = group.closest('.stack__card');
@@ -1115,17 +1115,19 @@
 
      PRICES ARE DISPLAY ONLY. Shopify prices every order from the variant and
      the selling plan. The cart request carries neither a price nor a discount.
-     These mirror the Shopify admin for the sheet's price line, the same
-     "authored twice" bargain the bundle cards already make — change one,
-     change both.
+     The sheet's price line reads config.js, which has to agree with Shopify.
 
      Built with the popup's .wlp shell (section 13b) and the same focus trap,
      so it reads as the same object. The popup will not open over a sheet:
      13b refuses whenever <body> already carries `popup-open`.
      ---------------------------------------------------------------------- */
+  function dollars(v) {
+    var n = parseFloat(String(v || '').replace(/[^0-9.]/g, ''));
+    return isNaN(n) ? null : n;
+  }
   var SHOP_PRICES = {
-    pro:   { tins: 3, name: 'Pro Pack', one: 33, sub: 30 },
-    elite: { tins: 5, name: 'Elite Pack', one: 50, sub: 45 }
+    pro:   { tins: 3, one: dollars(CFG.PRICE_3), sub: dollars(CFG.PRICE_3_SUB) },
+    elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
   };
 
   var salesOpen = CFG.SALES_OPEN === true;
@@ -1150,15 +1152,12 @@
         return n;
       }
 
-      var note = $('[data-shop-note]', bundles);
-      if (note) note.textContent = 'Secure checkout by Shopify. Have a launch code? It goes in on the checkout page.';
-
-      $$('.buy__btn[data-pack]', bundles).forEach(function (a) {
+      $$('[data-pack]', bundles).forEach(function (a) {
         a.textContent = CFG.CTA_LABEL;
         a.addEventListener('click', function (e) {
           e.preventDefault();
           var card = a.closest('.stack__card');
-          open(a.dataset.pack, card && card.classList.contains('is-mode-one') ? 'one' : 'sub', a);
+          open(a.dataset.pack, card && card.classList.contains('is-mode-sub') ? 'sub' : 'one', a);
         });
       });
 
@@ -1229,7 +1228,7 @@
         var mode = el('div', 'mode');
         mode.setAttribute('role', 'group');
         mode.setAttribute('aria-label', 'Purchase option');
-        ui.modeBtns = [['sub', 'Subscribe & save'], ['one', 'One time']].map(function (m) {
+        ui.modeBtns = [['one', 'One time'], ['sub', 'Subscribe']].map(function (m) {
           var b = el('button', 'mode__btn', m[1]);
           b.type = 'button';
           b.dataset.mode = m[0];
@@ -1278,7 +1277,7 @@
       function paint() {
         var p = SHOP_PRICES[state.pack];
         var sub = state.mode === 'sub';
-        ui.h.textContent = p.name + ': ' + p.tins + ' tins.';
+        ui.h.textContent = p.tins + ' tins.';
         ui.lede.textContent = 'Split it however you like. Same formula in both.';
         ['mint', 'cherry'].forEach(function (k) {
           var other = k === 'mint' ? 'cherry' : 'mint';

@@ -23,8 +23,8 @@ function element() {
   };
 }
 const prices = {
-  pro: { tins: 3, name: 'Pro Pack', one: 33, sub: 30 },
-  elite: { tins: 5, name: 'Elite Pack', one: 50, sub: 45 }
+  pro: { tins: 3, one: 33, sub: 30 },
+  elite: { tins: 5, one: 50, sub: 45 }
 };
 function shop() {
   const variants = {};
@@ -113,7 +113,7 @@ test('missing subscription defaults to one-time with clear UI and blocks forced 
   const env = setup({ config }); env.api.open('pro', 'sub');
   assert.equal(env.api.getState().mode, 'one');
   assert.match(env.api.ui.status.textContent, /Subscriptions are not available/);
-  assert.equal(env.api.ui.modeBtns[0].disabled, true);
+  assert.equal(env.api.ui.modeBtns.find(b => b.dataset.mode === 'sub').disabled, true);
   env.api.getState().mode = 'sub';
   await env.api.checkout();
   assert.equal(env.calls.length, 0);
