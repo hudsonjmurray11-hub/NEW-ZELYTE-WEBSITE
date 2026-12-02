@@ -7,18 +7,14 @@
    Accounts live in auth.js, which the six account pages load alongside this.
    Credentials for both come from config.js.
 
-     1. Helpers + reduced motion      8. mm:ss
-     1b. Formula: hydrate + drift     9. Counters
-     1c. Site config                 10. Magnetic buttons
-     2. Nav height
-     2b. Sticky mobile CTA           11. Mono scramble
-     3. Loader
-     4. Reveals                      12b. One time / Subscribe & save
-     5. Mobile menu + accordion                  13. Email capture
-     6. The orbit                    13b. Waitlist popup
-                                     13c. Pack builder + checkout
-                                     14. Pouch stacking
-                                     15. Reviews (reviews.js, flag-gated)
+     1. Helpers + reduced motion      12b. One time / Subscribe
+     1b. Formula: hydrate + drift     13. Email capture
+     1c. Site config                  13b. Waitlist popup
+     2. Nav height                    13c. Pack builder + checkout
+     2b. Sticky mobile CTA            14. Pouch stacking
+     3. Ready                         15. Reviews (reviews.js, flag-gated)
+     4. Reveals
+     5. Mobile menu + accordion
    ========================================================================== */
 (function () {
   'use strict';
@@ -29,21 +25,6 @@
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var root = document.documentElement;
-  var STRIKE = 'M207.5,754.0 L35.0,753.5 L139.0,632.5 L248.0,508.5 L263.0,489.5 L0.5,489.0 L0.0,487.5 L214.0,267.5 L323.0,152.5 L342.0,130.5 L129.5,130.0 L1.0,0.5 L495.5,0.0 L509.5,3.0 L519.5,8.0 L530.5,16.0 L542.0,29.5 L548.0,40.5 L550.0,51.5 L552.0,54.5 L552.0,75.5 L550.0,79.5 L548.0,90.5 L543.0,100.5 L527.0,122.5 L484.0,171.5 L371.0,292.5 L308.0,357.5 L320.5,359.0 L546.5,358.0 L550.0,359.5 Z';
-
-  function strikeSvg(cls, z) {
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('viewBox', '0 0 552 754');
-    s.setAttribute('aria-hidden', 'true');
-    s.setAttribute('focusable', 'false');
-    s.setAttribute('class', cls);
-    if (z !== undefined) s.style.transform = 'translateZ(' + z.toFixed(2) + 'px)';
-    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', STRIKE);
-    s.appendChild(p);
-    return s;
-  }
-
 
   /* 1b. FORMULA — HYDRATE + DRIFT CHECK ------------------------------------
      formula.js is the single source of truth. Every formula number in the
@@ -306,82 +287,32 @@
   }
 
 
-  /* 3. LOADER -------------------------------------------------------------
-     Blank asphalt, the Strike turns exactly one revolution and lands where
-     it started, then the page fades up. Plays on EVERY page load.
-     ---------------------------------------------------------------------- */
-  var loader = $('#loader');
-  var loaderMark = $('#loader-mark');
-
-  /* Callbacks that must not start counting until the page is actually visible.
-     Section 13b's five-second timer is the reason this exists: started at parse
-     it would spend most of its wait behind a black overlay. */
-  var onPageReady = [];
-
-  function revealPage() {
-    root.classList.add('is-ready');
-    if (loader) loader.classList.add('is-done');
-    onPageReady.forEach(function (fn) { fn(); });
-    onPageReady.length = 0;
-  }
-
-  function buildExtrusion(host, layers, depthRatio) {
-    var h = host.clientHeight || host.parentNode.clientHeight;
-    if (!h) return;
-    var depth = h * depthRatio;
-    host.textContent = '';
-    for (var i = 0; i < layers; i++) {
-      var z = -depth / 2 + depth * (i / (layers - 1));
-      host.appendChild(strikeSvg(
-        'mark3d__l' + (i === 0 || i === layers - 1 ? ' mark3d__l--face' : ''), z));
-    }
-  }
-
-  if (!loader || reduced) {
-    if (loader) loader.parentNode.removeChild(loader);
-    revealPage();
-  } else {
-    buildExtrusion(loaderMark, 12, 0.18);
-    var LOAD_MS = 1100;
-    var start = null;
-    // easeInOutCubic-ish: decisive, settles cleanly on the start angle.
-    var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
-    (function spin(now) {
-      if (start === null) start = now;
-      var t = clamp((now - start) / LOAD_MS, 0, 1);
-      loaderMark.style.setProperty('--ry', (ease(t) * 360).toFixed(2) + 'deg');
-      if (t < 1) { requestAnimationFrame(spin); return; }
-      loaderMark.style.setProperty('--ry', '0deg');   // land exactly where it began
-      revealPage();
-      setTimeout(function () {
-        if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
-      }, 400);
-    })(performance.now());
-  }
+  /* 3. READY ---------------------------------------------------------------
+     There is no loader. The page is ready as soon as this runs. */
+  root.classList.add('is-ready');
 
 
-  /* 4. REVEALS ------------------------------------------------------------ */
+  /* 4. REVEALS --------------------------------------------------------------
+     One fade-in per element, once, as it enters the viewport: opacity and a
+     12px rise over 280ms (styles.css section 20). Anything already on screen
+     when the page loads is shown at once, without the fade, so the first
+     screen never waits. Under reduced motion nothing fades. */
   var reveals = $$('.reveal');
-  var seen = new Map();
-  reveals.forEach(function (el) {
-    var p = el.parentNode, i = seen.get(p) || 0;
-    el.style.setProperty('--i', i);
-    seen.set(p, i + 1);
-  });
-
-  var onReveal = [];        // callbacks keyed to an element entering view
   if (reduced || !('IntersectionObserver' in window)) {
     reveals.forEach(function (el) { el.classList.add('is-in'); });
   } else {
+    reveals.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('is-in', 'is-now');
+    });
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         e.target.classList.add('is-in');
-        onReveal.forEach(function (fn) { fn(e.target); });
         io.unobserve(e.target);
       });
     }, { rootMargin: '0px', threshold: 0.01 });
-    reveals.forEach(function (el) { io.observe(el); });
+    reveals.forEach(function (el) { if (!el.classList.contains('is-in')) io.observe(el); });
   }
 
 
@@ -432,194 +363,6 @@
       panel.hidden = !open;
     });
   });
-
-
-  /* 5b. MARQUEE -----------------------------------------------------------
-     The authored markup held two groups of six and the animation shifted by
-     -50%, i.e. exactly one group. One group measures ~982px but the card is
-     ~1412px at 1440, so ~430px of empty track was on screen at the end of
-     every cycle — the words visibly ran out. That was the "stopping".
-
-     Clone the authored group until the track is wider than two viewports and
-     translate by one group's MEASURED width instead of a percentage, so the
-     loop is seamless at any window size and the speed no longer depends on it.
-     ---------------------------------------------------------------------- */
-  var SPEED = 60;   // px per second, viewport-independent
-  $$('.marquee').forEach(function (wrap) {
-    var track = $('.marquee__track', wrap);
-    if (!track) return;
-    var group = track.dataset.group || track.innerHTML;
-    track.dataset.group = group;
-
-    function build() {
-      track.innerHTML = group;
-      var gw = track.scrollWidth;                 // one group, measured
-      if (!gw) return;
-      var copies = Math.ceil((wrap.clientWidth * 2) / gw) + 1;
-      track.innerHTML = new Array(copies + 1).join(group);
-      track.style.setProperty('--group', gw + 'px');
-      track.style.animationDuration = (gw / SPEED).toFixed(2) + 's';
-    }
-    build();
-
-    var t;
-    window.addEventListener('resize', function () {
-      clearTimeout(t);
-      t = setTimeout(build, 220);
-    }, { passive: true });
-  });
-
-
-  /* 6. THE ORBIT ----------------------------------------------------------
-     Five rings around the tin, alternating direction, pouches shrinking and
-     fading the farther out they travel.
-
-     Radius and pouch width are written in PIXELS because a percentage inside
-     translateY() resolves against the zero-height slot, not the container.
-
-     Pouches are TANGENTIAL: the slot's rotate(--a) already turns its local
-     frame to the tangent, so an image with no counter-rotation lies flat at
-     the top of the circle and stands on its side at the left and right, its
-     angle changing continuously as it travels. Dropping the old counter-spin
-     wrapper also cut the animation count from ~41 to one per ring.
-
-       ring (spins) > slot (rotate + push out) > img
-     ---------------------------------------------------------------------- */
-  /* w is a fraction of the orbit box, so the pouches scale with the layout.
-     Radii and counts are unchanged, so shrinking w also widens the visible arc
-     gap between neighbours. */
-  var RINGS = [
-    { r: 0.200, n: 6,  w: 0.040, dur: 44,  rev: false, o: 1    },
-    { r: 0.275, n: 9,  w: 0.033, dur: 62,  rev: true,  o: 0.62 },
-    { r: 0.350, n: 12, w: 0.028, dur: 84,  rev: false, o: 0.40 },
-    { r: 0.425, n: 15, w: 0.024, dur: 110, rev: true,  o: 0.26 },
-    { r: 0.495, n: 18, w: 0.020, dur: 140, rev: false, o: 0.16 }
-  ];
-  var orbit = $('#orbit');
-
-  function buildOrbit() {
-    if (!orbit) return;
-    var W = orbit.clientWidth;
-    if (!W) return;
-    $$('.orbit__ring', orbit).forEach(function (n) { n.parentNode.removeChild(n); });
-    var tin = $('.orbit__tin', orbit);
-
-    // The two outermost rings are illegible on a phone and would cost 33
-    // nodes for nothing, so they are simply not built there.
-    var rings = window.innerWidth < 640 ? RINGS.slice(0, 3) : RINGS;
-
-    rings.forEach(function (cfg) {
-      var ring = document.createElement('div');
-      ring.className = 'orbit__ring' + (cfg.rev ? ' orbit__ring--rev' : '');
-      ring.setAttribute('aria-hidden', 'true');
-      ring.style.setProperty('--dur', cfg.dur + 's');
-      ring.style.opacity = cfg.o;
-
-      var w = (W * cfg.w).toFixed(1) + 'px';
-      var r = (W * cfg.r).toFixed(1) + 'px';
-
-      for (var i = 0; i < cfg.n; i++) {
-        var slot = document.createElement('div');
-        slot.className = 'orbit__slot';
-        slot.style.setProperty('--a', ((360 / cfg.n) * i).toFixed(2) + 'deg');
-        slot.style.setProperty('--r', r);
-
-        var img = document.createElement('img');
-        img.src = 'assets/img/pouch.webp';
-        img.alt = '';
-        img.width = 260; img.height = 100;
-        img.decoding = 'async';
-        img.style.setProperty('--w', w);
-
-        slot.appendChild(img);
-        ring.appendChild(slot);
-      }
-      orbit.insertBefore(ring, tin);
-    });
-  }
-
-  if (orbit) {
-    buildOrbit();
-    var reOrbit;
-    window.addEventListener('resize', function () {
-      clearTimeout(reOrbit);
-      reOrbit = setTimeout(buildOrbit, 220);
-    }, { passive: true });
-  }
-
-
-  /* 8. mm:ss, for the counters ---------------------------------------------- */
-  function mmss(sec) {
-    var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-  }
-
-
-  /* 9. COUNTERS ------------------------------------------------------------ */
-  function runCounter(el) {
-    var to = parseFloat(el.dataset.count);
-    if (isNaN(to)) return;
-    var isTime = el.dataset.format === 'time';
-    var dur = 900, t0 = null;
-    (function step(now) {
-      if (t0 === null) t0 = now;
-      var t = clamp((now - t0) / dur, 0, 1);
-      var v = to * (1 - Math.pow(1 - t, 3));
-      el.textContent = isTime ? mmss(v) : Math.round(v) + (el.dataset.suffix || '');
-      if (t < 1) requestAnimationFrame(step);
-    })(performance.now());
-  }
-  var counters = $$('[data-count]');
-  if (reduced) {
-    counters.forEach(function (el) {
-      el.textContent = el.dataset.format === 'time'
-        ? mmss(parseFloat(el.dataset.count))
-        : el.dataset.count + (el.dataset.suffix || '');
-    });
-  } else {
-    counters.forEach(function (el) { el.textContent = el.dataset.format === 'time' ? '00:00' : '0'; });
-    onReveal.push(function (target) {
-      $$('[data-count]', target).forEach(runCounter);
-      if (target.hasAttribute('data-count')) runCounter(target);
-    });
-  }
-
-
-  /* 10. MAGNETIC BUTTONS --------------------------------------------------- */
-  if (!reduced && window.matchMedia('(hover: hover)').matches) {
-    $$('.btn').forEach(function (b) {
-      b.addEventListener('pointermove', function (e) {
-        var r = b.getBoundingClientRect();
-        var dx = clamp((e.clientX - (r.left + r.width / 2)) / r.width, -0.5, 0.5) * 12;
-        var dy = clamp((e.clientY - (r.top + r.height / 2)) / r.height, -0.5, 0.5) * 8;
-        b.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-      });
-      b.addEventListener('pointerleave', function () { b.style.transform = ''; });
-    });
-  }
-
-
-  /* 11. MONO SCRAMBLE ------------------------------------------------------ */
-  if (!reduced) {
-    var CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·';
-    onReveal.push(function (target) {
-      if (!target.classList.contains('scramble')) return;
-      var final = target.dataset.text || target.textContent;
-      target.dataset.text = final;
-      var dur = 420, t0 = null;
-      (function step(now) {
-        if (t0 === null) t0 = now;
-        var t = clamp((now - t0) / dur, 0, 1);
-        var keep = Math.floor(final.length * t);
-        var out = final.slice(0, keep);
-        for (var i = keep; i < final.length; i++) {
-          out += final[i] === ' ' ? ' ' : CHARS[(Math.random() * CHARS.length) | 0];
-        }
-        target.textContent = out;
-        if (t < 1) requestAnimationFrame(step); else target.textContent = final;
-      })(performance.now());
-    });
-  }
 
 
   /* 14. POUCH STACKING -----------------------------------------------------
@@ -1013,8 +756,7 @@
         build();
         wlp.hidden = false;
         lastPopupFocus = document.activeElement;
-        // Next frame, so the transition has a hidden->shown edge to run on.
-        requestAnimationFrame(function () { wlp.classList.add('is-on'); });
+        wlp.classList.add('is-on');
         document.body.classList.add('popup-open');
         panel.focus();
       }
@@ -1072,15 +814,12 @@
         window.removeEventListener('scroll', onFlick);
       }
 
-      /* Five seconds of VISIBLE page, not five seconds from parse. The loader
-         owns the first ~1.5s (section 3) and counting through it would put the
-         popup up almost as the page arrives. */
+      /* Five seconds after the page is ready. */
       function startTimer() {
         timer = setTimeout(openPopup, 5000);
       }
 
-      if (root.classList.contains('is-ready')) startTimer();
-      else onPageReady.push(startTimer);
+      startTimer();
 
       if (window.matchMedia('(pointer: fine)').matches) {
         document.addEventListener('mouseout', onExitIntent);
@@ -1314,7 +1053,7 @@
           : ui.micro);
         lastFocus = from || document.activeElement;
         sheet.hidden = false;
-        requestAnimationFrame(function () { sheet.classList.add('is-on'); });
+        sheet.classList.add('is-on');
         document.body.classList.add('popup-open');
         panel.focus();
       }
