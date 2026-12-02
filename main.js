@@ -929,24 +929,6 @@
         return n;
       }
 
-      /* Flavor cards. Ids are prefixed `popup-` because #capture already owns
-         `email`/`signup-status` on all six of its pages and account.html owns
-         `flavor-mint`/`flavor-cherry`. Duplicate ids break label association
-         silently — the inline form's label would start focusing this input. */
-      function flavorCard(id, value, name, desc) {
-        var label = el('label', 'buy__card pick');
-        label.setAttribute('for', id);
-        var radio = el('input', 'visually-hidden');
-        radio.type = 'radio';
-        radio.name = 'flavor';
-        radio.id = id;
-        radio.value = value;
-        label.appendChild(radio);
-        label.appendChild(el('h3', 'buy__n', name));
-        label.appendChild(el('p', 'pick__d', desc));
-        return label;
-      }
-
       function build() {
         wlp = el('div', 'wlp');
         wlp.id = 'waitlist-popup';
@@ -966,27 +948,16 @@
         close.setAttribute('aria-label', 'Close');
         panel.appendChild(close);
 
-        panel.appendChild(el('p', 'eyebrow', 'Launch list'));
-        var h = el('h2', 'display wlp__h', 'First batch, January 2027.');
+        /* The final sign-up's copy, word for word. */
+        var h = el('h2', 'display wlp__h', 'First batch ships ' + (CFG.SHIP_DATE || '') + '.');
         h.id = 'wlp-h';
         panel.appendChild(h);
-        panel.appendChild(el('p', 'lede', 'Early access and launch details. One email, when it ships.'));
+        panel.appendChild(el('p', 'lede', "It's a limited run. People on the list order first."));
 
         var form = el('form', 'capture__form');
         form.setAttribute('data-signup', 'popup-status');
         form.setAttribute('data-source', 'popup');
         form.setAttribute('novalidate', '');
-
-        /* INSIDE the form, exactly as the six inline captures have it. As a
-           sibling of the form it would look identical and submit nothing:
-           wireSignup scopes its flavor lookup to the form, so every popup
-           signup would quietly record no preference. */
-        var grid = el('div', 'pick__grid');
-        grid.appendChild(flavorCard('popup-flavor-mint', 'crispy-mint', 'Crispy Mint',
-          'Cool and clean.'));
-        grid.appendChild(flavorCard('popup-flavor-cherry', 'black-cherry', 'Black Cherry',
-          'Dark and tart, not sweet.'));
-        form.appendChild(grid);
 
         var lab = el('label', 'visually-hidden', 'Email address');
         lab.setAttribute('for', 'popup-email');
@@ -998,7 +969,7 @@
         input.type = 'email';
         input.setAttribute('inputmode', 'email');
         input.setAttribute('autocomplete', 'email');
-        input.placeholder = 'you@example.com';
+        input.placeholder = 'Email address';
         input.required = true;
         form.appendChild(input);
 
@@ -1007,7 +978,7 @@
         form.appendChild(submit);
         panel.appendChild(form);
 
-        var status = el('p', 'capture__micro', 'No spam. One email when the first batch ships.');
+        var status = el('p', 'capture__micro', 'One email when it ships. No spam.');
         status.id = 'popup-status';
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');
