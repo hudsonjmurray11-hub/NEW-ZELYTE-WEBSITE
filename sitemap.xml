@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The five public pages. Left out on purpose: success.html and
+<!-- The public pages. Left out on purpose: success.html and
      waitlist-confirmed.html, which are noindex, and 404.html, which is both
      noindex and not a destination. The retired pages redirect (vercel.json).
 
@@ -11,6 +11,12 @@
     <lastmod>2026-08-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://www.takezelyte.com/shop.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.takezelyte.com/science.html</loc>

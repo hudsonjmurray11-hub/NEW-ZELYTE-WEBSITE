@@ -120,6 +120,16 @@ test('missing subscription defaults to one-time with clear UI and blocks forced 
   assert.match(env.api.ui.status.textContent, /Choose One time/);
 });
 
+test('the order builder hands over its mix; a mix that does not add up falls back to the even split', async () => {
+  const env = setup();
+  env.api.open('elite', 'one', null, { mint: 1, cherry: 4 });
+  assert.deepEqual([env.api.getState().mint, env.api.getState().cherry], [1, 4]);
+  await env.api.checkout();
+  assert.equal(env.calls[0].body.variables.input.lines[0].merchandiseId, 'gid://shopify/ProductVariant/' + shop().VARIANTS.elite['1-4']);
+  env.api.open('pro', 'one', null, { mint: 4, cherry: 4 });
+  assert.deepEqual([env.api.getState().mint, env.api.getState().cherry], [2, 1]);
+});
+
 test('invalid configuration cannot send a request, including known private token prefixes', async () => {
   for (const edit of [
     c => { c.DOMAIN = ''; }, c => { c.DOMAIN = 'shop.example.com/path'; },

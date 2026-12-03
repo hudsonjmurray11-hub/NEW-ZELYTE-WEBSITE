@@ -533,6 +533,61 @@ body.popup-open{overflow:hidden}
 .pack__go:disabled{opacity:.6;cursor:default}
 
 
+/* 17e ORDER BUILDER ========================================================
+   shop.html and the flavor pages; main.js section 13d. The pack choices are
+   the homepage's .pack radio cards; the flavor rows and the dark summary are
+   new. Steps on the left, the summary beside them from 900px (it stays in
+   view while the steps scroll); stacked on a phone.
+   ========================================================================== */
+.display.order__h{font-size:clamp(2rem,9vw,2.6rem);line-height:.9;letter-spacing:-.035em}
+@media (min-width:768px){.display.order__h{font-size:clamp(2.2rem,6.4vw,5.25rem)}}
+.order>.lede{margin-top:clamp(12px,1.6vw,18px)}
+.order__grid{display:grid;gap:clamp(18px,2.6vw,32px);margin-top:clamp(24px,3.4vw,44px)}
+.order__set{border:0;margin:0;padding:0;min-width:0}
+.order__set+.mode,.mode+.order__set{margin-top:clamp(22px,3vw,32px)}
+.order__k{display:block;padding:0;margin:0 0 12px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.order .order__packs{margin-top:0}
+.order .mode{margin-top:clamp(22px,3vw,32px)}
+
+.mix{display:grid;gap:10px}
+.mix__row{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:clamp(10px,2vw,20px);
+  background:var(--white);border:1px solid var(--hair-light);border-left:6px solid var(--sku);
+  border-radius:calc(var(--r-card) - 6px);padding:10px clamp(12px,2vw,20px);
+}
+.mix__tin{width:clamp(48px,6vw,64px);height:auto}
+.mix__name{font-family:var(--display);font-size:clamp(1.1rem,2.2vw,1.6rem);text-transform:uppercase;letter-spacing:-.03em;line-height:1}
+.mix__ctl{display:flex;align-items:center;gap:6px}
+.mix__btn{
+  width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--white);color:var(--asphalt);border:1px solid var(--iron);border-radius:var(--r-btn);
+  font-family:var(--data);font-size:20px;line-height:1;cursor:pointer;
+  transition:border-color 160ms var(--ease),background-color 160ms var(--ease),transform 160ms var(--ease);
+}
+.mix__btn:hover:not(:disabled){border-color:var(--voltage);color:var(--voltage)}
+.mix__btn:active:not(:disabled){transform:scale(.94)}
+.mix__btn:disabled{border-color:var(--hair-light);color:var(--frost);cursor:default}
+.mix__n{min-width:2ch;text-align:center;font-family:var(--data);font-weight:500;font-size:22px;font-variant-numeric:tabular-nums}
+
+.order__sum{
+  background:var(--asphalt);color:var(--chalk);
+  border-radius:calc(var(--r-card) - 4px);padding:clamp(22px,3vw,40px);
+}
+.order__sum .order__k{color:var(--frost)}
+.sum__tins{display:flex;flex-wrap:wrap;align-items:center;min-height:clamp(52px,6vw,72px);padding-left:12px}
+.sum__tins img{width:clamp(52px,6vw,72px);height:auto;margin-left:-12px}
+.sum__line{margin:16px 0 0;font-weight:600;font-size:clamp(18px,1.6vw,21px)}
+.sum__price{margin:12px 0 0;font-family:var(--display);font-size:clamp(3rem,6vw,4.6rem);line-height:.9;letter-spacing:-.045em}
+.sum__per{font-family:var(--data);font-weight:500;font-size:16px;letter-spacing:.02em;margin-left:6px}
+.sum__note{margin:12px 0 0;color:var(--frost);font-size:16px}
+.order__sum .capture__form{margin-top:clamp(18px,2.4vw,24px);max-width:none}
+.order__go{width:100%;min-height:48px;margin-top:clamp(18px,2.4vw,24px)}
+@media (min-width:900px){
+  .order__grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
+  .order__sum{position:sticky;top:calc(var(--nav-h) + 24px)}
+}
+
+
 /* 18 PURCHASE OPTION + TIMELINE ========================================== */
 /* ONE TIME / SUBSCRIBE & SAVE ---------------------------------------------
    Both price sets are authored into the markup and CSS shows one of them, so

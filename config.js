@@ -21,11 +21,12 @@
    Where to find them: Supabase dashboard > Settings > API.
 
    SALES_OPEN is the ONE switch for purchasing, on every host including
-   localhost. While it is false no page can build a pack, create a Shopify
-   cart or reach checkout: every buy button keeps its authored "Notify me"
-   and href="#capture", and the account page hides its Shopify orders card.
-   Flip it to true at launch and the pack builder and checkout come back
-   exactly as they were. The Shopify code and the SHOP block below stay.
+   localhost. While it is false nothing can create a Shopify cart or reach
+   checkout: the order builder (shop.html and the flavor pages) ends in an
+   email form that reserves the chosen order. Flip it to true at launch and
+   the builder's last step becomes a Checkout button that opens the pack
+   sheet with the visitor's mix. The Shopify code and the SHOP block below
+   stay.
 
    SHOP configures the custom Storefront Cart API checkout, without a Buy
    Button embed. DOMAIN is the Shopify host; VARIANTS maps mint-cherry tin
@@ -40,10 +41,11 @@
    and CTA_HREF drive every primary button, and every [data-cfg] element shows
    the value it names. No page or script holds its own copy of any of these.
    A CTA_HREF that is an #anchor points at the homepage from every other page.
+   On a page with the order builder every CTA goes to the builder instead.
    ========================================================================== */
 window.ZELYTE_CONFIG = {
   CTA_LABEL: 'Get early access',   // later becomes 'Preorder'
-  CTA_HREF: '#signup',             // later becomes the checkout URL
+  CTA_HREF: '/shop.html',          // the order page: pack, purchase option and flavor mix
   PRICE_3: '$33', PRICE_3_SUB: '$30',
   PRICE_5: '$50', PRICE_5_SUB: '$45',
   SHIPPING_LINE: 'US shipping is $4.99 on 3 tins and free on 5 tins.',

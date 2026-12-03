@@ -1,6 +1,5 @@
 {
   "redirects": [
-    { "source": "/shop.html", "destination": "/#packs", "permanent": true },
     { "source": "/crispy-mint.html", "destination": "/#packs", "permanent": true },
     { "source": "/black-cherry.html", "destination": "/#packs", "permanent": true },
     { "source": "/about.html", "destination": "/#founder", "permanent": true },

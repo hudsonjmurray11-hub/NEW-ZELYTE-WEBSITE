@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.className+=' js'</script>
+<title>ZELYTE: Build your order</title>
+<meta name="description" content="Pick 3 or 5 tins of ZELYTE and split them between Crispy Mint and Black Cherry.">
+<meta name="theme-color" content="#0C0E10">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZELYTE">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://www.takezelyte.com/shop.html">
+<meta property="og:title" content="ZELYTE: Build your order">
+<meta property="og:description" content="Pick 3 or 5 tins of ZELYTE and split them between Crispy Mint and Black Cherry.">
+<meta property="og:image" content="https://www.takezelyte.com/assets/img/og.png?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ZELYTE Crispy Mint and Black Cherry tins, 18 pouches each.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ZELYTE: Build your order">
+<meta name="twitter:description" content="Pick 3 or 5 tins of ZELYTE and split them between Crispy Mint and Black Cherry.">
+<meta name="twitter:image" content="https://www.takezelyte.com/assets/img/og.png?v=3">
+<link rel="canonical" href="https://www.takezelyte.com/shop.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/Archivo-Black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="strike" viewBox="0 0 552 754">
+    <path d="M207.5,754.0 L35.0,753.5 L139.0,632.5 L248.0,508.5 L263.0,489.5 L0.5,489.0 L0.0,487.5 L214.0,267.5 L323.0,152.5 L342.0,130.5 L129.5,130.0 L1.0,0.5 L495.5,0.0 L509.5,3.0 L519.5,8.0 L530.5,16.0 L542.0,29.5 L548.0,40.5 L550.0,51.5 L552.0,54.5 L552.0,75.5 L550.0,79.5 L548.0,90.5 L543.0,100.5 L527.0,122.5 L484.0,171.5 L371.0,292.5 L308.0,357.5 L320.5,359.0 L546.5,358.0 L550.0,359.5 Z"/>
+  </symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="nav__inner">
+    <a class="lockup lockup--word" href="/" aria-label="ZELYTE home"><span class="lockup__word">ZELYTE</span></a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="science.html">Science</a>
+      <a href="/#faq">Questions</a>
+    </nav>
+    <a class="btn nav__cta" data-cta></a>
+    <button class="nav__toggle" id="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
+  </div>
+</header>
+
+<!-- Sticky mobile CTA. main.js section 2b shows it only while no other CTA
+     is on screen, and never over the footer. -->
+<div class="cta-bar" id="cta-bar">
+  <span class="cta-bar__text">3 tins · <span data-cfg="PRICE_3"></span></span>
+  <a class="btn" data-cta></a>
+</div>
+
+<div class="menu" id="menu" hidden>
+  <nav class="menu__links" aria-label="Mobile">
+    <a href="science.html">Science</a>
+    <a href="/#faq">Questions</a>
+  </nav>
+  <a class="btn menu__cta" data-cta></a>
+</div>
+
+<main id="main">
+<div class="stack">
+
+  <div class="stack__item">
+    <section class="stack__card is-mode-one" id="order" aria-labelledby="order-h">
+      <div class="wrap">
+      <div class="order" data-order>
+        <h1 class="display order__h" id="order-h">Build your order.</h1>
+        <p class="lede">Split it however you like. Same formula in both.</p>
+        <div class="order__grid">
+          <div class="order__steps">
+            <fieldset class="order__set">
+              <legend class="order__k">Pack</legend>
+              <div class="packs order__packs">
+                <label class="pack" for="o-pack-3">
+                  <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro" aria-labelledby="o-pack-3-n">
+                  <span class="pack__dot" aria-hidden="true"></span>
+                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span>.</span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></span>
+                </label>
+                <label class="pack is-picked" for="o-pack-5">
+                  <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" aria-labelledby="o-pack-5-n o-tag-5" checked>
+                  <span class="pack__dot" aria-hidden="true"></span>
+                  <span class="pack__tag" id="o-tag-5">Free shipping</span>
+                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span>.</span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></span>
+                </label>
+              </div>
+            </fieldset>
+            <div class="mode" role="group" aria-label="Purchase option">
+              <button class="mode__btn is-on" type="button" data-mode="one" aria-pressed="true">One time</button>
+              <button class="mode__btn" type="button" data-mode="sub" aria-pressed="false">Subscribe</button>
+            </div>
+            <fieldset class="order__set">
+              <legend class="order__k">Flavors</legend>
+              <div class="mix">
+                <div class="mix__row sku--mint" data-mix="mint">
+                  <img class="mix__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
+                  <span class="mix__name" id="mix-mint">Crispy Mint</span>
+                  <span class="mix__ctl">
+                    <button class="mix__btn" type="button" data-step="-1" aria-label="One less Crispy Mint">&#8722;</button>
+                    <output class="mix__n" aria-labelledby="mix-mint" aria-live="polite">3</output>
+                    <button class="mix__btn" type="button" data-step="1" aria-label="One more Crispy Mint">+</button>
+                  </span>
+                </div>
+                <div class="mix__row sku--cherry" data-mix="cherry">
+                  <img class="mix__tin" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
+                  <span class="mix__name" id="mix-cherry">Black Cherry</span>
+                  <span class="mix__ctl">
+                    <button class="mix__btn" type="button" data-step="-1" aria-label="One less Black Cherry">&#8722;</button>
+                    <output class="mix__n" aria-labelledby="mix-cherry" aria-live="polite">2</output>
+                    <button class="mix__btn" type="button" data-step="1" aria-label="One more Black Cherry">+</button>
+                  </span>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+
+          <aside class="order__sum is-dark" aria-labelledby="sum-h">
+            <p class="order__k" id="sum-h">Your order</p>
+            <div class="sum__tins" data-order-tins aria-hidden="true"></div>
+            <p class="sum__line" data-order-line>5 tins: 3 Crispy Mint, 2 Black Cherry.</p>
+            <p class="sum__price"><span data-order-price></span><span class="sum__per" data-order-per></span></p>
+            <p class="sum__note" data-cfg="SHIPPING_LINE"></p>
+            <p class="sum__note" data-order-terms hidden></p>
+            <p class="sum__note">Checkout opens in <span data-cfg="SHIP_DATE"></span>.</p>
+            <!-- Checkout is closed (SALES_OPEN false), so the order is
+                 reserved with an email: section 13d writes the exact order
+                 into data-source (e.g. order:5:mint3-cherry2:one) and checks
+                 the majority flavor, and section 13 saves both with the
+                 address. With SALES_OPEN true this form gives way to the
+                 Checkout button. -->
+            <form class="capture__form order__form" data-signup="order-status" data-source="order" novalidate>
+              <span hidden><input type="radio" name="flavor" value="crispy-mint" tabindex="-1"><input type="radio" name="flavor" value="black-cherry" tabindex="-1"></span>
+              <label class="visually-hidden" for="order-email">Email address</label>
+              <input class="capture__input" id="order-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
+              <button class="btn" type="submit" data-cta-label></button>
+            </form>
+            <button class="btn order__go" type="button" data-order-go hidden>Checkout</button>
+            <p class="capture__micro" id="order-status" role="status" aria-live="polite">One email when it ships. No spam.</p>
+          </aside>
+        </div>
+      </div>
+      </div>
+    </section>
+  </div>
+
+</div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__top">
+      <a class="lockup lockup--dark footer__lockup" href="/" aria-label="ZELYTE home">
+        <svg class="lockup__icon" viewBox="0 0 552 754" aria-hidden="true" focusable="false"><use href="#strike"/></svg>
+        <span class="lockup__word">ZELYTE</span>
+      </a>
+      <nav class="footer__cols" aria-label="Footer">
+        <div><a href="science.html">Science</a><a href="/#faq">Questions</a></div>
+      </nav>
+    </div>
+    <div class="footer__legal">
+      <p>&copy; 2026 ZELYTE Inc. All rights reserved.</p>
+      <p>Not evaluated by the FDA. Not intended to diagnose, treat, cure, or prevent any disease. Contains caffeine. Not for children, or those pregnant or nursing.</p>
+      <nav aria-label="Legal"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="shipping.html">Shipping</a><a href="terms.html#accessibility">Accessibility</a></nav>
+    </div>
+  </div>
+</footer>
+
+<script src="config.js" defer></script>
+<script src="formula.js" defer></script>
+<script src="main.js" defer></script>
+</body>
+</html>

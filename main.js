@@ -193,11 +193,14 @@
      that gets both label and target; [data-cta-label] gets the label only (the
      submit buttons); [data-cfg="KEY"] shows that value.
 
-     An #anchor target that is not on this page is on the homepage.
+     An #anchor target that is not on this page is on the homepage. On a page
+     that has the order builder (shop.html and the flavor pages), every CTA
+     goes to the builder on that page instead.
      ---------------------------------------------------------------------- */
   var CFG = window.ZELYTE_CONFIG || {};
 
   function ctaHref() {
+    if (document.querySelector('[data-order]') && document.getElementById('order')) return '#order';
     var h = String(CFG.CTA_HREF || '');
     return h.charAt(0) === '#' && !document.getElementById(h.slice(1)) ? '/' + h : h;
   }
@@ -648,6 +651,23 @@
   });
   syncPacks();
 
+  /* The homepage pack buttons open the order page with that pack and the
+     chosen purchase option already selected: /shop.html?pack=5&plan=sub. */
+  var packCard = $('#packs');
+  function packHrefs() {
+    var base = ctaHref();
+    if (!packCard || !base || base.charAt(0) === '#') return;
+    var plan = packCard.classList.contains('is-mode-sub') ? 'sub' : 'one';
+    $$('[data-pack]', packCard).forEach(function (a) {
+      var n = a.dataset.pack === 'pro' ? 3 : 5;
+      a.setAttribute('href', base + (base.indexOf('?') < 0 ? '?' : '&') + 'pack=' + n + '&plan=' + plan);
+    });
+  }
+  if (packCard) {
+    packHrefs();
+    packCard.addEventListener('click', function (e) { if (e.target.closest('.mode__btn')) packHrefs(); });
+  }
+
 
   /* 13. EMAIL CAPTURE =====================================================
      Anonymous launch-list capture. A duplicate submit (409, or Postgres
@@ -1037,7 +1057,10 @@
   };
 
   var salesOpen = CFG.SALES_OPEN === true;
-  var bundles = $('#packs');
+  /* The sheet exists only where the order builder is (section 13d), and only
+     with SALES_OPEN. The builder's Checkout button dispatches
+     `zelyte:checkout` with the pack, purchase option and mix. */
+  var bundles = $('[data-order]');
 
   if (bundles && salesOpen) {
     (function () {
@@ -1053,13 +1076,9 @@
         return n;
       }
 
-      $$('[data-pack]', bundles).forEach(function (a) {
-        a.textContent = CFG.CTA_LABEL;
-        a.addEventListener('click', function (e) {
-          e.preventDefault();
-          var card = a.closest('.stack__card');
-          open(a.dataset.pack, card && card.classList.contains('is-mode-sub') ? 'sub' : 'one', a);
-        });
+      document.addEventListener('zelyte:checkout', function (e) {
+        var d = e.detail || {};
+        open(d.pack, d.mode, e.target && e.target.focus ? e.target : null, { mint: d.mint, cherry: d.cherry });
       });
 
       function split(tins) {
@@ -1203,14 +1222,16 @@
         ui.go.textContent = sub ? 'Subscribe' : 'Checkout';
       }
 
-      function open(pack, mode, from) {
+      function open(pack, mode, from, mix) {
         if (!SHOP_PRICES[pack]) return;
         document.dispatchEvent(new Event('zelyte:open-pack'));
         if (!sheet) build();
         cancelCheckout();
         var requestedSubscription = mode === 'sub';
         if (requestedSubscription && !sellingPlan(pack)) mode = 'one';
-        var s = split(SHOP_PRICES[pack].tins);
+        /* A mix from the order builder is used as is, if it adds up. */
+        var tins = SHOP_PRICES[pack].tins;
+        var s = mix && mix.mint >= 0 && mix.cherry >= 0 && mix.mint + mix.cherry === tins ? mix : split(tins);
         state = { pack: pack, mode: mode, mint: s.mint, cherry: s.cherry };
         paint();
         say(requestedSubscription && mode === 'one'
@@ -1410,4 +1431,152 @@
       }
     })();
   }
+
+  /* 13d. THE ORDER BUILDER =================================================
+     shop.html and both flavor pages (markup: .order[data-order]). Pick 3 or
+     5 tins, One time or Subscribe, and how many of each flavor. The two
+     flavor counts always add up to the pack: one more of one is one fewer of
+     the other, the same rule as the 13c sheet. The summary shows the mix as
+     tins, the price from config.js, the shipping line and, for Subscribe, the
+     renewal terms.
+
+     Checkout is closed (SALES_OPEN false), so the summary ends in the email
+     form: the exact order goes into the form's data-source
+     ("order:5:mint3-cherry2:one") and the majority flavor is checked, and
+     section 13 saves both with the address (launch_signups.source and
+     .flavor, Klaviyo's launch_source). No schema change. With SALES_OPEN
+     true the form gives way to a Checkout button that hands the order to the
+     13c sheet.
+
+     Starting state: ?pack=3|5, ?plan=one|sub and ?flavor=crispy-mint|
+     black-cherry from the URL (the homepage pack buttons send the first
+     two), else data-flavor on the builder (a flavor page: every tin that
+     flavor), else 5 tins, one time, split 3/2.
+     ====================================================================== */
+  var order = $('[data-order]');
+  if (order) {
+    (function () {
+      var card = order.closest('.stack__card') || order;
+      var q = {};
+      location.search.replace(/^\?/, '').split('&').forEach(function (kv) {
+        var p = kv.split('=');
+        if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+      });
+      var NAMES = { mint: 'Crispy Mint', cherry: 'Black Cherry' };
+      var FLAVOR = { mint: 'crispy-mint', cherry: 'black-cherry' };
+      var IMG = { mint: 'assets/img/tin-crispy-mint.webp', cherry: 'assets/img/tin-black-cherry.webp' };
+
+      var st = { pack: q.pack === '3' ? 'pro' : 'elite', mode: q.plan === 'sub' ? 'sub' : 'one', mint: 0, cherry: 0 };
+      var prefer = q.flavor || order.dataset.flavor || '';
+      function fill(tins) {
+        if (prefer === 'crispy-mint') { st.mint = tins; st.cherry = 0; }
+        else if (prefer === 'black-cherry') { st.mint = 0; st.cherry = tins; }
+        else { st.mint = Math.ceil(tins / 2); st.cherry = tins - st.mint; }
+      }
+      fill(SHOP_PRICES[st.pack].tins);
+
+      var radios = $$('input[name="o-pack"]', order);
+      var modeBtns = $$('.mode__btn', order);
+      var rows = {};
+      $$('[data-mix]', order).forEach(function (row) {
+        var k = row.dataset.mix;
+        rows[k] = { n: $('.mix__n', row), minus: $('[data-step="-1"]', row), plus: $('[data-step="1"]', row) };
+        row.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-step]');
+          if (!b || b.disabled) return;
+          var other = k === 'mint' ? 'cherry' : 'mint';
+          var d = parseInt(b.dataset.step, 10);
+          if (d < 0 && st[k] > 0) { st[k]--; st[other]++; }
+          if (d > 0 && st[other] > 0) { st[k]++; st[other]--; }
+          paint();
+        });
+      });
+      var tinsBox = $('[data-order-tins]', order);
+      var lineEl = $('[data-order-line]', order);
+      var priceEl = $('[data-order-price]', order);
+      var perEl = $('[data-order-per]', order);
+      var termsEl = $('[data-order-terms]', order);
+      var form = $('.order__form', order);
+      var go = $('[data-order-go]', order);
+
+      radios.forEach(function (r) {
+        r.addEventListener('change', function () {
+          if (!r.checked) return;
+          var was = st.mint + st.cherry;
+          st.pack = r.value;
+          var tins = SHOP_PRICES[st.pack].tins;
+          st.mint = Math.round(st.mint / was * tins);   // keep the split's shape
+          st.cherry = tins - st.mint;
+          paint();
+        });
+      });
+      order.addEventListener('click', function (e) {
+        var b = e.target.closest('.mode__btn');
+        if (!b) return;
+        st.mode = b.dataset.mode === 'sub' ? 'sub' : 'one';
+        paint();
+      });
+
+      function paint() {
+        var p = SHOP_PRICES[st.pack];
+        var sub = st.mode === 'sub';
+        radios.forEach(function (r) { r.checked = r.value === st.pack; });
+        syncPacks();
+        card.classList.toggle('is-mode-sub', sub);
+        card.classList.toggle('is-mode-one', !sub);
+        modeBtns.forEach(function (b) {
+          var on = b.dataset.mode === st.mode;
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        ['mint', 'cherry'].forEach(function (k) {
+          var other = k === 'mint' ? 'cherry' : 'mint';
+          if (!rows[k]) return;
+          rows[k].n.textContent = String(st[k]);
+          rows[k].minus.disabled = st[k] === 0;
+          rows[k].plus.disabled = st[other] === 0;
+        });
+        if (tinsBox) {
+          tinsBox.textContent = '';
+          ['mint', 'cherry'].forEach(function (k) {
+            for (var i = 0; i < st[k]; i++) {
+              var img = document.createElement('img');
+              img.src = IMG[k]; img.alt = ''; img.width = 900; img.height = 920; img.decoding = 'async';
+              tinsBox.appendChild(img);
+            }
+          });
+        }
+        var parts = [];
+        ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
+        if (lineEl) lineEl.textContent = p.tins + ' tins: ' + parts.join(', ') + '.';
+        if (priceEl) priceEl.textContent = '$' + p[st.mode];
+        if (perEl) perEl.textContent = sub ? ' / month' : '';
+        if (termsEl) {
+          termsEl.hidden = !sub;
+          termsEl.textContent = sub
+            ? 'Renews every month at $' + p.sub + ' plus the recurring shipping charge shown at checkout and any tax, until you cancel. Cancel any time from your Shopify account, before your next renewal date.'
+            : '';
+        }
+        if (form) {
+          form.dataset.source = 'order:' + p.tins + ':mint' + st.mint + '-cherry' + st.cherry + ':' + st.mode;
+          var major = st.mint >= st.cherry ? 'mint' : 'cherry';
+          $$('input[name="flavor"]', form).forEach(function (r) { r.checked = r.value === FLAVOR[major]; });
+        }
+      }
+
+      if (salesOpen && go) {
+        if (form) form.hidden = true;
+        go.hidden = false;
+        go.textContent = 'Checkout';
+        go.addEventListener('click', function () {
+          var ev;
+          try { ev = new CustomEvent('zelyte:checkout', { bubbles: true, detail: { pack: st.pack, mode: st.mode, mint: st.mint, cherry: st.cherry } }); }
+          catch (err) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('zelyte:checkout', true, false, { pack: st.pack, mode: st.mode, mint: st.mint, cherry: st.cherry }); }
+          go.dispatchEvent(ev);
+        });
+      }
+      paint();
+    })();
+  }
+
 })();
