@@ -294,7 +294,12 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
    From 820 the tin moves beside the copy.
    ========================================================================== */
 .hero__grid{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
-h1.hero__h1{font-size:clamp(1.75rem,9.6vw,4.6rem);max-width:14ch}
+/* "IT KEEPS WORKING." is 10.57x its font-size wide at -.045em, so each size
+   below is the column width divided by ~10.8: one line per span at every width. */
+h1.hero__h1{font-size:clamp(1.6rem,8vw,3rem);letter-spacing:-.045em;line-height:.86}
+.hero__line{display:block}
+.hero__kicker{font-weight:600;font-size:clamp(21px,2.1vw,30px);line-height:1.2;color:var(--asphalt);margin:clamp(14px,1.8vw,22px) 0 0;max-width:24ch}
+@media (min-width:820px){h1.hero__h1{font-size:clamp(2.2rem,4.6vw,3.4rem)}}
 .hero__sub{font-size:clamp(17px,1.5vw,20px);line-height:1.45;color:var(--iron);margin:clamp(14px,2vw,22px) 0 0;max-width:40ch}
 .hero__price{font-weight:600;font-size:clamp(17px,1.5vw,20px);margin:clamp(12px,1.6vw,18px) 0 0}
 .hero__btn{margin-top:clamp(16px,2vw,24px);min-height:48px;min-width:12em}
