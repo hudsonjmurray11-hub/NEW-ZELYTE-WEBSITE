@@ -613,6 +613,33 @@
   }
 
 
+  /* 6d. THE TAGLINE SCRAMBLE -------------------------------------------------
+     The live site's mono scramble, once, on load: the hero's tagline settles
+     letter by letter, left to right, over 420ms. The real text is in the HTML
+     (shown as is with JS off or reduced motion) and screen readers get a
+     hidden copy; the scrambling span is aria-hidden.
+     ---------------------------------------------------------------------- */
+  var kicker = $('#hero-kicker');
+  if (kicker && !reduced && window.requestAnimationFrame) {
+    (function () {
+      var CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·';
+      var final = kicker.textContent;
+      var dur = 420, t0 = null;
+      (function step(now) {
+        if (t0 === null) t0 = now;
+        var t = Math.min(1, Math.max(0, (now - t0) / dur));
+        var keep = Math.floor(final.length * t);
+        var out = final.slice(0, keep);
+        for (var i = keep; i < final.length; i++) {
+          out += final[i] === ' ' ? ' ' : CHARS[(Math.random() * CHARS.length) | 0];
+        }
+        kicker.textContent = out;
+        if (t < 1) requestAnimationFrame(step); else kicker.textContent = final;
+      })(performance.now());
+    })();
+  }
+
+
   /* 12b. ONE TIME / SUBSCRIBE & SAVE --------------------------------------
      Both price sets are in the markup; a class on the owning card decides
      which one CSS shows. With JS off the authored .is-mode-one stands and the
