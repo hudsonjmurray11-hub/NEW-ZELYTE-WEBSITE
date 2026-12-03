@@ -605,6 +605,22 @@
   });
 
 
+  /* 12c. PICK A PACK ----------------------------------------------------------
+     The packs are radio cards (index.html). This mirrors the checked radio in
+     .is-picked, which styles.css uses alongside :has() so older browsers
+     still highlight the choice, and selects a pack when its CTA is used. */
+  var packIns = $$('.pack__in');
+  function syncPacks() {
+    packIns.forEach(function (r) { r.closest('.pack').classList.toggle('is-picked', r.checked); });
+  }
+  packIns.forEach(function (r) {
+    r.addEventListener('change', syncPacks);
+    var btn = $('.pack__btn', r.closest('.pack'));
+    if (btn) btn.addEventListener('click', function () { r.checked = true; syncPacks(); });
+  });
+  syncPacks();
+
+
   /* 13. EMAIL CAPTURE =====================================================
      Anonymous launch-list capture. A duplicate submit (409, or Postgres
      23505) is a success, because being on the list twice is the same as

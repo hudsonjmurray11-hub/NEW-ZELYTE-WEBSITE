@@ -144,10 +144,16 @@ p{max-width:68ch}
   letter-spacing:.05em;text-transform:uppercase;
   padding:14px 24px;border:1px solid var(--voltage);border-radius:var(--r-btn);
   text-decoration:none;cursor:pointer;
+  transition:transform 160ms var(--ease),background-color 160ms var(--ease),border-color 160ms var(--ease),color 160ms var(--ease);
 }
-.btn:hover{opacity:.88}
+/* Hover lifts the button and darkens it to asphalt (chalk on asphalt is
+   16:1); pressed pushes it back down. On a dark card the hover is chalk. */
+.btn:hover{background:var(--asphalt);border-color:var(--asphalt);transform:translateY(-2px)}
+.btn:active{transform:translateY(1px) scale(.98);transition-duration:60ms}
+.is-dark .btn:hover{background:var(--chalk);border-color:var(--chalk);color:var(--asphalt)}
+.cta-bar .btn:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
 .btn--ghost{background:transparent;color:var(--asphalt);border-color:var(--hair-light)}
-.btn--ghost:hover{border-color:var(--asphalt);opacity:1}
+.btn--ghost:hover{background:transparent;border-color:var(--asphalt);color:var(--asphalt)}
 .is-dark .btn--ghost{color:var(--chalk);border-color:var(--hair-dark)}
 .is-dark .btn--ghost:hover{border-color:var(--chalk)}
 
@@ -542,6 +548,7 @@ body.popup-open{overflow:hidden}
   padding:9px 16px;cursor:pointer;white-space:nowrap;
 }
 .mode__btn:hover{color:var(--asphalt)}
+.mode__btn:active{transform:scale(.96)}
 .is-dark .mode__btn{color:var(--frost)}
 .is-dark .mode__btn:hover{color:var(--chalk)}
 /* chalk on voltage — 5.32:1, the same pairing the primary button uses. */
@@ -648,7 +655,7 @@ body.popup-open{overflow:hidden}
    stays hidden without script; main.js marks anything already on screen
    .is-now, which shows it without the fade.
    ========================================================================== */
-html.js .reveal{opacity:0;transform:translateY(12px);transition:opacity 280ms var(--ease),transform 280ms var(--ease)}
+html.js .reveal{opacity:0;transform:translateY(16px);transition:opacity 360ms var(--ease),transform 360ms var(--ease)}
 html.js .reveal.is-in{opacity:1;transform:none}
 html.js .reveal.is-now{transition:none}
 
@@ -771,6 +778,36 @@ html.js .reveal.is-now{transition:none}
 .pack__amt{font-family:var(--display);font-size:clamp(3.2rem,7vw,5.6rem);line-height:.88;letter-spacing:-.045em}
 .pack__pc{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
 .pack__btn{min-height:48px;width:100%;margin-top:auto}
+/* Selecting a pack. The radio is transparent and covers the card; the card's
+   content sits above it with pointer-events off, except the CTA. */
+.pack{cursor:pointer;transition:transform 180ms var(--ease),border-color 180ms var(--ease),background-color 180ms var(--ease)}
+.pack__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.pack>:not(.pack__in){position:relative;z-index:2;pointer-events:none}
+.pack>.pack__btn{pointer-events:auto}
+.pack:hover{border-color:var(--iron);transform:translateY(-3px)}
+.pack:active{transform:translateY(0) scale(.99)}
+.pack__dot{
+  position:absolute!important;top:clamp(20px,2.8vw,36px);right:clamp(20px,2.8vw,36px);
+  width:24px;height:24px;border-radius:50%;border:1px solid var(--iron);background:var(--white);
+}
+.pack__tag{
+  position:absolute!important;top:clamp(20px,2.8vw,36px);right:calc(clamp(20px,2.8vw,36px) + 36px);
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:24px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--chalk);background:var(--voltage);padding:0 9px;border-radius:var(--r-btn);
+}
+/* Selected: voltage edge, a faint voltage wash, a filled dot, and its CTA is
+   the solid one. The other pack's CTA steps back to the outline style. */
+.pack.is-picked,.pack:has(.pack__in:checked){border-color:var(--voltage);outline:2px solid var(--voltage);outline-offset:-2px;background:rgba(36,71,245,.06)}
+.pack.is-picked .pack__dot,.pack:has(.pack__in:checked) .pack__dot{border:7px solid var(--voltage)}
+.pack:not(.is-picked) .pack__btn{background:transparent;color:var(--asphalt);border-color:var(--iron)}
+.pack:not(.is-picked) .pack__btn:hover{background:var(--asphalt);color:var(--chalk);border-color:var(--asphalt)}
+.pack:has(.pack__in:focus-visible){outline:2px solid var(--voltage);outline-offset:3px}
+
+/* Flavor cards answer the pointer: the tin turns a little toward you. */
+.sku__img{transition:transform 320ms var(--ease)}
+.sku:hover .sku__img{transform:scale(1.05) rotate(-4deg)}
+.qa__btn:hover{color:var(--voltage)}
+
 .packs__line{margin:12px 0 0}
 .packs + .packs__line{margin-top:clamp(20px,2.6vw,28px)}
 
