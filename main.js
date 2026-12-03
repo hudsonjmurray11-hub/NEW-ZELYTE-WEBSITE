@@ -287,6 +287,7 @@
      when the page loads is shown at once, without the fade, so the first
      screen never waits. Under reduced motion nothing fades. */
   var reveals = $$('.reveal');
+  var revealIO = null;     // section 7 takes the homepage cards off it
   if (reduced || !('IntersectionObserver' in window)) {
     reveals.forEach(function (el) { el.classList.add('is-in'); });
   } else {
@@ -294,14 +295,14 @@
       var r = el.getBoundingClientRect();
       if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('is-in', 'is-now');
     });
-    var io = new IntersectionObserver(function (entries) {
+    revealIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         e.target.classList.add('is-in');
-        io.unobserve(e.target);
+        revealIO.unobserve(e.target);
       });
     }, { rootMargin: '0px', threshold: 0.01 });
-    reveals.forEach(function (el) { if (!el.classList.contains('is-in')) io.observe(el); });
+    reveals.forEach(function (el) { if (!el.classList.contains('is-in')) revealIO.observe(el); });
   }
 
 
@@ -388,19 +389,24 @@
 
 
   /* 7. CARD STACK ----------------------------------------------------------
-     The homepage cards are siblings in .stack. A card that fits the viewport
-     gets .is-pin (position:sticky; top:0 in styles.css 08b) and the next card
-     slides over it. A card taller than the viewport does not stick, so its
-     lower part is never trapped under the card after it. Measured on load,
-     on resize and whenever a card changes size (the accordion, the fonts).
+     Reveal underneath. The homepage cards are siblings in .stack and earlier
+     cards paint above later ones (z-index set here). From 768px up, a card
+     that fits the viewport gets .is-pin (position:sticky; bottom:0 in
+     styles.css 08b): it waits underneath, filling the screen, while the card
+     before it scrolls up and away, so it is revealed top first and nothing
+     ever covers the card being read. A card taller than the viewport is not
+     pinned and simply scrolls. Below 768 nothing is pinned: phone cards are
+     sized to their content and the page scrolls plainly. Measured on load, on
+     resize and whenever a card changes size, never on scroll.
 
-     A stuck card stays on screen under everything after it, and would show
-     through the frame gap and the rounded corners of later cards. So once
-     the next card has reached the top, the stuck one gets .is-under, which
-     clips it away. That is decided on scroll from one cached number per card
-     (its natural top), with no layout reads. The clipped card stays in the
-     tab order; focusing into it scrolls it back into view, and an in-page
-     link to it scrolls to where it really starts.
+     A waiting card would show through the frame gaps and rounded corners of
+     cards that are not its neighbour, so until the card before it has begun
+     to leave (its bottom above the viewport's bottom) it carries .is-waiting,
+     which clips it away. That is decided on scroll from cached numbers (each
+     card's natural top and the viewport height), with no layout reads. It
+     stays in the tab order: focusing into it scrolls it into view, and a link
+     to it, or a page load with its #hash, scrolls to where it really starts.
+     A pinned card's reveal fade runs when it stops waiting.
 
      onFrame() is the page's one scroll hub: a passive listener, at most one
      requestAnimationFrame per frame. Section 6c (below) registers the
@@ -423,50 +429,70 @@
 
   var stack = $('.stack');
   var cards = $$('.stack > .stack__card');
-  var cardTops = [];
+  var stackWide = window.matchMedia('(min-width: 768px)');
+  var cardTops = [], cardGap = 0, viewH = window.innerHeight;
   function fitCards() {
-    var vh = window.innerHeight;
+    viewH = window.innerHeight;
     var y = stack.getBoundingClientRect().top + window.pageYOffset;
     cards.forEach(function (c, k) {
-      c.classList.toggle('is-pin', c.offsetHeight <= vh + 1);
+      c.style.zIndex = String(cards.length - k);
+      c.classList.toggle('is-pin', k > 0 && stackWide.matches && c.offsetHeight <= viewH + 1);
+      cardGap = parseFloat(getComputedStyle(c).marginBottom) || 0;
       cardTops[k] = y;
-      y += c.offsetHeight + (parseFloat(getComputedStyle(c).marginBottom) || 0);
+      y += c.offsetHeight + cardGap;
     });
-    queueFrame();
+    waitCards(window.pageYOffset);
   }
-  function coverCards(y) {
-    for (var k = 0; k < cards.length - 1; k++) {
-      var under = cards[k].classList.contains('is-pin') && y >= cardTops[k + 1] - 0.5;
-      if (under !== cards[k].classList.contains('is-under')) cards[k].classList.toggle('is-under', under);
+  function waitCards(y) {
+    for (var k = 1; k < cards.length; k++) {
+      var c = cards[k];
+      var waiting = c.classList.contains('is-pin') && y + viewH <= cardTops[k] - cardGap + 1;
+      if (waiting === c.classList.contains('is-waiting')) continue;
+      c.classList.toggle('is-waiting', waiting);
+      if (!waiting) $$('.reveal', c).forEach(function (r) { r.classList.add('is-in'); });
     }
   }
   function cardOf(n) {
     var c = n && n.closest ? n.closest('.stack > .stack__card') : null;
     return c ? cards.indexOf(c) : -1;
   }
+  function jumpTo(hash) {
+    var k = cardOf(hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null);
+    if (k < 0 || !cards[k].classList.contains('is-pin')) return false;
+    window.scrollTo(0, cardTops[k]);
+    return true;
+  }
   if (cards.length) {
+    /* Pinned cards are on screen from the start (waiting underneath), so the
+       section 4 observer would fade them in unseen. Their fade is run by
+       waitCards() instead. */
+    if (revealIO) cards.forEach(function (c) { $$('.reveal', c).forEach(function (r) { revealIO.unobserve(r); }); });
     fitCards();
-    onFrame(coverCards);
+    cards.forEach(function (c) {
+      if (!c.classList.contains('is-pin') && !c.classList.contains('is-waiting') && revealIO) {
+        $$('.reveal', c).forEach(function (r) { if (!r.classList.contains('is-in')) revealIO.observe(r); });
+      }
+    });
+    jumpTo(location.hash);
+    onFrame(waitCards);
     window.addEventListener('resize', fitCards, { passive: true });
-    window.addEventListener('load', fitCards);
+    window.addEventListener('load', function () { fitCards(); jumpTo(location.hash); });
+    if (stackWide.addEventListener) stackWide.addEventListener('change', fitCards);
     if (window.ResizeObserver) {
       var cardRO = new ResizeObserver(function () { fitCards(); });
       cards.forEach(function (c) { cardRO.observe(c); });
     }
     document.addEventListener('focusin', function (e) {
       var k = cardOf(e.target);
-      if (k >= 0 && cards[k].classList.contains('is-under')) window.scrollTo(0, cardTops[k]);
+      if (k >= 0 && cards[k].classList.contains('is-waiting')) window.scrollTo(0, cardTops[k]);
     });
-    /* A stuck card reports its stuck position, so the browser's own jump to
-       #id would land in the wrong place, or nowhere, when the card is above. */
+    /* A waiting card reports the position it is waiting in, so the browser's
+       own jump to #id would not move at all. */
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href*="#"]');
       if (!a || e.defaultPrevented || a.pathname !== location.pathname || !a.hash) return;
-      var t = document.getElementById(a.hash.slice(1));
-      var k = cardOf(t);
-      if (k < 0 || !cards[k].classList.contains('is-pin') || window.pageYOffset <= cardTops[k]) return;
+      if (!jumpTo(a.hash)) return;
       e.preventDefault();
-      window.scrollTo(0, cardTops[k]);
       if (history.pushState) history.pushState(null, '', a.hash);
     });
   }

@@ -308,11 +308,14 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
    Inner pages wrap each card in a .stack__item and the card simply flows.
 
    The homepage puts its seven cards straight inside .stack, so they share one
-   parent: a card with .is-pin sticks at top:0 and the next card slides up
-   over it. main.js section 7 adds .is-pin only to a card no taller than the
-   viewport, so a long card (packs, questions) scrolls normally and nothing is
-   ever hidden under the card after it. There is no spacer height: the page is
-   exactly as long as its cards. Without JS no card sticks.
+   parent, and earlier cards paint above later ones. From 768 up, a card with
+   .is-pin sticks at bottom:0 underneath the card before it, which scrolls up
+   and away and reveals it top first: nothing ever covers the card you are
+   reading. main.js section 7 pins only a card no taller than the viewport,
+   and holds a pinned card back (.is-waiting) until the card before it starts
+   to leave, so it never shows through the gaps of unrelated cards. Long
+   cards (packs, questions) and every card below 768 scroll normally. There
+   is no spacer height. Without JS nothing sticks.
 
    From 768 up a homepage card is at least one screen tall; below that it is
    sized to its content with generous padding.
@@ -332,18 +335,18 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
 .stack__card.is-dark{background:var(--asphalt);color:var(--chalk)}
 .stack__card>.wrap{width:100%}
 
-/* Homepage cards. Every one clears the floating nav, because a stuck card
-   sits at the very top of the screen. */
+/* Homepage cards. Every one clears the floating nav, which floats over the
+   top of whichever card is on screen. */
 .stack>.stack__card{
   display:flex;flex-direction:column;justify-content:center;
   padding:calc(var(--nav-h) + 40px) 0 clamp(56px,8vw,96px);
 }
 /* A dark card on the black frame still needs an edge. */
 .stack>.stack__card.is-dark{border:1px solid var(--hair-dark)}
-.stack>.stack__card.is-pin{position:sticky;top:0}
-/* Covered by the card after it (main.js section 7): clipped, not hidden, so
-   it stays in the tab order. */
-.stack>.stack__card.is-under{clip-path:inset(0 0 100% 0)}
+.stack>.stack__card.is-pin{position:sticky;bottom:0}
+/* Not yet due (main.js section 7): clipped, not hidden, so it stays in the
+   tab order. */
+.stack>.stack__card.is-waiting{clip-path:inset(0 0 100% 0)}
 @media (min-width:768px){
   .stack>.stack__card{min-height:100svh}
 }
