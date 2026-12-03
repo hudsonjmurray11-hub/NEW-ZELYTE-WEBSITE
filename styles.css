@@ -402,6 +402,9 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
 .sku__img{display:block;width:auto;max-width:100%;height:clamp(120px,24vw,300px);align-self:center;margin:0 0 clamp(14px,2.4vw,28px)}
 .sku__name{font-family:var(--display);font-size:clamp(1.2rem,3.6vw,2.8rem);text-transform:uppercase;letter-spacing:-.035em;line-height:.95;margin:0}
 .sku__desc{margin:8px 0 0;font-size:clamp(16px,1.4vw,19px);color:var(--sku-ink)}
+a.sku{text-decoration:none;transition:transform 200ms var(--ease)}
+a.sku:hover{transform:translateY(-3px)}
+.sku__go{display:inline-block;margin-top:clamp(12px,1.6vw,18px);font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--sku-ink);border-bottom:1px solid currentColor;padding-bottom:2px}
 
 
 /* 15 USES LIST =========================================================== */
@@ -582,6 +585,8 @@ body.popup-open{overflow:hidden}
 .sum__note{margin:12px 0 0;color:var(--frost);font-size:16px}
 .order__sum .capture__form{margin-top:clamp(18px,2.4vw,24px);max-width:none}
 .order__go{width:100%;min-height:48px;margin-top:clamp(18px,2.4vw,24px)}
+.order__see{display:flex;flex-wrap:wrap;gap:8px 28px;margin:clamp(28px,4vw,44px) 0 0}
+.order__see a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-weight:500;font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--voltage);text-underline-offset:4px}
 @media (min-width:900px){
   .order__grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
   .order__sum{position:sticky;top:calc(var(--nav-h) + 24px)}
@@ -616,6 +621,59 @@ body.popup-open{overflow:hidden}
 .timeline li{display:grid;grid-template-columns:88px 1fr;gap:clamp(16px,2.4vw,32px);padding:18px 0;border-top:1px solid var(--hair-dark)}
 .timeline__y{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;color:var(--voltage)}
 .timeline p{margin:0;color:var(--frost);font-size:1rem}
+
+
+/* 18b FLAVOR PAGES =========================================================
+   crispy-mint.html and black-cherry.html. The hero is filled with the
+   flavor's color, with the same type pairing as the homepage flavor cards:
+   asphalt on mint (6.0:1), chalk on cherry (11.6:1). Its CTA is asphalt, so
+   it reads on either fill. Then the order builder (17e), the taste, the
+   formula, how to use it, and a link card to the other flavor.
+   ========================================================================== */
+.pdp{--sku:var(--voltage);--sku-ink:var(--chalk);--sku-hair:var(--hair-dark)}
+.pdp--mint{--sku:var(--mint);--sku-ink:var(--asphalt);--sku-hair:rgba(12,14,16,.24)}
+.pdp--cherry{--sku:var(--cherry);--sku-ink:var(--chalk);--sku-hair:rgba(233,235,234,.28)}
+.stack__card.pdp{background:var(--sku);color:var(--sku-ink)}
+.pdp__hero{display:grid;gap:clamp(18px,4vw,64px);align-items:center}
+.pdp__stage{display:flex;justify-content:center;order:-1}
+.pdp__tin{width:min(56vw,260px);height:auto}
+.pdp__line{display:block}
+/* "CHERRY" and "CRISPY" are ~5.2em wide in Archivo Black at this tracking. */
+h1.pdp__h1{font-size:clamp(3rem,15vw,5rem);line-height:.86;letter-spacing:-.045em}
+.pdp__lede{margin:clamp(16px,2vw,24px) 0 0;max-width:40ch;font-size:clamp(18px,1.6vw,22px);line-height:1.45;color:var(--sku-ink)}
+.pdp .hero__price{color:var(--sku-ink)}
+.pdp .btn{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk);margin-top:clamp(16px,2vw,26px);min-height:48px;font-size:14px;padding:16px 28px}
+.pdp .btn:hover{background:var(--chalk);border-color:var(--chalk);color:var(--asphalt)}
+.pdp .strip,.pdp .strip li{color:var(--sku-ink);border-color:var(--sku-hair)}
+.pdp .strip__n{color:var(--sku-ink)}
+@media (min-width:768px){
+  .pdp__hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+  .pdp__stage{order:0}
+  .pdp__tin{width:min(100%,520px)}
+  h1.pdp__h1{font-size:clamp(3.4rem,8vw,7rem)}
+}
+
+/* The other flavor: one big link card in that flavor's color. */
+.pdp__swap{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:clamp(16px,3vw,40px);
+  background:var(--sku);color:var(--sku-ink);text-decoration:none;
+  border-radius:calc(var(--r-card) - 6px);padding:clamp(18px,3vw,36px);
+  transition:transform 200ms var(--ease);
+}
+.pdp__swap:hover{transform:translateY(-3px)}
+.pdp__swap img{width:clamp(80px,14vw,180px);height:auto;transition:transform 320ms var(--ease)}
+.pdp__swap:hover img{transform:scale(1.05) rotate(-4deg)}
+.pdp__swap-k{display:block;margin-bottom:8px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+.pdp__swap-n{display:block;font-family:var(--display);font-size:clamp(1.6rem,5vw,4rem);text-transform:uppercase;letter-spacing:-.04em;line-height:.9}
+.pdp__swap-a{font-family:var(--data);font-size:clamp(24px,3vw,40px)}
+#taste .uses{max-width:900px}
+@media (min-width:900px){
+  #taste>.wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:clamp(40px,6vw,96px);align-items:center}
+  #taste>.wrap>h2,#taste>.wrap>.lede{grid-column:1}
+  #taste .uses{grid-column:2;grid-row:1 / span 2;grid-template-columns:1fr;margin-top:0}
+}
+#taste h2.display,#how h2.display,#inside h2.display{font-size:clamp(2rem,6.4vw,4.5rem);line-height:.9;letter-spacing:-.035em}
+.stack__item #how .how--line{margin-top:clamp(24px,3.4vw,40px)}
 
 
 /* 18e SUPPLEMENT FACTS ====================================================
