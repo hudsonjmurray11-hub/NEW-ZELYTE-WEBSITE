@@ -1530,6 +1530,30 @@
          $33". On a page with the builder it follows the order instead. */
       var barText = $('#cta-bar .cta-bar__text');
 
+      /* Savings, all from config.js prices. The regular price is the 3-tin
+         one-time price per tin; a pack saves what it costs under that many
+         tins at the regular price. Subscribe saves (one - sub) / one. */
+      var saveEl = $('[data-order-save]', order);
+      var subSave = $('[data-sub-save]', order);
+      var perTin = SHOP_PRICES.pro.one / SHOP_PRICES.pro.tins;
+      function money(n) {
+        n = Math.round(n * 100) / 100;
+        return '$' + (n % 1 ? n.toFixed(2) : String(n));
+      }
+      function savings(pack, mode) {
+        var p = SHOP_PRICES[pack];
+        var was = Math.round(perTin * p.tins * 100) / 100;
+        return { was: was, save: Math.round((was - p[mode]) * 100) / 100 };
+      }
+      if (subSave) {
+        var pct = 0;
+        ['pro', 'elite'].forEach(function (k) {
+          var p = SHOP_PRICES[k];
+          if (p.one > 0) pct = Math.max(pct, Math.round((p.one - p.sub) / p.one * 100));
+        });
+        if (pct > 0) { subSave.textContent = 'Save up to ' + pct + '%'; subSave.hidden = false; }
+      }
+
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked) return;
@@ -1551,7 +1575,15 @@
       function paint() {
         var p = SHOP_PRICES[st.pack];
         var sub = st.mode === 'sub';
-        radios.forEach(function (r) { r.checked = r.value === st.pack; });
+        radios.forEach(function (r) {
+          r.checked = r.value === st.pack;
+          var packEl = r.closest('.pack');
+          var sv = savings(r.value, st.mode);
+          var on = sv.save > 0;
+          var wasEl = $('[data-was]', packEl), chip = $('[data-save]', packEl);
+          if (wasEl) { wasEl.hidden = !on; wasEl.textContent = on ? money(sv.was) : ''; }
+          if (chip) { chip.hidden = !on; chip.textContent = on ? 'Save ' + money(sv.save) : ''; }
+        });
         syncPacks();
         card.classList.toggle('is-mode-sub', sub);
         card.classList.toggle('is-mode-one', !sub);
@@ -1580,9 +1612,14 @@
         var parts = [];
         ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
         if (lineEl) lineEl.textContent = p.tins + ' tins: ' + parts.join(', ') + '.';
-        if (priceEl) priceEl.textContent = '$' + p[st.mode];
+        if (priceEl) priceEl.textContent = money(p[st.mode]);
         if (perEl) perEl.textContent = sub ? ' / month' : '';
-        if (barText) barText.textContent = p.tins + ' tins \u00b7 $' + p[st.mode] + (sub ? ' / month' : '');
+        if (saveEl) {
+          var mine = savings(st.pack, st.mode).save;
+          saveEl.hidden = !(mine > 0);
+          saveEl.textContent = mine > 0 ? 'You save ' + money(mine) : '';
+        }
+        if (barText) barText.textContent = p.tins + ' tins \u00b7 ' + money(p[st.mode]) + (sub ? ' / month' : '');
         if (termsEl) {
           termsEl.hidden = !sub;
           termsEl.textContent = sub
