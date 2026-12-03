@@ -388,9 +388,9 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
 }
 
 /* 14 FLAVORS ==============================================================
-   Each flavor card is filled with its own color, the pairing the old product
-   pages used: Crispy Mint carries asphalt type (6.0:1), Black Cherry carries
-   chalk (11.6:1). The tins are transparent, so they sit straight on the fill.
+   Each flavor card is filled with its own color: Crispy Mint carries white
+   type (3.4:1, so it suits the big type best), Black Cherry carries chalk
+   (11.6:1). The tins are transparent, so they sit straight on the fill.
    ========================================================================== */
 .flavors__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.6vw,20px)}
 .sku{
@@ -400,7 +400,7 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
   padding:clamp(16px,2.8vw,40px);
   display:flex;flex-direction:column;overflow:hidden;
 }
-.sku--mint{--sku:var(--mint);--sku-ink:var(--asphalt)}
+.sku--mint{--sku:var(--mint);--sku-ink:var(--white)}
 .sku--cherry{--sku:var(--cherry);--sku-ink:var(--chalk)}
 .sku__img{display:block;width:auto;max-width:100%;height:clamp(120px,24vw,300px);align-self:center;margin:0 0 clamp(14px,2.4vw,28px)}
 .sku__name{font-family:var(--display);font-size:clamp(1.2rem,3.6vw,2.8rem);text-transform:uppercase;letter-spacing:-.035em;line-height:.95;margin:0}
@@ -634,12 +634,12 @@ body.popup-open{overflow:hidden}
 /* 18b FLAVOR PAGES =========================================================
    crispy-mint.html and black-cherry.html. The hero is filled with the
    flavor's color, with the same type pairing as the homepage flavor cards:
-   asphalt on mint (6.0:1), chalk on cherry (11.6:1). Its CTA is asphalt, so
+   white on mint (3.4:1), chalk on cherry (11.6:1). Its CTA is asphalt, so
    it reads on either fill. Then the order builder (17e), the taste, the
    formula, how to use it, and a link card to the other flavor.
    ========================================================================== */
 .pdp{--sku:var(--voltage);--sku-ink:var(--chalk);--sku-hair:var(--hair-dark)}
-.pdp--mint{--sku:var(--mint);--sku-ink:var(--asphalt);--sku-hair:rgba(12,14,16,.24)}
+.pdp--mint{--sku:var(--mint);--sku-ink:var(--white);--sku-hair:rgba(255,255,255,.35)}
 .pdp--cherry{--sku:var(--cherry);--sku-ink:var(--chalk);--sku-hair:rgba(233,235,234,.28)}
 .stack__card.pdp{background:var(--sku);color:var(--sku-ink)}
 .pdp__hero{display:grid;gap:clamp(18px,4vw,64px);align-items:center}
