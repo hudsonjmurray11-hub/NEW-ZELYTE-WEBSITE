@@ -92,14 +92,17 @@ checkout opens. Starting state comes from `?pack=3|5`, `?plan=one|sub` and
 `?flavor=crispy-mint|black-cherry`, else the page's `data-flavor`, else 5
 tins split 3/2.
 
-**Savings.** Worked out in section 13d from the `config.js` prices, never
-typed in. The regular price is `PRICE_3` per tin (`PRICE_3 / 3`, $11 today).
+**Savings.** Worked out in `main.js` (the helpers right after `SHOP_PRICES`,
+section 13c) from the `config.js` prices, never typed in. The regular price is `PRICE_3` per tin (`PRICE_3 / 3`, $11 today).
 A pack that costs less than that many tins at the regular price shows the
 regular price struck through and a solid `SAVE $X` chip (5 tins: ~~$55~~ $50,
 save $5; on Subscribe, 3 tins save $3 and 5 tins save $10). The Subscribe
 toggle carries `SAVE UP TO X%`, the larger of `(one - sub) / one` across the
 two packs, and the summary says `YOU SAVE $X` for the chosen pack and plan.
-Change a price in `config.js` and every number follows.
+The homepage pack cards show the same
+struck-through price, `SAVE $X` chip and `SAVE UP TO X%`, and follow their
+own One time / Subscribe toggle; there the `FREE SHIPPING` tag sits in the
+chip row, as in the builder. Change a price in `config.js` and every number follows.
 
 **While `SALES_OPEN` is false** the summary ends in the email form, which
 reserves the order: section 13d writes it into the form's `data-source` and

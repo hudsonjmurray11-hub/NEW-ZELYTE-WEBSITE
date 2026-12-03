@@ -564,7 +564,7 @@ body.popup-open{overflow:hidden}
 .order .pack{gap:clamp(12px,1.6vw,18px)}
 .pack__chips{display:flex;flex-wrap:wrap;gap:8px;order:1;margin-top:auto}
 .pack__chips:not(:has(>:not([hidden]))){display:none}
-.order .pack__tag{position:static!important;line-height:28px;background:transparent;color:var(--voltage);box-shadow:inset 0 0 0 1px var(--voltage)}
+.order .pack__tag,#packs .pack__tag{position:static!important;line-height:28px;background:transparent;color:var(--voltage);box-shadow:inset 0 0 0 1px var(--voltage)}
 .pack__save,.order__deal,.sum__save{
   font-family:var(--data);font-weight:500;font-size:14px;line-height:28px;letter-spacing:.05em;text-transform:uppercase;
   color:var(--chalk);background:var(--voltage);padding:0 10px;border-radius:var(--r-btn);white-space:nowrap;
@@ -1048,7 +1048,12 @@ html.js .reveal.is-now{transition:none}
 
 /* Flavors and packs. */
 #packs .flavors__grid{margin-top:clamp(24px,3.4vw,44px)}
-#packs .mode{margin-top:clamp(24px,3.4vw,40px)}
+#packs .order__modes{margin-top:clamp(24px,3.4vw,40px)}
+/* The homepage packs carry the builder's savings (main.js 13c): the chip
+   row (SAVE $X, then FREE SHIPPING in outline, as in the builder) sits in
+   normal flow under the price, above the CTA, so nothing crowds the name
+   line on a narrow phone. */
+#packs .pack__chips{order:0;margin-top:0}
 .packs__sub{margin:12px 0 0;color:var(--iron)}
 .packs{display:grid;gap:clamp(10px,1.4vw,16px);margin-top:clamp(18px,2.4vw,28px)}
 .pack{

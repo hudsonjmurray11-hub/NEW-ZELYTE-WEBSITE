@@ -1319,6 +1319,52 @@
     elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
   };
 
+  /* SAVINGS, all from the config.js prices above, for the homepage packs and
+     the order builder (13d). The regular price is the 3-tin one-time price
+     per tin; a pack saves what it costs under that many tins at the regular
+     price. Subscribe saves (one - sub) / one. A pack card shows the regular
+     price struck through ([data-was]) and a SAVE $X chip ([data-save]); the
+     Subscribe toggle's [data-sub-save] says SAVE UP TO X%. */
+  var perTin = SHOP_PRICES.pro.one / SHOP_PRICES.pro.tins;
+  function money(n) {
+    n = Math.round(n * 100) / 100;
+    return '$' + (n % 1 ? n.toFixed(2) : String(n));
+  }
+  function savings(pack, mode) {
+    var p = SHOP_PRICES[pack];
+    var was = Math.round(perTin * p.tins * 100) / 100;
+    return { was: was, save: Math.round((was - p[mode]) * 100) / 100 };
+  }
+  function paintSave(packEl, pack, mode) {
+    var sv = savings(pack, mode);
+    var on = sv.save > 0;
+    var wasEl = $('[data-was]', packEl), chip = $('[data-save]', packEl);
+    if (wasEl) { wasEl.hidden = !on; wasEl.textContent = on ? money(sv.was) : ''; }
+    if (chip) { chip.hidden = !on; chip.textContent = on ? 'Save ' + money(sv.save) : ''; }
+  }
+  (function () {
+    var pct = 0;
+    ['pro', 'elite'].forEach(function (k) {
+      var p = SHOP_PRICES[k];
+      if (p.one > 0) pct = Math.max(pct, Math.round((p.one - p.sub) / p.one * 100));
+    });
+    if (pct > 0) $$('[data-sub-save]').forEach(function (el) { el.textContent = 'Save up to ' + pct + '%'; el.hidden = false; });
+  })();
+
+  /* The homepage pack cards (#packs) follow their One time / Subscribe
+     toggle. 12b flips the card's class first; this listener is on the card,
+     so it runs after and reads the new mode. */
+  if (packCard) {
+    var paintHomePacks = function () {
+      var mode = packCard.classList.contains('is-mode-sub') ? 'sub' : 'one';
+      packIns.forEach(function (r) {
+        if (packCard.contains(r)) paintSave(r.closest('.pack'), r.value, mode);
+      });
+    };
+    paintHomePacks();
+    packCard.addEventListener('click', function (e) { if (e.target.closest('.mode__btn')) paintHomePacks(); });
+  }
+
   var salesOpen = CFG.SALES_OPEN === true;
   /* The sheet exists only where the order builder is (section 13d), and only
      with SALES_OPEN. The builder's Checkout button dispatches
@@ -1765,29 +1811,8 @@
          $33". On a page with the builder it follows the order instead. */
       var barText = $('#cta-bar .cta-bar__text');
 
-      /* Savings, all from config.js prices. The regular price is the 3-tin
-         one-time price per tin; a pack saves what it costs under that many
-         tins at the regular price. Subscribe saves (one - sub) / one. */
+      /* Savings: the helpers after SHOP_PRICES (section 13c) work them out. */
       var saveEl = $('[data-order-save]', order);
-      var subSave = $('[data-sub-save]', order);
-      var perTin = SHOP_PRICES.pro.one / SHOP_PRICES.pro.tins;
-      function money(n) {
-        n = Math.round(n * 100) / 100;
-        return '$' + (n % 1 ? n.toFixed(2) : String(n));
-      }
-      function savings(pack, mode) {
-        var p = SHOP_PRICES[pack];
-        var was = Math.round(perTin * p.tins * 100) / 100;
-        return { was: was, save: Math.round((was - p[mode]) * 100) / 100 };
-      }
-      if (subSave) {
-        var pct = 0;
-        ['pro', 'elite'].forEach(function (k) {
-          var p = SHOP_PRICES[k];
-          if (p.one > 0) pct = Math.max(pct, Math.round((p.one - p.sub) / p.one * 100));
-        });
-        if (pct > 0) { subSave.textContent = 'Save up to ' + pct + '%'; subSave.hidden = false; }
-      }
 
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
@@ -1812,12 +1837,7 @@
         var sub = st.mode === 'sub';
         radios.forEach(function (r) {
           r.checked = r.value === st.pack;
-          var packEl = r.closest('.pack');
-          var sv = savings(r.value, st.mode);
-          var on = sv.save > 0;
-          var wasEl = $('[data-was]', packEl), chip = $('[data-save]', packEl);
-          if (wasEl) { wasEl.hidden = !on; wasEl.textContent = on ? money(sv.was) : ''; }
-          if (chip) { chip.hidden = !on; chip.textContent = on ? 'Save ' + money(sv.save) : ''; }
+          paintSave(r.closest('.pack'), r.value, st.mode);
         });
         syncPacks();
         card.classList.toggle('is-mode-sub', sub);
