@@ -23,9 +23,10 @@ index.html          Home, seven cards that lift away to reveal the next:
                     (#faq) with the final sign-up (#signup)
 shop.html           The order page, "Build your order." (#order): pack,
                     one time or subscribe, tins of each flavor
-crispy-mint.html    Product page: hero in the flavor color, the order
-black-cherry.html   builder (every tin this flavor to start), taste,
-                    formula, how to use it, link to the other flavor
+crispy-mint.html    Product page: hero in the flavor color, the reel
+black-cherry.html   (the tin opens as you scroll), the order builder
+                    (every tin this flavor to start), taste, formula,
+                    how to use it, link to the other flavor
 science.html        Supplement Facts panel, and Use and safety
 privacy.html        Privacy policy
 terms.html          Terms of service (accessibility statement is section 13)
@@ -44,6 +45,8 @@ formula.js    the only file with formula numbers
 assets/fonts/ 6 WOFF2 faces, subsetted locally (925KB TTF -> 58KB)
 assets/img/   two tins (cut from CRISPYMINT.png / BLACKCHERRY.png), the
               founder photo, three share images
+assets/scroll/ the product pages' reels, cut from zelyte-scroll.mp4 and
+              crispymint-scroll.mp4 (kept in the repo, never deployed)
 sql/          launch_signups.sql, profiles.sql, launch_signups_flavor.sql
 api/          the Klaviyo sync — see Commerce
 scripts/      launch codes, launch-list export, tests (run locally)
@@ -529,8 +532,8 @@ where it really starts. Without JS nothing sticks.
 
 **The scroll hub.** `main.js` section 7 owns the page's one scroll listener
 (passive, at most one `requestAnimationFrame` per frame) and hands
-`pageYOffset` to whatever registers with `onFrame()`: the waiting cards and
-the pouches.
+`pageYOffset` to whatever registers with `onFrame()`: the waiting cards, the
+pouches and the product pages' reel.
 
 **The pouches** (section 6c) are the old hero orbit, ported: the same image
 and five rings, frozen around the tin. They move only while the page scrolls,
@@ -561,6 +564,32 @@ headline runs the full width and the tagline and CTA sit beside the tin. From
 900 the copy column is 1.3fr to the tin's .7fr and the headline is
 `5.16vw` / max `4.4rem`, one line each; the tin is `--tin-w`
 (`clamp(220px, 33vw, 470px)`) and the pouches are sized from it.
+
+**The reel** (both flavor pages, under the hero; `main.js` 8b, styles.css
+18c). A scroll-scrubbed clip: one tin, 18 pouches, take one, here's what's
+in it. The card sticks for 280svh of travel on landscape screens and 240svh
+in portrait; the clip plays over the first 80% and holds on the pouch while
+the four callouts draw in.
+- Frames, not `<video>` (scrubbing `currentTime` is choppy, and close to
+  broken on iOS). They are cut from the 4K masters, cropped to a centred
+  square (x 840-3000 of 3840, full height; the subject never leaves it),
+  in three sizes (720, 1080, 1440), each a single-image AVIF. The size is
+  picked from the frame's on-screen width x min(DPR, 1.5). Black Cherry
+  stops at frame 96 and Crispy Mint at 93: after that the video has
+  baked-in callouts with old numbers (80 mg chloride, 10 mg magnesium).
+  The callouts are markup on `formula.js` tokens instead.
+- Scroll only sets a target. A rAF loop eases toward it (about 90ms) and
+  blends the two nearest frames, so it glides rather than steps.
+- The card's color is the footage's own, sampled per frame at its top and
+  bottom and faded across the frame, so no edge shows.
+- Frames load after the page's load event, once the reel is within 1.5
+  screens, coarse to fine; drawing uses the nearest loaded frame.
+- To re-cut: crop and scale each frame from the mp4 with ffmpeg, then
+  encode each PNG on its own with `-frames:v 1 -c:v libsvtav1 -crf 38`.
+  Writing a whole sequence through the image2 muxer gives AVIFs that are
+  video deltas, which browsers refuse.
+- JS off, reduced motion, or a browser without AVIF: the card is one plain
+  screen showing `last.jpg` with the callouts drawn.
 
 **Pack selection.** The two packs are radio cards (`.pack__in` covers the
 card); 5 tins is selected on load. The order builder uses the same cards. `:has()` drives the highlight, with an
@@ -641,6 +670,11 @@ container has to be added to that selector list *and* its `.is-dark` twin on the
 line below. This is the easiest way to silently break the brand system.
 
 ## Content notes
+
+Taste copy makes no sweetness claim either way. Black Cherry is "Dark and
+tart." (it is sweet; the site used to say "not sweet"), and neither flavor
+page says "nothing sweet" or "never candy". "Zero sugar" is an ingredient
+fact and stays.
 
 Shipping copy is `SHIPPING_LINE` in `config.js`: "US shipping is $4.99 on 3
 tins and free on 5 tins." Shopify's saved rates ($8 standard, free at $70+,
