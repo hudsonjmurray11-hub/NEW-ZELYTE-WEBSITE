@@ -48,7 +48,7 @@
   --cap-ratio:0.688;        /* Archivo Black sCapHeight/upm, measured */
   --strike-ratio:0.73209;   /* traced mark 552x754 */
 
-  --wrap:1180px;
+  --wrap:calc(1240px + 2 * var(--gutter));   /* content up to 1240px */
   --gutter:clamp(20px,4vw,56px);
   --frame:clamp(6px,1vw,14px);   /* black margin around every card */
   --r-card:18px;
@@ -189,7 +189,7 @@ p{max-width:68ch}
 .nav{
   position:fixed;z-index:700;
   top:10px;left:50%;transform:translateX(-50%);
-  width:calc(100% - (var(--frame) * 2));max-width:1120px;
+  width:calc(100% - (var(--frame) * 2));max-width:1280px;   /* 1240 content + the pill's 20px padding */
   min-height:54px;display:flex;align-items:flex-start;
   background:transparent;border:0;
 }
@@ -307,30 +307,30 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
 /* A dark card on the black frame still needs an edge. */
 .stack>.stack__card.is-dark{border:1px solid var(--hair-dark)}
 .stack>.stack__card.is-pin{position:sticky;top:0}
+/* Covered by the card after it (main.js section 7): clipped, not hidden, so
+   it stays in the tab order. */
+.stack>.stack__card.is-under{clip-path:inset(0 0 100% 0)}
 @media (min-width:768px){
   .stack>.stack__card{min-height:100svh}
 }
 
 /* 10 HERO ================================================================
-   Mobile first: one column, copy then tin, and everything that sells (the
-   headline, the subhead, the price and the button) fits a 375x667 screen.
-   From 820 the tin moves beside the copy.
+   Mobile first. Below 768 the tin sits above the copy, small enough that
+   the headline, subhead, price and button all fit a 375x667 screen. From
+   768 the copy is on the left and the tin on the right, at 40-45% of the
+   content width from 1024 up (section 22d).
    ========================================================================== */
-.hero__grid{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
+.hero__grid{display:grid;gap:clamp(18px,3vw,48px);align-items:center}
+.hero__stage{position:relative;order:-1;display:flex;justify-content:center}
 /* "IT KEEPS WORKING." is 10.57x its font-size wide at -.045em, so each size
-   below is the column width divided by ~10.8: one line per span at every width. */
-h1.hero__h1{font-size:clamp(1.6rem,8vw,3rem);letter-spacing:-.045em;line-height:.86}
+   is the copy column's width divided by ~10.8: one line per span. */
+h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-height:.86}
 .hero__line{display:block}
-.hero__kicker{font-weight:600;font-size:clamp(21px,2.1vw,30px);line-height:1.2;color:var(--asphalt);margin:clamp(14px,1.8vw,22px) 0 0;max-width:24ch}
-@media (min-width:820px){h1.hero__h1{font-size:clamp(2.2rem,4.6vw,3.4rem)}}
+.hero__kicker{font-weight:600;font-size:clamp(21px,2.1vw,32px);line-height:1.2;color:var(--asphalt);margin:clamp(14px,1.8vw,22px) 0 0;max-width:24ch}
 .hero__sub{font-size:clamp(17px,1.5vw,20px);line-height:1.45;color:var(--iron);margin:clamp(14px,2vw,22px) 0 0;max-width:40ch}
 .hero__price{font-weight:600;font-size:clamp(17px,1.5vw,20px);margin:clamp(12px,1.6vw,18px) 0 0}
-.hero__btn{margin-top:clamp(16px,2vw,24px);min-height:48px;min-width:12em}
-.hero__tin{width:min(62vw,240px);justify-self:center}
-@media (min-width:820px){
-  .hero__grid{grid-template-columns:1.15fr .85fr}
-  .hero__tin{width:min(100%,380px)}
-}
+.hero__btn{margin-top:clamp(16px,2vw,26px);min-height:48px;min-width:12em}
+.hero__tin{width:auto;height:min(150px,20svh)}
 
 /* 14 FLAVORS ==============================================================
    Each flavor card is filled with its own color, the pairing the old product
@@ -761,6 +761,49 @@ html.js .reveal.is-now{transition:none}
   height:128%;width:auto;fill:var(--iron);opacity:.55;pointer-events:none;
 }
 .signup .capture__form{margin-top:clamp(22px,3vw,32px);max-width:560px}
+
+
+/* 22d HOMEPAGE LAYOUT ====================================================
+   Phone (<768): one column, every card sized to its content.
+   Tablet (768-1023): two columns where they fit, stacked otherwise.
+   Desktop (1024+): content up to 1240px, mostly two columns, nothing left
+   as a narrow column beside empty space.
+   ========================================================================== */
+@media (min-width:768px){
+  .hero__grid{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);column-gap:clamp(24px,4vw,64px)}
+  .hero__stage{order:0}
+  h1.hero__h1{font-size:clamp(1.9rem,4.45vw,3.9rem)}
+  /* At least 40% of the content width from 1024 up; it may run past its column. */
+  .hero__tin{height:auto;width:clamp(260px,39vw,560px);max-width:none}
+  .strip{grid-template-columns:repeat(4,1fr)}
+  .strip li,.strip li:nth-child(even){padding:20px 0 22px 18px;border-left:1px solid var(--hair-light)}
+  .strip li:first-child{padding-left:0;border-left:0}
+  .strip li:nth-child(n+3){border-top:0}
+
+  .nums{grid-template-columns:repeat(6,1fr)}
+  .num{grid-column:span 2}
+  .num--lead{grid-column:1 / 3;grid-row:1 / 3;justify-content:space-between}
+  .num--lead dd{font-size:clamp(3.4rem,8vw,7.5rem)}
+
+  .why{grid-template-columns:1fr 1fr}
+  .why li{min-height:clamp(180px,22vw,260px)}
+
+  .packs{grid-template-columns:1fr 1fr}
+}
+@media (min-width:900px){
+  .how__grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:center}
+
+  .founder{grid-template-columns:1fr 1fr}
+
+  #faq>.wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);column-gap:clamp(40px,6vw,96px);align-items:start}
+  #faq>.wrap>h2.display{font-size:clamp(2.2rem,4vw,4rem)}
+  #faq .faq__list{margin-top:0}
+  #faq .signup{grid-column:1 / -1}
+}
+@media (min-width:1024px){
+  .sku{flex-direction:row;align-items:center;gap:clamp(16px,2.4vw,36px)}
+  .sku__img{height:clamp(200px,20vw,290px);margin:0;flex:none}
+}
 
 
 /* 22c TYPE AND TAP TARGETS ==============================================

@@ -358,20 +358,81 @@
      slides over it. A card taller than the viewport does not stick, so its
      lower part is never trapped under the card after it. Measured on load,
      on resize and whenever a card changes size (the accordion, the fonts).
-     Nothing here runs on scroll. */
+
+     A stuck card stays on screen under everything after it, and would show
+     through the frame gap and the rounded corners of later cards. So once
+     the next card has reached the top, the stuck one gets .is-under, which
+     clips it away. That is decided on scroll from one cached number per card
+     (its natural top), with no layout reads. The clipped card stays in the
+     tab order; focusing into it scrolls it back into view, and an in-page
+     link to it scrolls to where it really starts.
+
+     onFrame() is the page's one scroll hub: a passive listener, at most one
+     requestAnimationFrame per frame. Section 6c registers the pouches on it.
+     ---------------------------------------------------------------------- */
+  var frameFns = [];
+  var frameQueued = false;
+  function runFrame() {
+    frameQueued = false;
+    var y = window.pageYOffset;
+    for (var f = 0; f < frameFns.length; f++) frameFns[f](y);
+  }
+  function queueFrame() {
+    if (frameQueued) return;
+    frameQueued = true;
+    requestAnimationFrame(runFrame);
+  }
+  window.addEventListener('scroll', queueFrame, { passive: true });
+  function onFrame(fn) { frameFns.push(fn); queueFrame(); }
+
+  var stack = $('.stack');
   var cards = $$('.stack > .stack__card');
+  var cardTops = [];
   function fitCards() {
     var vh = window.innerHeight;
-    cards.forEach(function (c) { c.classList.toggle('is-pin', c.offsetHeight <= vh + 1); });
+    var y = stack.getBoundingClientRect().top + window.pageYOffset;
+    cards.forEach(function (c, k) {
+      c.classList.toggle('is-pin', c.offsetHeight <= vh + 1);
+      cardTops[k] = y;
+      y += c.offsetHeight + (parseFloat(getComputedStyle(c).marginBottom) || 0);
+    });
+    queueFrame();
+  }
+  function coverCards(y) {
+    for (var k = 0; k < cards.length - 1; k++) {
+      var under = cards[k].classList.contains('is-pin') && y >= cardTops[k + 1] - 0.5;
+      if (under !== cards[k].classList.contains('is-under')) cards[k].classList.toggle('is-under', under);
+    }
+  }
+  function cardOf(n) {
+    var c = n && n.closest ? n.closest('.stack > .stack__card') : null;
+    return c ? cards.indexOf(c) : -1;
   }
   if (cards.length) {
     fitCards();
+    onFrame(coverCards);
     window.addEventListener('resize', fitCards, { passive: true });
     window.addEventListener('load', fitCards);
     if (window.ResizeObserver) {
       var cardRO = new ResizeObserver(function () { fitCards(); });
       cards.forEach(function (c) { cardRO.observe(c); });
     }
+    document.addEventListener('focusin', function (e) {
+      var k = cardOf(e.target);
+      if (k >= 0 && cards[k].classList.contains('is-under')) window.scrollTo(0, cardTops[k]);
+    });
+    /* A stuck card reports its stuck position, so the browser's own jump to
+       #id would land in the wrong place, or nowhere, when the card is above. */
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="#"]');
+      if (!a || e.defaultPrevented || a.pathname !== location.pathname || !a.hash) return;
+      var t = document.getElementById(a.hash.slice(1));
+      var k = cardOf(t);
+      if (k < 0 || !cards[k].classList.contains('is-pin') || window.pageYOffset <= cardTops[k]) return;
+      e.preventDefault();
+      window.scrollTo(0, cardTops[k]);
+      if (history.pushState) history.pushState(null, '', a.hash);
+    });
   }
 
 
