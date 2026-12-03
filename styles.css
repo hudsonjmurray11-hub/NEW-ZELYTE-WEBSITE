@@ -700,7 +700,10 @@ html.js .reveal.is-now{transition:none}
    buttons, Barlow for reading. Big mono numbers are the visual anchors.
    Mobile first: this block is one column; 22d lays the cards out wider.
    ========================================================================== */
-.stack>.stack__card h2.display{font-size:clamp(2.2rem,6.4vw,5.25rem);line-height:.9;letter-spacing:-.035em}
+/* 9vw on a phone keeps "PICK YOUR PACK." (the longest line that must hold
+   together) on one line from 375px. */
+.stack>.stack__card h2.display{font-size:clamp(2rem,9vw,2.6rem);line-height:.9;letter-spacing:-.035em}
+@media (min-width:768px){.stack>.stack__card h2.display{font-size:clamp(2.2rem,6.4vw,5.25rem)}}
 
 /* Hero. The fact strip runs along the card's bottom edge. */
 .hero{justify-content:space-between}
@@ -877,6 +880,16 @@ html.js .reveal.is-now{transition:none}
   .why li{min-height:clamp(180px,22vw,260px)}
 
   .packs{grid-template-columns:1fr 1fr}
+}
+/* Tablet portrait: the headline runs the full width (at 8vw, not squeezed
+   into a half column), and the subhead, price and CTA sit beside the tin. */
+@media (min-width:768px) and (max-width:899px){
+  .hero__grid{grid-template-columns:minmax(0,1fr) minmax(0,.8fr);row-gap:0}
+  .hero__copy{display:contents}
+  .hero__copy>*{position:relative;z-index:2;grid-column:1}
+  .hero__copy>h1.hero__h1{grid-column:1 / -1;font-size:clamp(2.4rem,8vw,4rem);margin-bottom:clamp(8px,2vw,20px)}
+  .hero__stage{grid-column:2;grid-row:2 / span 4}
+  .hero__btn{justify-self:start}
 }
 @media (min-width:900px){
   .how__grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:center}
