@@ -352,6 +352,39 @@
   });
 
 
+  /* 6b. THE 25-MINUTE TIMER -------------------------------------------------
+     When the timer is first half on screen it counts 00:00 to 25:00 in three
+     seconds, once, and stays at 25:00. Time-based, not tied to the scroll
+     position. The markup is authored at 25:00 with a full bar, so with JS
+     off or reduced motion that is what shows and nothing moves. */
+  var timer = $('#timer');
+  var timerClock = $('#timer-clock');
+  var timerFill = $('#timer-fill');
+  if (timer && timerClock && timerFill && !reduced && 'IntersectionObserver' in window) {
+    var mmss = function (sec) {
+      var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    };
+    var setTimer = function (p) {
+      timerClock.textContent = mmss(p * 1500);
+      timerFill.style.setProperty('--p', p.toFixed(4));
+    };
+    setTimer(0);
+    var timerIO = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      timerIO.disconnect();
+      var t0 = null, DUR = 3000;
+      (function step(now) {
+        if (t0 === null) t0 = now;
+        var t = Math.min((now - t0) / DUR, 1);
+        setTimer(1 - Math.pow(1 - t, 3));          // ease-out: lands softly on 25:00
+        if (t < 1) requestAnimationFrame(step);
+      })(performance.now());
+    }, { threshold: 0.5 });
+    timerIO.observe(timer);
+  }
+
+
   /* 7. CARD STACK ----------------------------------------------------------
      The homepage cards are siblings in .stack. A card that fits the viewport
      gets .is-pin (position:sticky; top:0 in styles.css 08b) and the next card

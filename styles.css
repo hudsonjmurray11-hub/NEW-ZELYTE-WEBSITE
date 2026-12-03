@@ -180,6 +180,34 @@ p{max-width:68ch}
 .lockup--word{gap:0}
 
 
+/* 06 THE SPLIT ============================================================
+   The old site's ruler: a hairline with six ticks, 00:00 to 25:00. Elements
+   only, no gradients. The fill scales from the left by --p (0 to 1).
+   ========================================================================== */
+.split{width:100%}
+.split__rule{
+  position:relative;height:7px;
+  border-bottom:1px solid var(--iron);
+  display:flex;justify-content:space-between;align-items:flex-end;
+}
+.split__rule i{width:1px;height:4px;background:var(--iron);flex:none}
+.split__rule i:first-child,.split__rule i:last-child{height:7px}
+.split__fill{
+  position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:var(--voltage);
+  transform:scaleX(var(--p,1));transform-origin:left center;
+}
+.split__labels{
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  margin-top:9px;
+  font-family:var(--data);font-weight:400;font-size:13px;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--iron);
+}
+.split--dark .split__rule{border-bottom-color:var(--frost)}
+.split--dark .split__rule i{background:var(--frost)}
+.split--dark .split__labels{color:var(--frost)}
+
+
 /* 08 FLOATING NAV =========================================================
    The SHELL (.nav) is fixed and transparent; the PILL (.nav__inner) carries
    the chalk. main.js measures nav.offsetHeight into --nav-h, which sets the
@@ -679,6 +707,14 @@ html.js .reveal.is-now{transition:none}
 .how li::before{content:counter(how,decimal-leading-zero);font-family:var(--data);font-weight:500;font-size:clamp(15px,1.3vw,18px);color:var(--frost)}
 .note{margin:clamp(20px,2.6vw,28px) 0 0;color:var(--frost);font-size:clamp(16px,1.3vw,18px)}
 
+/* The 25-minute timer (dark card). "25:00" is ~2.8em wide in JetBrains
+   Mono, so 11vw keeps it inside the right-hand column from 900 up. */
+.timer{margin-top:clamp(40px,6vw,56px)}
+.timer__clock{margin:0;max-width:none;font-family:var(--data);font-weight:500;font-size:clamp(4.5rem,11vw,10rem);line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--chalk)}
+.timer__track{margin-top:clamp(18px,2.4vw,28px)}
+.timer__track .split__fill{height:3px;bottom:-2px;background:var(--chalk)}
+.timer__label{margin:clamp(18px,2.4vw,24px) 0 0;font-family:var(--data);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost)}
+
 /* What's in one pouch: big mono numbers. dt is read first; dd shows on top. */
 .nums__k{margin:clamp(14px,2vw,22px) 0 0;font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.4vw,16px);margin:clamp(18px,2.4vw,28px) 0 0}
@@ -792,6 +828,7 @@ html.js .reveal.is-now{transition:none}
 }
 @media (min-width:900px){
   .how__grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(40px,6vw,96px);align-items:center}
+  .timer{margin-top:0}
 
   .founder{grid-template-columns:1fr 1fr}
 

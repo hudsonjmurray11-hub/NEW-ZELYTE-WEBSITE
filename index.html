@@ -157,6 +157,16 @@
         </ol>
         <p class="note">Start with one. Use up to three in a session and no more than six in a day.</p>
       </div>
+      <!-- The timer. Authored at 25:00 with a full bar, which is what shows
+           with JS off or reduced motion; main.js section 6b counts it up once. -->
+      <div class="timer" id="timer">
+        <p class="timer__clock" aria-hidden="true"><span id="timer-clock">25:00</span></p>
+        <div class="split split--dark timer__track" aria-hidden="true">
+          <div class="split__rule"><span class="split__fill" id="timer-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="split__labels"><span>00:00</span><span>25:00</span></div>
+        </div>
+        <p class="timer__label">Up to 25 minutes per pouch.</p>
+      </div>
     </div>
   </section>
 
