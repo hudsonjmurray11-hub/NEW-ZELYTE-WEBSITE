@@ -401,7 +401,8 @@
      link to it scrolls to where it really starts.
 
      onFrame() is the page's one scroll hub: a passive listener, at most one
-     requestAnimationFrame per frame. Section 6c registers the pouches on it.
+     requestAnimationFrame per frame. Section 6c (below) registers the
+     pouches on it.
      ---------------------------------------------------------------------- */
   var frameFns = [];
   var frameQueued = false;
@@ -466,6 +467,117 @@
       window.scrollTo(0, cardTops[k]);
       if (history.pushState) history.pushState(null, '', a.hash);
     });
+  }
+
+
+  /* 6c. THE POUCHES -----------------------------------------------------------
+     The old hero's orbit, ported: the same pouch image, the same five rings
+     (radius, count, size and fade as fractions of the box), each pouch laid
+     tangent to its ring. The box is centred on the tin and sized from it.
+
+     It no longer spins. Nothing moves on its own: the pouches move only
+     while the page scrolls, each along its own direction, distance and turn,
+     scaled by how far the hero has scrolled away (0 at the top, 1 once it is
+     gone). The inner, larger rings travel furthest, so they read as nearer.
+
+     Cost: transform only (translate3d + a rotate), written from the scroll
+     hub in section 7 (a passive listener, one rAF per frame), only while the
+     hero is on screen per an IntersectionObserver, and only when the
+     progress has changed. The scroll path reads one cached number, the
+     hero's height. Pouches that would land outside the card are not built.
+
+     Below 768 nothing is built, so phones never request the image. With
+     reduced motion the pouches are built and left still. */
+  var RINGS = [
+    { r: 0.200, n: 6,  w: 0.040, o: 1    },
+    { r: 0.275, n: 9,  w: 0.033, o: 0.62 },
+    { r: 0.350, n: 12, w: 0.028, o: 0.40 },
+    { r: 0.425, n: 15, w: 0.024, o: 0.26 },
+    { r: 0.495, n: 18, w: 0.020, o: 0.16 }
+  ];
+  var orbit = $('#orbit');
+  var heroCard = $('#hero');
+  var orbitWide = window.matchMedia('(min-width: 768px)');
+  var pouches = [];
+  var heroH = 0, heroOn = true, lastP = -1;
+
+  /* Repeatable "random": the same layout on every load. */
+  function noise(k) { var x = Math.sin(k * 12.9898) * 43758.5453; return x - Math.floor(x); }
+
+  function placePouches(p) {
+    if (p === lastP) return;
+    lastP = p;
+    for (var i = 0; i < pouches.length; i++) {
+      var q = pouches[i];
+      q.el.style.transform = 'translate3d(' + (q.x + q.dx * p).toFixed(1) + 'px,' +
+        (q.y + q.dy * p).toFixed(1) + 'px,0) rotate(' + (q.a + q.dr * p).toFixed(1) + 'deg)';
+    }
+  }
+
+  function buildPouches() {
+    if (!orbit || !heroCard) return;
+    orbit.textContent = '';
+    pouches = [];
+    lastP = -1;
+    if (!orbitWide.matches) return;
+    var W = orbit.clientWidth;
+    if (!W) return;
+    var ob = orbit.getBoundingClientRect(), cb = heroCard.getBoundingClientRect();
+    var frag = document.createDocumentFragment(), k = 0;
+    RINGS.forEach(function (ring, ri) {
+      var r = W * ring.r, w = W * ring.w, h = w * 100 / 260;
+      for (var i = 0; i < ring.n; i++) {
+        k++;
+        var a = ri * 17 + (360 / ring.n) * i, rad = a * Math.PI / 180;
+        var cx = W / 2 + r * Math.sin(rad), cy = W / 2 - r * Math.cos(rad);
+        var px = ob.left - cb.left + cx, py = ob.top - cb.top + cy;
+        if (px < -w || py < -w || px > cb.width + w || py > cb.height + w) continue;
+        var dir = rad + (noise(k) - 0.5) * 1.2;                       // outward, give or take ~35deg
+        var dist = (0.9 - ri * 0.15 + noise(k + 99) * 0.3) * W * 0.2;  // inner rings travel furthest
+        var img = document.createElement('img');
+        img.src = 'assets/img/pouch.webp';
+        img.alt = '';
+        img.width = 260; img.height = 100;
+        img.decoding = 'async';
+        img.style.width = w.toFixed(1) + 'px';
+        img.style.opacity = ring.o;
+        frag.appendChild(img);
+        pouches.push({
+          el: img, x: cx - w / 2, y: cy - h / 2, a: a,
+          dx: Math.sin(dir) * dist, dy: -Math.cos(dir) * dist,
+          dr: (noise(k + 7) - 0.5) * 50
+        });
+      }
+    });
+    orbit.appendChild(frag);
+    orbit.dataset.count = pouches.length;
+    heroH = heroCard.offsetHeight;
+    placePouches(reduced ? 0 : progress(window.pageYOffset));
+  }
+
+  function progress(y) {
+    var p = heroH ? y / heroH : 0;
+    return Math.round((p < 0 ? 0 : p > 1 ? 1 : p) * 1000) / 1000;
+  }
+
+  if (orbit && heroCard) {
+    buildPouches();
+    var reOrbit;
+    var rebuild = function () { clearTimeout(reOrbit); reOrbit = setTimeout(buildPouches, 200); };
+    window.addEventListener('resize', rebuild, { passive: true });
+    window.addEventListener('load', buildPouches);
+    if (orbitWide.addEventListener) orbitWide.addEventListener('change', buildPouches);
+    if (!reduced) {
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          heroOn = entries[entries.length - 1].isIntersecting;
+        }).observe(heroCard);
+      }
+      onFrame(function (y) {
+        if (!heroOn || !pouches.length) return;
+        placePouches(progress(y));
+      });
+    }
   }
 
 

@@ -358,7 +358,22 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
 .hero__sub{font-size:clamp(17px,1.5vw,20px);line-height:1.45;color:var(--iron);margin:clamp(14px,2vw,22px) 0 0;max-width:40ch}
 .hero__price{font-weight:600;font-size:clamp(17px,1.5vw,20px);margin:clamp(12px,1.6vw,18px) 0 0}
 .hero__btn{margin-top:clamp(16px,2vw,26px);min-height:48px;min-width:12em}
-.hero__tin{width:auto;height:min(150px,20svh)}
+.hero__tin{position:relative;z-index:1;width:auto;height:min(150px,20svh)}
+.hero__copy{position:relative;z-index:2}
+/* The pouches: an absolute layer centred on the tin, sized from the tin, and
+   clipped by the card's own rounded edge. Hidden below 768, where main.js
+   does not build it either. Each pouch is placed and moved by transform only. */
+.hero{--tin-w:clamp(260px,39vw,560px)}
+.orbit{display:none}
+@media (min-width:768px){
+  .orbit{
+    display:block;position:absolute;z-index:0;pointer-events:none;
+    left:50%;top:50%;
+    width:calc(var(--tin-w) * 3.2);height:calc(var(--tin-w) * 3.2);
+    margin:calc(var(--tin-w) * -1.6) 0 0 calc(var(--tin-w) * -1.6);
+  }
+  .orbit img{position:absolute;left:0;top:0;max-width:none;height:auto;will-change:transform}
+}
 
 /* 14 FLAVORS ==============================================================
    Each flavor card is filled with its own color, the pairing the old product
@@ -810,7 +825,7 @@ html.js .reveal.is-now{transition:none}
   .hero__stage{order:0}
   h1.hero__h1{font-size:clamp(1.9rem,4.45vw,3.9rem)}
   /* At least 40% of the content width from 1024 up; it may run past its column. */
-  .hero__tin{height:auto;width:clamp(260px,39vw,560px);max-width:none}
+  .hero__tin{height:auto;width:var(--tin-w);max-width:none}
   .strip{grid-template-columns:repeat(4,1fr)}
   .strip li,.strip li:nth-child(even){padding:20px 0 22px 18px;border-left:1px solid var(--hair-light)}
   .strip li:first-child{padding-left:0;border-left:0}
