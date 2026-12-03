@@ -368,7 +368,6 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
 /* The live site's tagline: a mono line under the headline, scrambled in once
    on load (main.js section 6d). */
 .hero__kicker{font-family:var(--data);font-weight:500;font-size:clamp(13px,1.6vw,19px);line-height:1.4;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);margin:clamp(14px,2vw,20px) 0 0}
-.hero__price{font-weight:600;font-size:clamp(17px,1.5vw,20px);margin:clamp(12px,1.6vw,18px) 0 0}
 .hero__btn{margin-top:clamp(16px,2vw,26px);min-height:48px;min-width:12em}
 .hero__tin{position:relative;z-index:1;width:auto;height:min(130px,17svh)}
 .hero__copy{position:relative;z-index:2}
@@ -649,7 +648,6 @@ body.popup-open{overflow:hidden}
 /* "CHERRY" and "CRISPY" are ~5.2em wide in Archivo Black at this tracking. */
 h1.pdp__h1{font-size:clamp(3rem,15vw,5rem);line-height:.86;letter-spacing:-.045em}
 .pdp__lede{margin:clamp(16px,2vw,24px) 0 0;max-width:40ch;font-size:clamp(18px,1.6vw,22px);line-height:1.45;color:var(--sku-ink)}
-.pdp .hero__price{color:var(--sku-ink)}
 .pdp .btn{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk);margin-top:clamp(16px,2vw,26px);min-height:48px;font-size:14px;padding:16px 28px}
 .pdp .btn:hover{background:var(--chalk);border-color:var(--chalk);color:var(--asphalt)}
 .pdp .strip,.pdp .strip li{color:var(--sku-ink);border-color:var(--sku-hair)}
