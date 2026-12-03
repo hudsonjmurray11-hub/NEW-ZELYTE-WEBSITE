@@ -332,38 +332,24 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3rem);letter-spacing:-.045em;line-height:
   .hero__tin{width:min(100%,380px)}
 }
 
-/* 13 SPEC TABLE ================================================ */
-.spec{
-  width:100%;border-collapse:collapse;
-  font-family:var(--data);font-weight:400;font-size:13px;
-  letter-spacing:.05em;text-transform:uppercase;min-width:560px;
-}
-.spec th,.spec td{text-align:left;padding:16px 14px 16px 0;border-bottom:1px solid var(--hair-light);font-weight:400}
-.spec thead th{color:var(--iron);font-weight:500;font-size:13px;padding-top:0;border-bottom-color:var(--iron)}
-.spec tbody th{color:var(--asphalt);width:44%}
-.spec tbody td{color:var(--iron);font-variant-numeric:tabular-nums}
-.spec tbody td:first-of-type{color:var(--asphalt)}
-.is-dark .spec th,.is-dark .spec td{border-bottom-color:var(--hair-dark)}
-.is-dark .spec tbody th,.is-dark .spec tbody td:first-of-type{color:var(--chalk)}
-.is-dark .spec tbody td,.is-dark .spec thead th{color:var(--frost)}
-
-
-
 /* 14 FLAVORS ==============================================================
-   Identical cards. Only the ring and the name carry the SKU accent.
+   Each flavor card is filled with its own color, the pairing the old product
+   pages used: Crispy Mint carries asphalt type (6.0:1), Black Cherry carries
+   chalk (11.6:1). The tins are transparent, so they sit straight on the fill.
    ========================================================================== */
-.flavors__grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(14px,1.8vw,24px)}
+.flavors__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.6vw,20px)}
 .sku{
-  background:var(--white);border:1px solid var(--hair-light);
+  --sku:var(--voltage);--sku-ink:var(--chalk);
+  background:var(--sku);color:var(--sku-ink);
   border-radius:calc(var(--r-card) - 6px);
-  padding:clamp(24px,3vw,40px);
-  display:flex;flex-direction:column;align-items:flex-start;
+  padding:clamp(16px,2.8vw,40px);
+  display:flex;flex-direction:column;overflow:hidden;
 }
-.sku__img{display:block}
-.sku__name{font-family:var(--display);font-size:clamp(1.5rem,2.8vw,2.1rem);text-transform:uppercase;letter-spacing:-.03em;line-height:1;color:var(--sku);margin-bottom:14px}
-.sku__desc{color:var(--iron);margin:0 0 clamp(20px,2.6vw,28px)}
-.sku--mint{--sku:var(--mint)}
-.sku--cherry{--sku:var(--cherry)}
+.sku--mint{--sku:var(--mint);--sku-ink:var(--asphalt)}
+.sku--cherry{--sku:var(--cherry);--sku-ink:var(--chalk)}
+.sku__img{display:block;width:auto;max-width:100%;height:clamp(120px,24vw,300px);align-self:center;margin:0 0 clamp(14px,2.4vw,28px)}
+.sku__name{font-family:var(--display);font-size:clamp(1.2rem,3.6vw,2.8rem);text-transform:uppercase;letter-spacing:-.035em;line-height:.95;margin:0}
+.sku__desc{margin:8px 0 0;font-size:clamp(16px,1.4vw,19px);color:var(--sku-ink)}
 
 
 /* 15 USES LIST =========================================================== */
@@ -659,69 +645,122 @@ html.js .reveal.is-now{transition:none}
 }
 
 
-/* 22b HOMEPAGE SECTIONS ================================================== */
+/* 22b HOMEPAGE SECTIONS ==================================================
+   Archivo Black for headings, JetBrains Mono for labels, numbers and
+   buttons, Barlow for reading. Big mono numbers are the visual anchors.
+   Mobile first: this block is one column; 22d lays the cards out wider.
+   ========================================================================== */
+.stack>.stack__card h2.display{font-size:clamp(2.2rem,6.4vw,5.25rem);line-height:.9;letter-spacing:-.035em}
+
+/* Hero. The fact strip runs along the card's bottom edge. */
+.hero{justify-content:space-between}
+.stack>.hero{padding-bottom:0}
+.hero>.hero__grid{flex:1;align-content:center}
+.hero__btn{font-size:14px;padding:16px 28px}
 .strip{
-  margin:clamp(28px,4vw,48px) 0 0;padding:18px var(--gutter) 0;max-width:none;
+  list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;max-width:none;
+  display:grid;grid-template-columns:1fr 1fr;
   border-top:1px solid var(--hair-light);
-  font-size:16px;line-height:1.7;text-align:center;
+  font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);
 }
-.strip span{white-space:nowrap}
-.how,.why{margin:clamp(22px,3vw,32px) 0 0;padding:0;list-style:none;display:grid;gap:14px;font-size:clamp(17px,1.4vw,19px)}
-.how{counter-reset:how}
-.how li{counter-increment:how;display:grid;grid-template-columns:36px 1fr;align-items:baseline}
-.how li::before{content:counter(how) ".";font-family:var(--data);font-weight:500;color:var(--voltage)}
-.why li{border-top:1px solid var(--hair-light);padding-top:14px}
-.note{margin:clamp(20px,2.6vw,28px) 0 0;color:var(--iron)}
-.inside__line{margin:clamp(18px,2.4vw,24px) 0 0;font-weight:600}
-.inside__more{margin:6px 0 0}
-.inside__more a{display:inline-flex;align-items:center;min-height:44px;color:var(--voltage);text-underline-offset:3px}
-.founder{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
+.strip li{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px 0 18px}
+.strip li:nth-child(even){padding-left:16px;border-left:1px solid var(--hair-light)}
+.strip li:nth-child(n+3){border-top:1px solid var(--hair-light)}
+.strip__n{text-transform:none;font-weight:500;font-size:clamp(1.7rem,3.2vw,2.6rem);line-height:1;letter-spacing:-.02em;color:var(--asphalt)}
+
+/* How to use it (dark). */
+.how{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;counter-reset:how}
+.how li{
+  counter-increment:how;display:grid;grid-template-columns:clamp(48px,5vw,72px) 1fr;align-items:baseline;
+  padding:clamp(16px,2vw,22px) 0;border-top:1px solid var(--hair-dark);
+  font-size:clamp(18px,1.6vw,22px);line-height:1.4;
+}
+.how li:last-child{border-bottom:1px solid var(--hair-dark)}
+.how li::before{content:counter(how,decimal-leading-zero);font-family:var(--data);font-weight:500;font-size:clamp(15px,1.3vw,18px);color:var(--frost)}
+.note{margin:clamp(20px,2.6vw,28px) 0 0;color:var(--frost);font-size:clamp(16px,1.3vw,18px)}
+
+/* What's in one pouch: big mono numbers. dt is read first; dd shows on top. */
+.nums__k{margin:clamp(14px,2vw,22px) 0 0;font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.4vw,16px);margin:clamp(18px,2.4vw,28px) 0 0}
+.num{
+  margin:0;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:12px;
+  background:var(--white);border:1px solid var(--hair-light);border-radius:calc(var(--r-card) - 6px);
+  padding:clamp(18px,2.4vw,32px);
+}
+.num dt{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.num dd{margin:0;font-family:var(--data);font-weight:500;font-size:clamp(2.3rem,5.4vw,4.5rem);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--asphalt)}
+.num--lead{grid-column:1/-1;background:var(--voltage);border-color:var(--voltage)}
+.num--lead dt,.num--lead dd{color:var(--chalk)}
+.inside__line{margin:clamp(20px,2.8vw,32px) 0 0;font-weight:600;font-size:clamp(18px,1.6vw,22px)}
+.inside__more{margin:4px 0 0}
+.inside__more a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--voltage);text-underline-offset:4px}
+
+/* Why a pouch (dark): four tiles, each with a big mono index. */
+.why{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;gap:clamp(10px,1.4vw,16px)}
+.why li{
+  display:flex;flex-direction:column;justify-content:space-between;gap:clamp(18px,3vw,48px);
+  border:1px solid var(--hair-dark);border-radius:calc(var(--r-card) - 6px);
+  padding:clamp(20px,2.6vw,36px);
+}
+.why__n{font-family:var(--data);font-weight:500;font-size:clamp(2.2rem,4.6vw,4rem);line-height:.9;letter-spacing:-.03em;color:var(--frost)}
+.why__t{font-weight:500;font-size:clamp(19px,1.8vw,26px);line-height:1.3;color:var(--chalk)}
+
+/* Flavors and packs. */
+#packs .flavors__grid{margin-top:clamp(24px,3.4vw,44px)}
+#packs .mode{margin-top:clamp(24px,3.4vw,40px)}
+.packs__sub{margin:12px 0 0;color:var(--iron)}
+.packs{display:grid;gap:clamp(10px,1.4vw,16px);margin-top:clamp(18px,2.4vw,28px)}
+.pack{
+  position:relative;display:flex;flex-direction:column;gap:clamp(18px,2.4vw,28px);
+  background:var(--white);border:1px solid var(--hair-light);border-radius:calc(var(--r-card) - 6px);
+  padding:clamp(20px,2.8vw,36px);
+}
+.pack__n{margin:0;font-weight:400;display:flex;flex-direction:column;gap:8px}
+.pack__k{font-family:var(--data);font-weight:500;font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.pack__amt{font-family:var(--display);font-size:clamp(3.2rem,7vw,5.6rem);line-height:.88;letter-spacing:-.045em}
+.pack__pc{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.pack__btn{min-height:48px;width:100%;margin-top:auto}
+.packs__line{margin:12px 0 0}
+.packs + .packs__line{margin-top:clamp(20px,2.6vw,28px)}
+
+/* Founder (dark). */
+.founder{display:grid;gap:clamp(24px,4vw,64px);align-items:center}
 .founder__img{width:100%;height:auto;border-radius:calc(var(--r-card) - 6px)}
-@media (min-width:820px){.founder{grid-template-columns:1fr 1fr}}
-.founder__quote{margin:clamp(22px,3vw,32px) 0 0}
+.founder__quote{margin:clamp(24px,3.4vw,40px) 0 0}
 .founder__quote blockquote{margin:0}
-.founder__quote p{font-size:clamp(18px,1.9vw,22px);line-height:1.45;color:var(--chalk);max-width:46ch;margin:0}
-.founder__quote figcaption{margin-top:14px;color:var(--frost)}
+.founder__quote p{font-weight:500;font-size:clamp(19px,1.9vw,25px);line-height:1.42;color:var(--chalk);max-width:44ch;margin:0}
+.founder__quote figcaption{margin-top:18px;font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost)}
 .founder__line{margin:clamp(18px,2.4vw,24px) 0 0;color:var(--frost)}
-#faq .faq__list{margin-top:clamp(22px,3vw,32px)}
+
+/* Questions. */
+#faq .faq__list{margin-top:clamp(24px,3.4vw,40px)}
 #faq .qa__h{margin:0}
 .qa__btn{
-  display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;
-  padding:14px 0;background:none;border:0;cursor:pointer;text-align:left;color:inherit;
-  font-family:var(--body);font-weight:600;font-size:18px;line-height:1.35;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:60px;
+  padding:16px 0;background:none;border:0;cursor:pointer;text-align:left;color:inherit;
+  font-family:var(--body);font-weight:600;font-size:clamp(18px,1.5vw,21px);line-height:1.35;
 }
 .qa__btn .qa__i{margin-left:auto}
 .qa__btn[aria-expanded="true"] .qa__i::after{opacity:0}
-#faq .qa__a{padding:0 0 18px}
+#faq .qa__a{padding:0 0 20px}
+#faq .qa__a p{font-size:clamp(16px,1.3vw,18px);max-width:60ch}
 
+/* The final sign-up: a dark panel inside the questions card, with the
+   Strike mark large behind it, as the old loader showed it. */
 .signup{
+  position:relative;overflow:hidden;
   margin-top:clamp(40px,6vw,80px);
   background:var(--asphalt);color:var(--chalk);
   border-radius:calc(var(--r-card) - 4px);
-  padding:clamp(28px,5vw,64px) clamp(20px,4vw,56px);
+  padding:clamp(32px,5vw,72px) clamp(20px,4vw,64px);
 }
-
-/* The buy box (#packs). Flavor cards sit side by side even on a phone. */
-#packs .flavors__grid{grid-template-columns:1fr 1fr;margin-top:clamp(22px,3vw,32px)}
-#packs .sku{padding:clamp(14px,2.4vw,28px);align-items:center;text-align:center}
-#packs .sku__img{width:auto;height:clamp(110px,16vw,200px);margin:0 0 12px}
-#packs .sku__name{font-size:clamp(1.05rem,2.4vw,1.7rem);margin-bottom:6px}
-#packs .sku__desc{margin:0}
-#packs .mode{margin-top:clamp(24px,3vw,32px)}
-.packs__sub{margin:10px 0 0;color:var(--iron)}
-.packs{display:grid;gap:12px;margin-top:clamp(16px,2.4vw,24px)}
-.pack{background:var(--white);border:1px solid var(--hair-light);border-radius:calc(var(--r-card) - 6px);padding:clamp(16px,2.4vw,24px);display:grid;gap:14px}
-.pack__n{font-family:var(--body);font-weight:600;font-size:20px;line-height:1.3}
-.pack__btn{min-height:48px;width:100%}
-.packs__line{margin:12px 0 0}
-.packs .pack + .pack{margin:0}
-@media (min-width:560px){.packs{grid-template-columns:1fr 1fr}}
-
-
-/* The homepage's two-column formula table: fits a 375px screen, no scroll. */
-.spec--two{min-width:0;margin-top:clamp(20px,2.6vw,28px);max-width:560px;font-family:var(--body);font-size:17px;letter-spacing:0;text-transform:none}
-.spec--two tbody th{width:auto}
-.spec--two td,.spec--two thead th:last-child{text-align:right;padding-right:0}
+.signup>:not(.signup__mark){position:relative}
+.stack>.stack__card .signup h2.display{font-size:clamp(2rem,5vw,4.25rem)}
+.signup__mark{
+  position:absolute;right:clamp(-40px,-2vw,-10px);bottom:-14%;
+  height:128%;width:auto;fill:var(--iron);opacity:.55;pointer-events:none;
+}
+.signup .capture__form{margin-top:clamp(22px,3vw,32px);max-width:560px}
 
 
 /* 22c TYPE AND TAP TARGETS ==============================================

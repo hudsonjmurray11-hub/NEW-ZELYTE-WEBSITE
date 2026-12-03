@@ -135,7 +135,14 @@
           <img class="hero__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
         </div>
     </div>
-    <p class="strip"><span><span data-formula="caffeine.mg" data-fmt="compact">40mg</span> caffeine</span> · <span>Zero sugar</span> · <span>No nicotine or tobacco</span> · <span><span data-formula="perTin">18</span> pouches per tin</span></p>
+    <div class="wrap">
+      <ul class="strip">
+        <li><span class="strip__n" data-formula="caffeine.mg" data-fmt="compact">40mg</span> caffeine</li>
+        <li>Zero sugar</li>
+        <li>No nicotine or tobacco</li>
+        <li><span class="strip__n" data-formula="perTin">18</span> pouches per tin</li>
+      </ul>
+    </div>
   </section>
 
   <!-- ============ 2 HOW TO USE IT ============ -->
@@ -155,17 +162,14 @@
   <section class="stack__card" id="inside" aria-labelledby="form-h">
     <div class="wrap reveal">
         <h2 class="display" id="form-h">What's in one pouch</h2>
-        <table class="spec spec--two">
-          <caption class="visually-hidden">ZELYTE, amount per pouch</caption>
-          <thead><tr><th scope="col">Ingredient</th><th scope="col">Amount per pouch</th></tr></thead>
-          <tbody>
-              <tr><th scope="row" data-formula="caffeine.label">Caffeine</th><td data-formula="caffeine.mg" data-fmt="compact">40mg</td></tr>
-              <tr><th scope="row" data-formula="sodium.label">Sodium</th><td data-formula="sodium.mg" data-fmt="compact">55mg</td></tr>
-              <tr><th scope="row" data-formula="chloride.label">Chloride</th><td data-formula="chloride.mg" data-fmt="compact">85mg</td></tr>
-              <tr><th scope="row" data-formula="potassium.label">Potassium</th><td data-formula="potassium.mg" data-fmt="compact">13mg</td></tr>
-              <tr><th scope="row" data-formula="magnesium.label">Magnesium</th><td data-formula="magnesium.mg" data-fmt="compact">12mg</td></tr>
-          </tbody>
-        </table>
+        <p class="nums__k">Amount per pouch</p>
+        <dl class="nums">
+          <div class="num num--lead"><dt data-formula="caffeine.label">Caffeine</dt><dd data-formula="caffeine.mg" data-fmt="compact">40mg</dd></div>
+          <div class="num"><dt data-formula="sodium.label">Sodium</dt><dd data-formula="sodium.mg" data-fmt="compact">55mg</dd></div>
+          <div class="num"><dt data-formula="chloride.label">Chloride</dt><dd data-formula="chloride.mg" data-fmt="compact">85mg</dd></div>
+          <div class="num"><dt data-formula="potassium.label">Potassium</dt><dd data-formula="potassium.mg" data-fmt="compact">13mg</dd></div>
+          <div class="num"><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg" data-fmt="compact">12mg</dd></div>
+        </dl>
         <p class="inside__line">No sugar. No nicotine. No tobacco.</p>
         <p class="inside__more"><a href="science.html#facts">Full Supplement Facts</a></p>
     </div>
@@ -176,10 +180,10 @@
     <div class="wrap reveal">
         <h2 class="display" id="why-h">Why a pouch instead of a drink</h2>
         <ul class="why">
-          <li>Nothing to carry.</li>
-          <li>Your hands stay free.</li>
-          <li>No sugar, and nothing sloshing in your stomach.</li>
-          <li>You choose the dose: one, two or three.</li>
+          <li><span class="why__n" aria-hidden="true">01</span><span class="why__t">Nothing to carry.</span></li>
+          <li><span class="why__n" aria-hidden="true">02</span><span class="why__t">Your hands stay free.</span></li>
+          <li><span class="why__n" aria-hidden="true">03</span><span class="why__t">No sugar, and nothing sloshing in your stomach.</span></li>
+          <li><span class="why__n" aria-hidden="true">04</span><span class="why__t">You choose the dose: one, two or three.</span></li>
         </ul>
     </div>
   </section>
@@ -194,13 +198,17 @@
         <div class="flavors__grid">
           <article class="sku sku--mint">
             <img class="sku__img" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
-            <h3 class="sku__name">Crispy Mint</h3>
-            <p class="sku__desc">Cool and clean.</p>
+            <div class="sku__txt">
+              <h3 class="sku__name">Crispy Mint</h3>
+              <p class="sku__desc">Cool and clean.</p>
+            </div>
           </article>
           <article class="sku sku--cherry">
             <img class="sku__img" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
-            <h3 class="sku__name">Black Cherry</h3>
-            <p class="sku__desc">Dark and tart, not sweet.</p>
+            <div class="sku__txt">
+              <h3 class="sku__name">Black Cherry</h3>
+              <p class="sku__desc">Dark and tart, not sweet.</p>
+            </div>
           </article>
         </div>
 
@@ -212,11 +220,11 @@
 
         <div class="packs">
           <div class="pack">
-            <h3 class="pack__n" id="pack-3">3 tins: <span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span>. <span data-formula="perTin.x3">54</span> pouches.</h3>
+            <h3 class="pack__n" id="pack-3"><span class="pack__k">3 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span>.</span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></h3>
             <a class="btn pack__btn" data-cta data-pack="pro" aria-describedby="pack-3"></a>
           </div>
           <div class="pack">
-            <h3 class="pack__n" id="pack-5">5 tins: <span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span>. <span data-formula="perTin.x5">90</span> pouches.</h3>
+            <h3 class="pack__n" id="pack-5"><span class="pack__k">5 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span>.</span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></h3>
             <a class="btn pack__btn" data-cta data-pack="elite" aria-describedby="pack-5"></a>
           </div>
         </div>
@@ -276,6 +284,7 @@
         </div>
       <div class="signup is-dark" id="signup">
         <span id="capture"></span><!-- old links, including the ones in the policy text -->
+        <svg class="signup__mark" viewBox="0 0 552 754" aria-hidden="true" focusable="false"><use href="#strike"/></svg>
         <h2 class="display" id="signup-h">First batch ships <span data-cfg="SHIP_DATE"></span>.</h2>
         <p class="lede">It's a limited run. People on the list order first.</p>
         <form class="capture__form" data-signup="signup-status" novalidate>
