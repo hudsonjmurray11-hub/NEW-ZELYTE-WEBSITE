@@ -269,8 +269,19 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
 
 
 /* 08b CARDS ===============================================================
-   Every section is a rounded card on black, in normal document flow. Nothing
-   pins and nothing supplies extra scroll distance.
+   Every section is a rounded card on black.
+
+   Inner pages wrap each card in a .stack__item and the card simply flows.
+
+   The homepage puts its seven cards straight inside .stack, so they share one
+   parent: a card with .is-pin sticks at top:0 and the next card slides up
+   over it. main.js section 7 adds .is-pin only to a card no taller than the
+   viewport, so a long card (packs, questions) scrolls normally and nothing is
+   ever hidden under the card after it. There is no spacer height: the page is
+   exactly as long as its cards. Without JS no card sticks.
+
+   From 768 up a homepage card is at least one screen tall; below that it is
+   sized to its content with generous padding.
    ========================================================================== */
 .stack{background:var(--asphalt);position:relative}
 .stack__item{position:relative}
@@ -287,6 +298,18 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
 .stack__card.is-dark{background:var(--asphalt);color:var(--chalk)}
 .stack__card>.wrap{width:100%}
 
+/* Homepage cards. Every one clears the floating nav, because a stuck card
+   sits at the very top of the screen. */
+.stack>.stack__card{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:calc(var(--nav-h) + 40px) 0 clamp(56px,8vw,96px);
+}
+/* A dark card on the black frame still needs an edge. */
+.stack>.stack__card.is-dark{border:1px solid var(--hair-dark)}
+.stack>.stack__card.is-pin{position:sticky;top:0}
+@media (min-width:768px){
+  .stack>.stack__card{min-height:100svh}
+}
 
 /* 10 HERO ================================================================
    Mobile first: one column, copy then tin, and everything that sells (the
@@ -638,9 +661,9 @@ html.js .reveal.is-now{transition:none}
 
 /* 22b HOMEPAGE SECTIONS ================================================== */
 .strip{
-  margin:0 var(--frame) var(--frame);padding:18px var(--gutter);max-width:none;
-  border-block:1px solid var(--hair-dark);
-  color:var(--chalk);font-size:16px;line-height:1.7;text-align:center;
+  margin:clamp(28px,4vw,48px) 0 0;padding:18px var(--gutter) 0;max-width:none;
+  border-top:1px solid var(--hair-light);
+  font-size:16px;line-height:1.7;text-align:center;
 }
 .strip span{white-space:nowrap}
 .how,.why{margin:clamp(22px,3vw,32px) 0 0;padding:0;list-style:none;display:grid;gap:14px;font-size:clamp(17px,1.4vw,19px)}
@@ -670,6 +693,13 @@ html.js .reveal.is-now{transition:none}
 .qa__btn .qa__i{margin-left:auto}
 .qa__btn[aria-expanded="true"] .qa__i::after{opacity:0}
 #faq .qa__a{padding:0 0 18px}
+
+.signup{
+  margin-top:clamp(40px,6vw,80px);
+  background:var(--asphalt);color:var(--chalk);
+  border-radius:calc(var(--r-card) - 4px);
+  padding:clamp(28px,5vw,64px) clamp(20px,4vw,56px);
+}
 
 /* The buy box (#packs). Flavor cards sit side by side even on a phone. */
 #packs .flavors__grid{grid-template-columns:1fr 1fr;margin-top:clamp(22px,3vw,32px)}

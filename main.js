@@ -237,13 +237,40 @@
       if (barBtn) barBtn.tabIndex = on ? 0 : -1;
     };
     setBar(false);
+    /* On the homepage a card can stick while the next one slides over it,
+       and an IntersectionObserver does not know a covered element from a
+       visible one. So each element the observer reports as in view is also
+       hit-tested at its centre: it counts only if it is the thing on top
+       there. That test runs on scroll, rAF-throttled, and only at widths
+       where the bar exists. */
+    var barWidth = window.matchMedia('(max-width: 820px)');
+    var barRaf = 0;
+    var onTop = function (n) {
+      if (n.classList.contains('footer')) return true;
+      var r = n.getBoundingClientRect();
+      var x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (y < 0 || y > window.innerHeight || x < 0 || x > window.innerWidth) return false;
+      var hit = document.elementFromPoint(x, y);
+      return !!hit && (hit === n || n.contains(hit));
+    };
+    var checkBar = function () {
+      barRaf = 0;
+      var shown = false;
+      inView.forEach(function (n) { if (!shown && onTop(n)) shown = true; });
+      setBar(!shown);
+    };
+    var queueBar = function () {
+      if (!barWidth.matches || barRaf) return;
+      barRaf = requestAnimationFrame(checkBar);
+    };
     var barIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target);
       });
-      setBar(inView.size === 0);
+      if (barWidth.matches) checkBar(); else setBar(inView.size === 0);
     });
     watched.forEach(function (n) { barIO.observe(n); });
+    window.addEventListener('scroll', queueBar, { passive: true });
   }
 
 
@@ -323,6 +350,29 @@
       panel.hidden = !open;
     });
   });
+
+
+  /* 7. CARD STACK ----------------------------------------------------------
+     The homepage cards are siblings in .stack. A card that fits the viewport
+     gets .is-pin (position:sticky; top:0 in styles.css 08b) and the next card
+     slides over it. A card taller than the viewport does not stick, so its
+     lower part is never trapped under the card after it. Measured on load,
+     on resize and whenever a card changes size (the accordion, the fonts).
+     Nothing here runs on scroll. */
+  var cards = $$('.stack > .stack__card');
+  function fitCards() {
+    var vh = window.innerHeight;
+    cards.forEach(function (c) { c.classList.toggle('is-pin', c.offsetHeight <= vh + 1); });
+  }
+  if (cards.length) {
+    fitCards();
+    window.addEventListener('resize', fitCards, { passive: true });
+    window.addEventListener('load', fitCards);
+    if (window.ResizeObserver) {
+      var cardRO = new ResizeObserver(function () { fitCards(); });
+      cards.forEach(function (c) { cardRO.observe(c); });
+    }
+  }
 
 
   /* 12b. ONE TIME / SUBSCRIBE & SAVE --------------------------------------

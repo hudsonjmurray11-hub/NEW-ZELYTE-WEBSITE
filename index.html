@@ -115,14 +115,15 @@
 </div>
 
 <main id="main">
+<!-- Seven cards, all children of .stack so each one can stick and the next
+     slides over it. main.js section 7 adds .is-pin (position:sticky) only to
+     a card that fits the viewport; a taller card scrolls normally, so nothing
+     is ever hidden under the card after it. No spacer height anywhere. -->
 <div class="stack">
 
-  <!-- ============ 1 HERO ============
-       Copy first in source order, so on a phone the headline, subhead, price
-       and button all sit above the tin, inside the first screen. -->
-  <div class="stack__item" id="hero">
-    <section class="stack__card hero" aria-labelledby="hero-h">
-      <div class="wrap hero__grid">
+  <!-- ============ 1 HERO ============ -->
+  <section class="stack__card hero" id="hero" aria-labelledby="hero-h">
+    <div class="wrap hero__grid">
         <div class="hero__copy">
           <h1 class="display hero__h1" id="hero-h"><span class="hero__line">KEEP MOVING.</span> <span class="hero__line">IT KEEPS WORKING.</span></h1>
           <p class="hero__kicker">Electrolytes and caffeine in a pouch.</p>
@@ -130,20 +131,16 @@
           <p class="hero__price">3 tins (<span data-formula="perTin.x3">54</span> pouches) for <span data-cfg="PRICE_3"></span>.</p>
           <a class="btn hero__btn" data-cta></a>
         </div>
-        <img class="hero__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
-      </div>
-    </section>
-  </div>
-
-  <!-- ============ 2 FACT STRIP ============ -->
-  <div class="stack__item">
+        <div class="hero__stage">
+          <img class="hero__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
+        </div>
+    </div>
     <p class="strip"><span><span data-formula="caffeine.mg" data-fmt="compact">40mg</span> caffeine</span> · <span>Zero sugar</span> · <span>No nicotine or tobacco</span> · <span><span data-formula="perTin">18</span> pouches per tin</span></p>
-  </div>
+  </section>
 
-  <!-- ============ 3 HOW TO USE IT ============ -->
-  <div class="stack__item">
-    <section class="stack__card" id="how" aria-labelledby="how-h">
-      <div class="wrap reveal">
+  <!-- ============ 2 HOW TO USE IT ============ -->
+  <section class="stack__card is-dark" id="how" aria-labelledby="how-h">
+    <div class="wrap reveal">
         <h2 class="display" id="how-h">How to use it</h2>
         <ol class="how">
           <li>Put one pouch under your top lip.</li>
@@ -151,14 +148,12 @@
           <li>Take it out and throw it away. Don't chew or swallow it.</li>
         </ol>
         <p class="note">Start with one. Use up to three in a session and no more than six in a day.</p>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
-  <!-- ============ 4 WHAT'S IN ONE POUCH ============ -->
-  <div class="stack__item">
-    <section class="stack__card" id="inside" aria-labelledby="form-h">
-      <div class="wrap reveal">
+  <!-- ============ 3 WHAT'S IN ONE POUCH ============ -->
+  <section class="stack__card" id="inside" aria-labelledby="form-h">
+    <div class="wrap reveal">
         <h2 class="display" id="form-h">What's in one pouch</h2>
         <table class="spec spec--two">
           <caption class="visually-hidden">ZELYTE, amount per pouch</caption>
@@ -173,14 +168,12 @@
         </table>
         <p class="inside__line">No sugar. No nicotine. No tobacco.</p>
         <p class="inside__more"><a href="science.html#facts">Full Supplement Facts</a></p>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
-  <!-- ============ 5 WHY A POUCH ============ -->
-  <div class="stack__item">
-    <section class="stack__card" id="why" aria-labelledby="why-h">
-      <div class="wrap reveal">
+  <!-- ============ 4 WHY A POUCH ============ -->
+  <section class="stack__card is-dark" id="why" aria-labelledby="why-h">
+    <div class="wrap reveal">
         <h2 class="display" id="why-h">Why a pouch instead of a drink</h2>
         <ul class="why">
           <li>Nothing to carry.</li>
@@ -188,17 +181,15 @@
           <li>No sugar, and nothing sloshing in your stomach.</li>
           <li>You choose the dose: one, two or three.</li>
         </ul>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
-  <!-- ============ 6 FLAVORS AND PACKS ============
-       One buy box. The section carries the purchase option as a class
+  <!-- ============ 5 FLAVORS AND PACKS ============
+       One buy box. The card carries the purchase option as a class
        (.is-mode-one / .is-mode-sub) and CSS shows the matching price, so
        with JavaScript off the one-time prices still show. -->
-  <div class="stack__item">
-    <section class="stack__card is-mode-one" id="packs" aria-labelledby="packs-h">
-      <div class="wrap">
+  <section class="stack__card is-mode-one" id="packs" aria-labelledby="packs-h">
+    <div class="wrap reveal">
         <h2 class="display" id="packs-h">Two flavors. Pick your pack.</h2>
         <div class="flavors__grid">
           <article class="sku sku--mint">
@@ -232,14 +223,12 @@
         <p class="packs__line" data-cfg="SHIPPING_LINE"></p>
         <p class="packs__line">Not for you? Email us within 30 days and we'll refund your first order.</p>
         <p class="packs__line">Mix flavors however you want.</p>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
-  <!-- ============ 7 FOUNDER ============ -->
-  <div class="stack__item">
-    <section class="stack__card is-dark" id="founder" aria-labelledby="founder-h">
-      <div class="wrap reveal founder">
+  <!-- ============ 6 FOUNDER ============ -->
+  <section class="stack__card is-dark" id="founder" aria-labelledby="founder-h">
+    <div class="wrap reveal founder">
         <img class="founder__img" src="assets/img/founder-rowing.webp" width="1104" height="736" alt="Hudson Murray mid-stroke in a racing shell on open water." loading="lazy" decoding="async">
         <div>
         <h2 class="display" id="founder-h">Started by a college athlete</h2>
@@ -250,13 +239,11 @@
         <p class="founder__line">Winner of Pitch George at George Washington University, November 2025.</p>
         </div>
       </div>
-    </section>
-  </div>
+  </section>
 
-  <!-- ============ 8 QUESTIONS ============ -->
-  <div class="stack__item">
-    <section class="stack__card" id="faq" aria-labelledby="faq-h">
-      <div class="wrap reveal">
+  <!-- ============ 7 QUESTIONS + FINAL SIGN-UP ============ -->
+  <section class="stack__card" id="faq" aria-labelledby="faq-h">
+    <div class="wrap reveal">
         <h2 class="display" id="faq-h">Questions</h2>
         <!-- An accordion: each question is a <button> that sets aria-expanded and
              shows or hides its answer. The first one starts open. With JS off
@@ -287,15 +274,8 @@
             <div class="qa__a" id="a6" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> within 30 days and we'll refund your first order.</p></div>
           </div>
         </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- ============ 8b FINAL SIGN-UP ============ -->
-  <div class="stack__item">
-    <section class="stack__card is-dark" id="signup" aria-labelledby="signup-h">
-      <span id="capture"></span><!-- old links, including the ones in the policy text -->
-      <div class="wrap reveal">
+      <div class="signup is-dark" id="signup">
+        <span id="capture"></span><!-- old links, including the ones in the policy text -->
         <h2 class="display" id="signup-h">First batch ships <span data-cfg="SHIP_DATE"></span>.</h2>
         <p class="lede">It's a limited run. People on the list order first.</p>
         <form class="capture__form" data-signup="signup-status" novalidate>
@@ -305,8 +285,8 @@
         </form>
         <p class="capture__micro" id="signup-status" role="status" aria-live="polite">One email when it ships. No spam.</p>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
 </div>
 </main>
