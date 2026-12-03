@@ -14,7 +14,8 @@
      2b. Sticky mobile CTA            12c. Pick a pack
      3. Ready                         13. Email capture
      4. Reveals                       13b. Waitlist popup
-     5. Mobile menu + accordion       13c. Pack builder + checkout
+     5. Mobile menu + accordion       13c. Pack sheet + checkout
+                                      13d. The order builder
    ========================================================================== */
 (function () {
   'use strict';

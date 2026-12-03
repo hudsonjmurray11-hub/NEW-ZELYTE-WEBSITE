@@ -16,11 +16,16 @@ redirecting.
 ## Files
 
 ```
-index.html          Home, seven stacking cards: hero (with the fact strip),
-                    how to use it (#how, with the 25:00 timer), what's in
-                    one pouch, why a pouch, flavors and packs (#packs),
-                    founder (#founder), questions (#faq) with the final
-                    sign-up (#signup)
+index.html          Home, seven cards that lift away to reveal the next:
+                    hero, how to use it (#how, steps on a 00:00-25:00
+                    timeline), what's in one pouch, why a pouch, flavors
+                    and packs (#packs), founder (#founder), questions
+                    (#faq) with the final sign-up (#signup)
+shop.html           The order page, "Build your order." (#order): pack,
+                    one time or subscribe, tins of each flavor
+crispy-mint.html    Product page: hero in the flavor color, the order
+black-cherry.html   builder (every tin this flavor to start), taste,
+                    formula, how to use it, link to the other flavor
 science.html        Supplement Facts panel, and Use and safety
 privacy.html        Privacy policy
 terms.html          Terms of service (accessibility statement is section 13)
@@ -29,9 +34,8 @@ shipping.html       Shipping and returns
 waitlist-confirmed.html  Landing after a launch-list signup — noindex
 success.html        Landing after a paid Shopify checkout — noindex
 
-vercel.json   redirects only: shop, crispy-mint and black-cherry go to
-              /#packs, about and founder to /#founder, faq to /#faq, and the
-              six retired account pages to /
+vercel.json   redirects only: about and founder go to /#founder, faq to
+              /#faq, and the six retired account pages to /
 styles.css    shared, commented by section
 main.js       shared; every page-specific block is gated on its elements
 config.js     the site's copy switches (CTA_LABEL, CTA_HREF, prices,
@@ -54,13 +58,40 @@ label. The buttons are authored empty (`<a class="btn" data-cta>`) and
 `main.js` section 1c fills them. A `CTA_HREF` that is an `#anchor` points at
 the homepage from every other page.
 
+`CTA_HREF` is `/shop.html`, the order page. The homepage pack buttons add the
+pack and purchase option (`/shop.html?pack=5&plan=sub`, kept in sync with the
+toggle by section 12c). On a page that has the order builder (`shop.html` and
+both flavor pages) every CTA goes to `#order` on that page instead. The
+homepage flavor cards link to the flavor pages.
+
 Prices, `SHIPPING_LINE` and `SHIP_DATE` render wherever an element carries
 `data-cfg="KEY"`. The pack builder's price line reads the same values.
 
-At launch: set `CTA_LABEL` to `Preorder` and `SALES_OPEN` to `true`. Point
-`CTA_HREF` at `#packs` rather than a single checkout URL — buyers choose a
-pack and a flavor mix in the builder. Note that `CTA_LABEL` also labels the
-email form's submit button.
+At launch: set `CTA_LABEL` to `Preorder` and `SALES_OPEN` to `true`. Leave
+`CTA_HREF` on `/shop.html`: the builder's last step turns into a Checkout
+button. Note that `CTA_LABEL` also labels the email form's submit buttons.
+
+### The order builder
+
+`.order[data-order]` on `shop.html` and both flavor pages, driven by
+`main.js` section 13d. Pick 3 or 5 tins (5 to start, with the FREE SHIPPING
+tag), One time or Subscribe, and how many tins of each flavor; the two counts
+always add up to the pack. The dark summary shows the mix as tins, the price
+from `config.js`, `SHIPPING_LINE`, the renewal terms for Subscribe, and when
+checkout opens. Starting state comes from `?pack=3|5`, `?plan=one|sub` and
+`?flavor=crispy-mint|black-cherry`, else the page's `data-flavor`, else 5
+tins split 3/2.
+
+**While `SALES_OPEN` is false** the summary ends in the email form, which
+reserves the order: section 13d writes it into the form's `data-source` and
+checks the majority flavor, and section 13 saves both with the address. In
+`launch_signups` the row's `source` reads `order:<tins>:mint<n>-cherry<n>:<one|sub>`
+(e.g. `order:5:mint3-cherry2:one`) and `flavor` is the majority flavor; Klaviyo
+gets the same string as `launch_source`. No schema change was needed.
+
+**With `SALES_OPEN` true** the form gives way to a Checkout button that
+dispatches `zelyte:checkout`; section 13c opens its pack sheet with that exact
+mix and goes on to Shopify as before.
 
 Nav and footer are duplicated into each page rather than injected by JS — no
 build step, and LCP and SEO stay intact without JavaScript. The nav is
@@ -466,22 +497,24 @@ Every section is a rounded card on black. On the homepage the seven cards are
 siblings inside `.stack`, light and dark alternating, and each is at least one
 screen tall from 768px up (below that, sized to its content).
 
-**Stacking.** A card that fits the viewport gets `.is-pin`
-(`position: sticky; top: 0`), so the next card slides up over it. A card taller
-than the viewport is not sticky and scrolls normally, so nothing is ever hidden
-under the card after it. `main.js` section 7 decides this on load, on resize
-and when a card changes size, never on scroll. There is no spacer height: the
-page is exactly as long as its cards, and scrolling is native (no snap, no
-wheel or touch handlers). Once the next card has reached the top, a stuck card
-gets `.is-under` and is clipped away, or it would show through the frame gaps
-and rounded corners of later cards; that is decided on scroll from one cached
-top per card. A clipped card stays in the tab order, focusing into it scrolls
-it back into view, and an in-page link to a stuck card above scrolls to where
-it really starts. Without JS nothing sticks.
+**Reveal underneath.** Earlier cards paint above later ones (`main.js`
+section 7 sets the z-index). From 768px up, a card that fits the viewport
+gets `.is-pin` (`position: sticky; bottom: 0`): it waits underneath, filling
+the screen, while the card before it scrolls up and away. Nothing ever covers
+the card being read. A card taller than the viewport (packs, questions) is
+not pinned and scrolls normally; below 768 nothing is pinned and the page
+scrolls plainly. Section 7 decides this on load, on resize and when a card
+changes size, never on scroll. There is no spacer height and scrolling is
+native (no snap, no wheel or touch handlers). A pinned card carries
+`.is-waiting`, which clips it, until the card before it starts to leave, so it
+never shows through unrelated gaps; that is decided on scroll from cached
+tops. Its reveal fade runs when it stops waiting. It stays in the tab order:
+focusing into it, a link to it, or a page load with its `#hash` scrolls to
+where it really starts. Without JS nothing sticks.
 
 **The scroll hub.** `main.js` section 7 owns the page's one scroll listener
 (passive, at most one `requestAnimationFrame` per frame) and hands
-`pageYOffset` to whatever registers with `onFrame()`: the card clipping and
+`pageYOffset` to whatever registers with `onFrame()`: the waiting cards and
 the pouches.
 
 **The pouches** (section 6c) are the old hero orbit, ported: the same image
@@ -491,24 +524,29 @@ has scrolled away; transform only, only while the hero is on screen. Pouches
 that would land off the card are not built (23 at 1440, 28 at 1024, 43 at
 768). Below 768 nothing is built, so phones never request the image.
 
-**The timer** (section 6b) counts 00:00 to 25:00 over three seconds the first
-time it is half on screen, once. It is authored at 25:00 with a full bar.
+**How to use it** is the three steps on one full-width 00:00-25:00 ruler, with
+a mono clock beside the heading. The clock and the bar (section 6b) count
+00:00 to 25:00 over three seconds the first time the ruler is half on screen,
+once. They are authored at 25:00 with a full bar.
 
 **Reveals.** One fade per card as it arrives: opacity plus a 16px rise over
 360ms, once (`.reveal`, styles.css section 20). Anything already on screen at
 load appears at once.
 
 **Reduced motion.** No animation and no transition anywhere; the pouches are
-built and left still, and the timer shows 25:00. Cards still stack, which is
-native scrolling, not animation. There is no loader.
+built and left still, and the timer shows 25:00. Cards still pin and wait,
+which is native scrolling, not animation. There is no loader.
 
 **The hero.** Below 768 a small tin sits above the copy and the headline,
 subhead, price line and CTA fit a 375x667 screen. 768-899: the headline runs
 the full width, the copy sits beside the tin. From 900 the copy is on the left
 and the tin on the right at 40-45% of the content width.
 
+**The hero** has no fact strip: its facts are in the sub line, and the strip
+lives on the flavor pages' hero.
+
 **Pack selection.** The two packs are radio cards (`.pack__in` covers the
-card); 5 tins is selected on load. `:has()` drives the highlight, with an
+card); 5 tins is selected on load. The order builder uses the same cards. `:has()` drives the highlight, with an
 `.is-picked` class mirrored by section 12c for older browsers.
 
 ## The formula
