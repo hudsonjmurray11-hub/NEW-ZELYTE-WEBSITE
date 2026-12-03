@@ -2,17 +2,17 @@
    ZELYTE — styles.css (v2)
 
    Shared by every page. Sections in order:
-     00 Fonts              13 Spec table          19 Footer
-     01 Tokens             14 Flavors             20 Reveal
-     02 Reset & base       15 Uses list           21 Responsive
-     03 Type               16 Questions           22 Reduced motion
-     04 Buttons            17 Forms               22b Homepage sections
-     05 Lockup             17c Popup              22c Type and tap targets
-                           17d Pack builder       23 Legal pages
-     08 Floating nav       18 Purchase option + timeline
-     08c Sticky mobile CTA 18e Supplement Facts
-     08b Cards
-     10 Hero
+     00 Fonts              14 Flavors             20 Reveal
+     01 Tokens             15 Uses list           21 Responsive
+     02 Reset & base       16 Questions           22 Reduced motion
+     03 Type               17 Forms               22b Homepage sections
+     04 Buttons            17c Popup              22d Homepage layout
+     05 Lockup             17d Pack builder       22c Type and tap targets
+     06 The Split (ruler)  18 Purchase option     23 Legal pages
+     08 Floating nav       18e Supplement Facts
+     08c Sticky mobile CTA 19 Footer
+     08b Cards (the homepage stack)
+     10 Hero + pouches
    ========================================================================== */
 
 

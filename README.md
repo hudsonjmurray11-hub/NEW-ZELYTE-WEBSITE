@@ -16,10 +16,11 @@ redirecting.
 ## Files
 
 ```
-index.html          Home, eight sections: hero, fact strip, how to use it,
-                    what's in one pouch, why a pouch, flavors and packs
-                    (#packs), founder (#founder), questions (#faq) and the
-                    final sign-up (#signup)
+index.html          Home, seven stacking cards: hero (with the fact strip),
+                    how to use it (#how, with the 25:00 timer), what's in
+                    one pouch, why a pouch, flavors and packs (#packs),
+                    founder (#founder), questions (#faq) with the final
+                    sign-up (#signup)
 science.html        Supplement Facts panel, and Use and safety
 privacy.html        Privacy policy
 terms.html          Terms of service (accessibility statement is section 13)
@@ -461,19 +462,54 @@ full icon + wordmark, so the measured geometry still ships.
 
 ## Layout and motion
 
-Every section is a rounded card on black, in normal document flow. Nothing
-pins, nothing scrubs with scroll, and there are no wheel or touch handlers
-and no scroll-snap. One swipe moves the page one swipe.
+Every section is a rounded card on black. On the homepage the seven cards are
+siblings inside `.stack`, light and dark alternating, and each is at least one
+screen tall from 768px up (below that, sized to its content).
 
-The only motion is a fade-in: opacity plus a 12px rise over 280ms, once per
-element as it enters the viewport (`.reveal`, styles.css section 20).
-Anything already on screen at load appears at once, so the first screen never
-waits. Under `prefers-reduced-motion` there is no animation and no transition
-anywhere. There is no loader.
+**Stacking.** A card that fits the viewport gets `.is-pin`
+(`position: sticky; top: 0`), so the next card slides up over it. A card taller
+than the viewport is not sticky and scrolls normally, so nothing is ever hidden
+under the card after it. `main.js` section 7 decides this on load, on resize
+and when a card changes size, never on scroll. There is no spacer height: the
+page is exactly as long as its cards, and scrolling is native (no snap, no
+wheel or touch handlers). Once the next card has reached the top, a stuck card
+gets `.is-under` and is clipped away, or it would show through the frame gaps
+and rounded corners of later cards; that is decided on scroll from one cached
+top per card. A clipped card stays in the tab order, focusing into it scrolls
+it back into view, and an in-page link to a stuck card above scrolls to where
+it really starts. Without JS nothing sticks.
 
-The hero is mobile first: headline, subhead, price line and the CTA fit a
-375x667 screen, with the tin below them; from 820px the tin sits beside the
-copy.
+**The scroll hub.** `main.js` section 7 owns the page's one scroll listener
+(passive, at most one `requestAnimationFrame` per frame) and hands
+`pageYOffset` to whatever registers with `onFrame()`: the card clipping and
+the pouches.
+
+**The pouches** (section 6c) are the old hero orbit, ported: the same image
+and five rings, frozen around the tin. They move only while the page scrolls,
+each along its own direction, distance and turn, scaled by how far the hero
+has scrolled away; transform only, only while the hero is on screen. Pouches
+that would land off the card are not built (23 at 1440, 28 at 1024, 43 at
+768). Below 768 nothing is built, so phones never request the image.
+
+**The timer** (section 6b) counts 00:00 to 25:00 over three seconds the first
+time it is half on screen, once. It is authored at 25:00 with a full bar.
+
+**Reveals.** One fade per card as it arrives: opacity plus a 16px rise over
+360ms, once (`.reveal`, styles.css section 20). Anything already on screen at
+load appears at once.
+
+**Reduced motion.** No animation and no transition anywhere; the pouches are
+built and left still, and the timer shows 25:00. Cards still stack, which is
+native scrolling, not animation. There is no loader.
+
+**The hero.** Below 768 a small tin sits above the copy and the headline,
+subhead, price line and CTA fit a 375x667 screen. 768-899: the headline runs
+the full width, the copy sits beside the tin. From 900 the copy is on the left
+and the tin on the right at 40-45% of the content width.
+
+**Pack selection.** The two packs are radio cards (`.pack__in` covers the
+card); 5 tins is selected on load. `:has()` drives the highlight, with an
+`.is-picked` class mirrored by section 12c for older browsers.
 
 ## The formula
 
@@ -517,22 +553,24 @@ for.
 
 Below 820 the stylesheet hides `.nav__cta` and shows `.cta-bar`, which reads
 "3 tins · PRICE_3" with the CTA. `main.js` section 2b shows it only while no
-other CTA and no part of the footer is on screen, using one
-IntersectionObserver — there is no scroll listener. It is hidden under the
+other CTA and no part of the footer is on screen. An IntersectionObserver
+finds the candidates; because a stuck card can sit under the card after it,
+each candidate is also hit-tested at its centre (rAF-throttled on scroll, and
+only below 820px) and counts only if it is on top. It is hidden under the
 open menu and under the popup or pack builder. `waitlist-confirmed` and
 `success` do not have one.
 
 ## Supplement Facts
 
-`.facts` is a regulated panel and deliberately not `.spec`. Section 13 styles
-`.spec` as an editorial table; a Facts panel is a different object, with tight
+`.facts` is a regulated panel and deliberately not an editorial table. A Facts
+panel is a different object, with tight
 leading and a rule hierarchy that carries meaning — 7px heavy bar under the
 heading, 3px under the column head, 1px between rows. It is sized in px rather
 than `clamp()` because it is the one thing on the site that should look the same
 everywhere: a reader may be holding it against another tin.
 
-It lives on `science.html#facts` only; the homepage shows a two-column
-summary (ingredient, amount per pouch). Every number carries a
+It lives on `science.html#facts` only; the homepage shows the five amounts
+per pouch as a grid of big mono numbers (a `<dl>`). Every number carries a
 `data-formula` token. `dose.dailyCaffeine` is **computed**
 (`caffeine.mg × dose.dailyMax`), never stored — the same bargain `%DV` makes — so
 the 6-pouch ceiling and the 240 mg total can never drift apart.

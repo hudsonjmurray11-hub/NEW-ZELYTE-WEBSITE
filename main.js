@@ -1,18 +1,20 @@
 /* ==========================================================================
    ZELYTE — main.js (v2)
-   Shared by every page. No libraries. Nothing here is tied to scroll position
-   except the sticky CTA bar. Every page-specific block is gated on its
-   elements existing.
+   Shared by every page. No libraries. Every page-specific block is gated on
+   its elements existing. The homepage's only scroll-linked work runs through
+   one passive listener and one rAF per frame (section 7): clipping covered
+   cards and drifting the hero pouches.
 
    Settings and copy come from config.js; formula numbers from formula.js.
 
-     1. Helpers + reduced motion      5. Mobile menu + accordion
-     1b. Formula: hydrate + drift     12b. One time / Subscribe
-     1c. Site config                  13. Email capture
-     2. Nav height                    13b. Waitlist popup
-     2b. Sticky mobile CTA            13c. Pack builder + checkout
-     3. Ready
-     4. Reveals
+     1. Helpers + reduced motion      6b. The 25-minute timer
+     1b. Formula: hydrate + drift     7. Card stack + the scroll hub
+     1c. Site config                  6c. The pouches
+     2. Nav height                    12b. One time / Subscribe
+     2b. Sticky mobile CTA            12c. Pick a pack
+     3. Ready                         13. Email capture
+     4. Reveals                       13b. Waitlist popup
+     5. Mobile menu + accordion       13c. Pack builder + checkout
    ========================================================================== */
 (function () {
   'use strict';
