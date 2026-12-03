@@ -708,11 +708,9 @@ html.js .reveal.is-now{transition:none}
 .stack>.stack__card h2.display{font-size:clamp(2rem,9vw,2.6rem);line-height:.9;letter-spacing:-.035em}
 @media (min-width:768px){.stack>.stack__card h2.display{font-size:clamp(2.2rem,6.4vw,5.25rem)}}
 
-/* Hero. The fact strip runs along the card's bottom edge. */
-.hero{justify-content:space-between}
-.stack>.hero{padding-bottom:0}
-.hero>.hero__grid{flex:1;align-content:center}
 .hero__btn{font-size:14px;padding:16px 28px}
+/* Fact strip: four cells with big mono numbers. Used in the product pages'
+   hero (the homepage hero dropped it: the same facts are in its sub line). */
 .strip{
   list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;max-width:none;
   display:grid;grid-template-columns:1fr 1fr;
