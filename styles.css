@@ -698,6 +698,144 @@ h1.pdp__h1{font-size:clamp(3rem,15vw,5rem);line-height:.86;letter-spacing:-.045e
 .stack__item #how .how--line{margin-top:clamp(24px,3.4vw,40px)}
 
 
+/* 18c THE REEL =============================================================
+   Both flavor pages, under the hero: the tin opens as you scroll (main.js
+   8b). With .is-live the item is a long scroll track and the card sticks at
+   the top for its length; without it (JS off, reduced motion, no AVIF) the
+   card is one plain screen showing the last frame with the callouts drawn.
+
+   The card's background is the footage's own studio color, re-sampled per
+   frame by main.js at the footage's top and bottom, so no edge of the frame
+   shows as a seam; the colors here are the last frame's, for the static
+   card. Cherry inks in cherry on its
+   pale pink (about 11:1). Mint's background is the footage's pale blue, not
+   the mint fill, so it inks in asphalt and keeps --mint for the marks only
+   (leaders, dots, the rule): white on that pale blue would be unreadable.
+
+   The frame is a square, as big as fits its stage: min(100cqw, 100cqh) of
+   .reel__stage. Every coordinate in it (leaders, dots, callouts) is a
+   percentage of the frame, measured from the last frame of the footage.
+     portrait   headline on top, the frame across the card, the callouts as
+                a 2x2 grid under it, the rule at the foot.
+     landscape  copy and rule on the left, the frame on the right at the
+                card's height, with leaders out to the callouts.
+   ========================================================================== */
+.stack__item--reel.is-live{height:240svh}
+.reel{
+  --reel-bg:#F9E7E7;--reel-bg2:#F6ECEB;--reel-ink:var(--cherry);--reel-accent:var(--cherry);
+  --calls-h:76px;
+  --k1:1;--k2:1;--k3:1;--k4:1;
+  /* Top color above the footage, bottom color below it, fading across it
+     (--ft/--fb: the frame's top and bottom in the card, set by main.js). */
+  background:linear-gradient(to bottom,var(--reel-bg) var(--ft,0%),var(--reel-bg2) var(--fb,100%));
+  color:var(--reel-ink);
+  display:flex;flex-direction:column;
+  /* A definite height, not a min-height: the frame is sized in container
+     units of .reel__stage, which only resolve against a definite size. */
+  height:calc(100svh - var(--frame));min-height:520px;
+  padding:calc(var(--nav-h) + clamp(16px,3vh,32px)) 0 clamp(18px,3vh,32px);
+}
+.reel--mint{--reel-bg:#E4EEF8;--reel-bg2:#EBF2FA;--reel-ink:var(--asphalt);--reel-accent:var(--mint)}
+.stack__item--reel.is-live .reel{position:sticky;top:0;min-height:0}
+
+.reel__copy{flex:none}
+.reel .reel__eyebrow{color:var(--reel-ink);margin-bottom:clamp(10px,1.6vh,18px)}
+/* The four beats share one grid cell, so swapping them never moves anything. */
+.reel__h{display:grid;font-size:clamp(2rem,9vw,3.4rem);line-height:.9;letter-spacing:-.035em;text-wrap:balance}
+.reel__beat{
+  grid-area:1/1;align-self:start;
+  opacity:0;transform:translateY(.3em);
+  clip-path:inset(0 0 100% 0);
+  transition:opacity 380ms var(--ease),transform 560ms var(--ease),clip-path 560ms var(--ease);
+}
+.reel__beat.is-on{opacity:1;transform:none;clip-path:inset(-.1em -.1em -.2em -.1em)}
+
+.reel__stage{
+  flex:1 1 auto;min-height:260px;position:relative;
+  container-type:size;
+  margin-top:clamp(8px,2vh,20px);padding-bottom:var(--calls-h);
+}
+.reel__frame{
+  --s:min(100cqw,100cqh);
+  position:absolute;width:var(--s);height:var(--s);
+  left:calc((100cqw - var(--s)) / 2);top:calc((100cqh - var(--s)) / 2);
+  container-type:size;pointer-events:none;
+}
+.reel__canvas,.reel__still,.reel__lines{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* The feather is on the footage only, so the callouts are never faded. */
+.reel__canvas,.reel__still{
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);
+          mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+}
+.reel__canvas{display:none}
+.reel.is-live .reel__canvas{display:block}
+.reel.is-drawn .reel__still{visibility:hidden}
+
+.reel__lines{overflow:visible;display:none}
+.reel__line path{
+  fill:none;stroke:var(--reel-accent);stroke-width:.2;  /* viewBox units: about 1.6px on an 800px frame */
+  stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--k,1));
+}
+.reel__line circle{
+  fill:var(--reel-accent);
+  transform-box:fill-box;transform-origin:center;
+  transform:scale(clamp(0,calc(var(--k,1) * 4),1));
+}
+
+/* Portrait: a 2x2 grid under the frame, in the stage's bottom padding. */
+.reel__calls{
+  position:absolute;left:var(--gutter);right:var(--gutter);top:calc(100% + 12px);
+  margin:0;padding:0;list-style:none;
+  display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;
+}
+.reel__call{
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:1.1;
+  letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums;
+  padding-top:8px;border-top:1px solid var(--reel-accent);
+  opacity:clamp(0,calc(var(--k,1) * 2 - 1),1);
+  transform:translateY(calc((1 - var(--k,1)) * 8px));
+}
+.reel__call--tr,.reel__call--br{text-align:right}
+.reel__k{text-transform:uppercase}
+.reel__k::after{content:':'}
+
+.reel__foot{flex:none;margin-top:clamp(10px,2vh,20px)}
+.reel__foot .split__rule{border-bottom-color:var(--reel-accent)}
+.reel__foot .split__rule i,.reel__foot .split__fill{background:var(--reel-accent)}
+.reel__foot .split__labels{color:var(--reel-ink)}
+.reel:not(.is-live) .reel__foot{display:none}
+/* The sticky CTA bar sits over the bottom of the card below 820. */
+@media (max-width:820px){
+  .reel{padding-bottom:calc(var(--frame) + 70px + env(safe-area-inset-bottom,0px))}
+}
+
+@media (orientation:landscape){
+  .stack__item--reel.is-live{height:280svh}
+  .reel{--calls-h:0px;padding-bottom:clamp(20px,4vh,40px)}
+  .reel>.reel__copy,.reel>.reel__foot{width:42%;max-width:none;margin-left:0;margin-right:0}
+  .reel>.reel__copy{margin-top:auto;margin-bottom:auto}
+  .reel__h{font-size:clamp(2rem,4.6vw,4.6rem)}
+  .reel__stage{
+    position:absolute;right:0;width:58%;
+    top:calc(var(--nav-h) + 8px);bottom:clamp(12px,3vh,28px);
+    margin:0;min-height:0;
+  }
+  .reel__lines{display:block}
+  .reel__calls{position:absolute;inset:0;display:block}
+  .reel__call{
+    position:absolute;padding:0;border:0;
+    font-size:clamp(13px,2cqw,17px);
+  }
+  /* On the leaders' horizontal runs: above y=26 for the top pair, below
+     y=72 for the bottom pair, flush with the outer ends at 6% and 94%. */
+  .reel__call--tl,.reel__call--bl{left:6%}
+  .reel__call--tr,.reel__call--br{right:6%}
+  .reel__call--tl,.reel__call--tr{bottom:calc(74% + .55em)}
+  .reel__call--bl,.reel__call--br{top:calc(72% + .55em)}
+}
+
+
 /* 18e SUPPLEMENT FACTS ====================================================
    The regulated panel, and deliberately NOT .spec. Section 13 styles .spec as
    an editorial table — generous 16px rows, hairlines throughout. A Facts panel

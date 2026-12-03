@@ -640,6 +640,235 @@
   }
 
 
+  /* 8b. THE REEL: the tin opens as you scroll -------------------------------
+     Both product pages, right under the hero. #reel says where its frames
+     live and which frame is the last clean one (data-frames, data-last).
+
+     Frames, not <video>: setting currentTime on scroll is choppy on desktop
+     and close to broken on iOS. The clip ships as square AVIF stills in
+     three sizes (720, 1080, 1440) and is drawn to a canvas. The size is
+     picked from the frame's on-screen width x min(DPR, 1.5), which keeps a
+     phone on the 720 set (memory) and a desktop on 1440.
+
+     Smooth, not steppy. Scroll only sets a target; a rAF loop eases the
+     drawn position toward it (exponential follow, ~90ms) and blends the two
+     nearest frames by the fractional part, so a slow scroll glides and a
+     fast flick settles instead of jumping.
+
+     Loading starts once the page has loaded (the hero comes first) and the
+     reel is within 1.5 screens, coarse to fine
+     (every 8th frame, then 4th, 2nd, the rest); drawing falls back to the
+     nearest loaded frame. Until the first frame is drawn the <img> shows
+     first.jpg. If AVIF will not decode, the reel drops to the static card
+     (last frame, callouts drawn), the same as JS off or reduced motion.
+
+     The clip plays over the first END of the travel and holds on the
+     pouch; the rest draws the four callouts in through --k1..4. The card
+     background is the footage's own corner color, sampled once per frame on
+     load, so the frame edge never shows as a seam.
+     ---------------------------------------------------------------------- */
+  var reelItem = $('#reel-item');
+  var reel = $('#reel');
+  var reelCanvas = $('#reel-canvas');
+  if (reelItem && reel && reelCanvas && !reduced && reel.dataset.frames &&
+      window.IntersectionObserver && window.requestAnimationFrame) {
+    (function () {
+      var LAST = parseInt(reel.dataset.last, 10) || 0;
+      var PATH = reel.dataset.frames;
+      var END = 0.8;
+      var SIZES = [720, 1080, 1440];
+      if (!LAST) return;
+      var still = $('.reel__still', reel);
+      var fill = $('#reel-fill');
+      var stepEl = $('#reel-step');
+      var beats = $$('.reel__beat', reel);
+      var ats = beats.map(function (b) { return parseFloat(b.dataset.at) || 0; });
+      var imgs = [], bgs = [], ctx = null, size = 0, loaded = 0, dead = false;
+      var itemTop = 0, span = 1, target = 0, pos = 0, raf = 0, lastT = 0;
+      var drawn = '', lastBg = '', lastBeat = -1, lastK = '', lastP = '';
+      var frameEl = $('#reel-frame');
+
+      function setK(cp) {
+        var out = [];
+        for (var c = 0; c < 4; c++) out.push(clamp(cp * 2.2 - c * 0.4, 0, 1).toFixed(3));
+        var key = out.join();
+        if (key === lastK) return;
+        lastK = key;
+        for (c = 0; c < 4; c++) reel.style.setProperty('--k' + (c + 1), out[c]);
+      }
+      function setBeat(n) {
+        if (n === lastBeat) return;
+        lastBeat = n;
+        beats.forEach(function (b, i) { b.classList.toggle('is-on', i === n); });
+        if (stepEl) stepEl.textContent = '0' + (n + 1);
+      }
+
+      function nearest(i) {
+        var j = i;
+        while (j >= 0 && !imgs[j]) j--;
+        if (j >= 0) return j;
+        j = i;
+        while (j <= LAST && !imgs[j]) j++;
+        return j <= LAST ? j : -1;
+      }
+      function draw(f) {
+        if (!ctx) return;
+        var i = Math.floor(f), t = f - i;
+        var a = nearest(i);
+        if (a < 0) return;
+        var blend = a === i && t > 0.02 && imgs[i + 1] ? t : 0;
+        var key = a + ':' + blend.toFixed(2);
+        if (key === drawn) return;
+        drawn = key;
+        ctx.globalAlpha = 1;
+        ctx.drawImage(imgs[a], 0, 0, size, size);
+        if (blend) {
+          ctx.globalAlpha = blend;
+          ctx.drawImage(imgs[i + 1], 0, 0, size, size);
+          ctx.globalAlpha = 1;
+        }
+        var bg = bgs[blend > 0.5 ? i + 1 : a];
+        if (bg && bg.join() !== lastBg) {
+          lastBg = bg.join();
+          reel.style.setProperty('--reel-bg', bg[0]);
+          reel.style.setProperty('--reel-bg2', bg[1]);
+        }
+      }
+      function render(p) {
+        draw(clamp(p / END, 0, 1) * LAST);
+        setK(clamp((p - END) / (1 - END - 0.04), 0, 1));
+        var ps = p.toFixed(4);
+        if (fill && ps !== lastP) { lastP = ps; fill.style.setProperty('--p', ps); }
+        var n = 0;
+        for (var b = 0; b < ats.length; b++) if (p >= ats[b]) n = b;
+        setBeat(n);
+      }
+
+      function tick(now) {
+        raf = 0;
+        var dt = lastT ? Math.min(64, now - lastT) : 16;
+        lastT = now;
+        pos += (target - pos) * (1 - Math.exp(-dt / 90));
+        if (Math.abs(target - pos) < 0.0004) pos = target;
+        render(pos);
+        if (pos !== target) raf = requestAnimationFrame(tick);
+        else lastT = 0;
+      }
+      function kick() { if (!raf && !dead) raf = requestAnimationFrame(tick); }
+
+      function measure() {
+        itemTop = reelItem.getBoundingClientRect().top + window.pageYOffset;
+        // The card's bottom margin (the black frame) also has to fit in the item.
+        span = Math.max(1, reelItem.offsetHeight - reel.offsetHeight -
+                           (parseFloat(getComputedStyle(reel).marginBottom) || 0));
+        // Where the footage sits in the card, for the background's fade.
+        var cr = reel.getBoundingClientRect(), fr = frameEl ? frameEl.getBoundingClientRect() : cr;
+        if (cr.height) {
+          reel.style.setProperty('--ft', ((fr.top - cr.top) / cr.height * 100).toFixed(2) + '%');
+          reel.style.setProperty('--fb', ((fr.bottom - cr.top) / cr.height * 100).toFixed(2) + '%');
+        }
+        follow(window.pageYOffset);
+      }
+      function follow(y) {
+        if (dead) return;
+        target = clamp((y - itemTop) / span, 0, 1);
+        kick();
+      }
+
+      /* Static card: what JS off and reduced motion show. */
+      function giveUp() {
+        if (dead) return;
+        dead = true;
+        reelItem.classList.remove('is-live');
+        reel.classList.remove('is-live', 'is-drawn');
+        if (still) still.src = still.getAttribute('src').replace(/first\.jpg$/, 'last.jpg');
+        ['--reel-bg', '--reel-bg2', '--ft', '--fb'].forEach(function (v) { reel.style.removeProperty(v); });
+        for (var c = 1; c <= 4; c++) reel.style.removeProperty('--k' + c);
+        beats.forEach(function (b, i) { b.classList.toggle('is-on', i === beats.length - 1); });
+        if (stepEl) stepEl.textContent = '0' + beats.length;
+        if (fill) fill.style.removeProperty('--p');
+      }
+
+      var probe = document.createElement('canvas');
+      probe.width = probe.height = 1;
+      var pctx = probe.getContext('2d', { willReadFrequently: true });
+      // The footage's studio color at its top and at its bottom (it gets
+      // lighter toward the floor): two corners, 5% x 5% each, averaged.
+      function sample(img) {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        return [0, h * 0.95].map(function (y) {
+          var c = [0, 0, 0];
+          [0, w * 0.95].forEach(function (x) {
+            pctx.clearRect(0, 0, 1, 1);
+            pctx.drawImage(img, x, y, w * 0.05, h * 0.05, 0, 0, 1, 1);
+            var d = pctx.getImageData(0, 0, 1, 1).data;
+            c[0] += d[0]; c[1] += d[1]; c[2] += d[2];
+          });
+          return 'rgb(' + (c[0] >> 1) + ',' + (c[1] >> 1) + ',' + (c[2] >> 1) + ')';
+        });
+      }
+
+      function start() {
+        if (ctx || dead) return;
+        var frame = $('#reel-frame');
+        var px = (frame ? frame.getBoundingClientRect().width : window.innerWidth) *
+                 Math.min(window.devicePixelRatio || 1, 1.5);
+        size = SIZES[SIZES.length - 1];
+        for (var s = 0; s < SIZES.length; s++) if (SIZES[s] >= px) { size = SIZES[s]; break; }
+        reelCanvas.width = reelCanvas.height = size;
+        ctx = reelCanvas.getContext('2d', { alpha: false });
+
+        var order = [], seen = {};
+        [8, 4, 2, 1].forEach(function (st) {
+          for (var n = 0; n <= LAST; n += st) if (!seen[n]) { seen[n] = 1; order.push(n); }
+        });
+        if (!seen[LAST]) order.push(LAST);
+        order.forEach(function (n) {
+          var img = new Image();
+          img.decoding = 'async';
+          var ok = function () {
+            if (dead) return;
+            try { bgs[n] = sample(img); } catch (e) { /* keep the CSS color */ }
+            imgs[n] = img;
+            loaded++;
+            drawn = '';                       // a closer frame may now exist
+            render(pos);
+            if (loaded === 1) reel.classList.add('is-drawn');
+          };
+          var bad = function () { if (!loaded) giveUp(); };
+          img.onload = function () {
+            if (img.decode) img.decode().then(ok, function () { ok(); });
+            else ok();
+          };
+          img.onerror = bad;
+          img.src = PATH + '/' + size + '/f' + ('00' + n).slice(-3) + '.avif';
+        });
+      }
+
+      reelItem.classList.add('is-live');
+      reel.classList.add('is-live');
+      if (still && still.dataset.first) still.src = still.dataset.first;
+      setBeat(0);
+      setK(0);
+      measure();
+      pos = target;
+      render(pos);
+      onFrame(follow);
+      window.addEventListener('resize', measure, { passive: true });
+      window.addEventListener('load', measure);
+      if (window.ResizeObserver) new ResizeObserver(measure).observe(reelItem);
+      var near = new IntersectionObserver(function (es) {
+        if (!es.some(function (e) { return e.isIntersecting; })) return;
+        near.disconnect();
+        // Never ahead of the page's own load: the hero comes first.
+        if (document.readyState === 'complete') start();
+        else window.addEventListener('load', start);
+      }, { rootMargin: '150% 0px 150% 0px' });
+      near.observe(reelItem);
+    })();
+  }
+
+
   /* 12b. ONE TIME / SUBSCRIBE & SAVE --------------------------------------
      Both price sets are in the markup; a class on the owning card decides
      which one CSS shows. With JS off the authored .is-mode-one stands and the
