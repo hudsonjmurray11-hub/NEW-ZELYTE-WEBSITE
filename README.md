@@ -64,6 +64,12 @@ toggle by section 12c). On a page that has the order builder (`shop.html` and
 both flavor pages) every CTA goes to `#order` on that page instead. The
 homepage flavor cards link to the flavor pages.
 
+Each flavor is drawn in its own color: the homepage flavor cards, the flavor
+page heroes and the "other flavor" link cards. Crispy Mint (`--mint`) carries
+white type, Black Cherry (`--cherry`) carries chalk; set by `--sku-ink` on
+`.sku--mint` / `.pdp--mint` and their cherry pairs. White on mint is about
+3.4:1, so it suits the big display type best.
+
 Prices, `SHIPPING_LINE` and `SHIP_DATE` render wherever an element carries
 `data-cfg="KEY"`. The pack builder's price line reads the same values.
 
@@ -81,6 +87,15 @@ from `config.js`, `SHIPPING_LINE`, the renewal terms for Subscribe, and when
 checkout opens. Starting state comes from `?pack=3|5`, `?plan=one|sub` and
 `?flavor=crispy-mint|black-cherry`, else the page's `data-flavor`, else 5
 tins split 3/2.
+
+**Savings.** Worked out in section 13d from the `config.js` prices, never
+typed in. The regular price is `PRICE_3` per tin (`PRICE_3 / 3`, $11 today).
+A pack that costs less than that many tins at the regular price shows the
+regular price struck through and a solid `SAVE $X` chip (5 tins: ~~$55~~ $50,
+save $5; on Subscribe, 3 tins save $3 and 5 tins save $10). The Subscribe
+toggle carries `SAVE UP TO X%`, the larger of `(one - sub) / one` across the
+two packs, and the summary says `YOU SAVE $X` for the chosen pack and plan.
+Change a price in `config.js` and every number follows.
 
 **While `SALES_OPEN` is false** the summary ends in the email form, which
 reserves the order: section 13d writes it into the form's `data-source` and
@@ -537,13 +552,15 @@ load appears at once.
 built and left still, and the timer shows 25:00. Cards still pin and wait,
 which is native scrolling, not animation. There is no loader.
 
-**The hero.** Below 768 a small tin sits above the copy and the headline,
-subhead, price line and CTA fit a 375x667 screen. 768-899: the headline runs
-the full width, the copy sits beside the tin. From 900 the copy is on the left
-and the tin on the right at 40-45% of the content width.
-
-**The hero** has no fact strip: its facts are in the sub line, and the strip
-lives on the flavor pages' hero.
+**The hero** follows the live site: the headline, then one mono line,
+ELECTROLYTES AND CAFFEINE IN A POUCH., scrambled in once on load (section 6d;
+the real text is in the HTML and in a hidden copy for screen readers), then
+the one CTA. No sub line, price line or fact strip; the strip lives on the
+flavor pages' hero. Below 768 a small tin sits above the copy. 768-899: the
+headline runs the full width and the tagline and CTA sit beside the tin. From
+900 the copy column is 1.3fr to the tin's .7fr and the headline is
+`5.16vw` / max `4.4rem`, one line each; the tin is `--tin-w`
+(`clamp(220px, 33vw, 470px)`) and the pouches are sized from it.
 
 **Pack selection.** The two packs are radio cards (`.pack__in` covers the
 card); 5 tins is selected on load. The order builder uses the same cards. `:has()` drives the highlight, with an
