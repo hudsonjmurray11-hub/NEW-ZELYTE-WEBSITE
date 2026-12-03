@@ -545,7 +545,7 @@ that would land off the card are not built (23 at 1440, 28 at 1024, 43 at
 
 **How to use it** is the three steps on one full-width 00:00-25:00 ruler, with
 a mono clock beside the heading. The clock and the bar (section 6b) count
-00:00 to 25:00 over three seconds the first time the ruler is half on screen,
+00:00 to 25:00 over six seconds the first time the ruler is half on screen,
 once. They are authored at 25:00 with a full bar.
 
 **Reveals.** One fade per card as it arrives: opacity plus a 16px rise over

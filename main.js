@@ -360,7 +360,7 @@
 
 
   /* 6b. THE 25-MINUTE TIMER -------------------------------------------------
-     When the timer is first half on screen it counts 00:00 to 25:00 in three
+     When the timer is first half on screen it counts 00:00 to 25:00 in six
      seconds, once, and stays at 25:00. Time-based, not tied to the scroll
      position. The markup is authored at 25:00 with a full bar, so with JS
      off or reduced motion that is what shows and nothing moves. */
@@ -380,7 +380,7 @@
     var timerIO = new IntersectionObserver(function (entries) {
       if (!entries.some(function (e) { return e.isIntersecting; })) return;
       timerIO.disconnect();
-      var t0 = null, DUR = 3000;
+      var t0 = null, DUR = 6000;
       (function step(now) {
         if (t0 === null) t0 = now;
         var t = Math.min((now - t0) / DUR, 1);
