@@ -93,51 +93,6 @@
     </section>
   </div>
 
-  <!-- ============ THE REEL: the tin opens as you scroll (main.js 8b) =======
-       Frames cut from zelyte-scroll.mp4 (0-96, cropped square), drawn to the
-       canvas from this item's own scroll progress. The video's last second
-       has baked-in callouts with old numbers, so the frames stop on the clean
-       pouch and the callouts are markup on formula.js tokens.
-       With JS off, reduced motion or no AVIF, the card is one screen tall and
-       shows the last frame with the callouts drawn. -->
-  <div class="stack__item stack__item--reel" id="reel-item">
-    <section class="stack__card reel reel--cherry" id="reel" aria-labelledby="reel-h" data-frames="assets/scroll/cherry" data-last="96">
-      <div class="wrap reel__copy">
-        <p class="eyebrow reel__eyebrow">Open it up</p>
-        <h2 class="display reel__h" id="reel-h">
-          <span class="reel__beat" data-at="0">One tin.</span>
-          <span class="reel__beat" data-at=".26"><span data-formula="perTin">18</span> pouches.</span>
-          <span class="reel__beat" data-at=".52">Take one.</span>
-          <span class="reel__beat is-on" data-at=".8">Here's what's in it.</span>
-        </h2>
-      </div>
-      <div class="reel__stage">
-        <div class="reel__frame" id="reel-frame">
-          <img class="reel__still" src="assets/scroll/cherry/last.jpg" data-first="assets/scroll/cherry/first.jpg" width="1080" height="1080" alt="One ZELYTE pouch, lifted out of an open Black Cherry tin." loading="lazy" decoding="async">
-          <canvas class="reel__canvas" id="reel-canvas" aria-hidden="true"></canvas>
-          <svg class="reel__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <g class="reel__line" style="--k:var(--k1)"><path d="M37.8 41.7 L31 26 L6 26" pathLength="1"/><circle cx="37.8" cy="41.7" r=".55"/></g>
-            <g class="reel__line" style="--k:var(--k2)"><path d="M61.7 41.7 L68.5 26 L94 26" pathLength="1"/><circle cx="61.7" cy="41.7" r=".55"/></g>
-            <g class="reel__line" style="--k:var(--k3)"><path d="M37.8 54.4 L31 72 L6 72" pathLength="1"/><circle cx="37.8" cy="54.4" r=".55"/></g>
-            <g class="reel__line" style="--k:var(--k4)"><path d="M61.7 54.4 L68.5 72 L94 72" pathLength="1"/><circle cx="61.7" cy="54.4" r=".55"/></g>
-          </svg>
-          <ul class="reel__calls" aria-label="In one pouch">
-            <li class="reel__call reel__call--tl" style="--k:var(--k1)"><span class="reel__k" data-formula="caffeine.label">Caffeine</span> <span data-formula="caffeine.mg">40 mg</span></li>
-            <li class="reel__call reel__call--tr" style="--k:var(--k2)"><span class="reel__k" data-formula="sodium.label">Sodium</span> <span data-formula="sodium.mg">55 mg</span></li>
-            <li class="reel__call reel__call--bl" style="--k:var(--k3)"><span class="reel__k" data-formula="chloride.label">Chloride</span> <span data-formula="chloride.mg">85 mg</span></li>
-            <li class="reel__call reel__call--br" style="--k:var(--k4)"><span class="reel__k" data-formula="magnesium.label">Magnesium</span> <span data-formula="magnesium.mg">12 mg</span></li>
-          </ul>
-        </div>
-      </div>
-      <div class="wrap reel__foot" aria-hidden="true">
-        <div class="split">
-          <div class="split__rule"><span class="split__fill" id="reel-fill"></span><i></i><i></i><i></i><i></i></div>
-          <div class="split__labels"><span id="reel-step">04</span><span class="split__label">Black Cherry, opened</span><span>04</span></div>
-        </div>
-      </div>
-    </section>
-  </div>
-
   <!-- ============ ORDER (main.js 13d), every tin this flavor to start ============ -->
   <div class="stack__item">
     <section class="stack__card is-mode-one" id="order" aria-labelledby="order-h">
@@ -226,6 +181,51 @@
     </section>
   </div>
 
+  <!-- ============ THE REEL: the tin opens as you scroll (main.js 8b) =======
+       Frames cut from zelyte-scroll.mp4 (0-96, cropped square), drawn to the
+       canvas from this item's own scroll progress. The video's last second
+       has baked-in callouts with old numbers, so the frames stop on the clean
+       pouch and the callouts are markup on formula.js tokens.
+       With JS off, reduced motion or no AVIF, the card is one screen tall and
+       shows the last frame with the callouts drawn. -->
+  <div class="stack__item stack__item--reel" id="reel-item">
+    <section class="stack__card reel reel--cherry" id="reel" aria-labelledby="reel-h" data-frames="assets/scroll/cherry" data-last="96">
+      <div class="wrap reel__copy">
+        <p class="eyebrow reel__eyebrow">Open it up</p>
+        <h2 class="display reel__h" id="reel-h">
+          <span class="reel__beat" data-at="0">One tin.</span>
+          <span class="reel__beat" data-at=".26"><span data-formula="perTin">18</span> pouches.</span>
+          <span class="reel__beat" data-at=".52">Take one.</span>
+          <span class="reel__beat is-on" data-at=".8">Here's what's in it.</span>
+        </h2>
+      </div>
+      <div class="reel__stage">
+        <div class="reel__frame" id="reel-frame">
+          <img class="reel__still" src="assets/scroll/cherry/last.jpg" data-first="assets/scroll/cherry/first.jpg" width="1080" height="1080" alt="One ZELYTE pouch, lifted out of an open Black Cherry tin." loading="lazy" decoding="async">
+          <canvas class="reel__canvas" id="reel-canvas" aria-hidden="true"></canvas>
+          <svg class="reel__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <g class="reel__line" style="--k:var(--k1)"><path d="M37.8 41.7 L31 26 L6 26" pathLength="1"/><circle cx="37.8" cy="41.7" r=".55"/></g>
+            <g class="reel__line" style="--k:var(--k2)"><path d="M61.7 41.7 L68.5 26 L94 26" pathLength="1"/><circle cx="61.7" cy="41.7" r=".55"/></g>
+            <g class="reel__line" style="--k:var(--k3)"><path d="M37.8 54.4 L31 72 L6 72" pathLength="1"/><circle cx="37.8" cy="54.4" r=".55"/></g>
+            <g class="reel__line" style="--k:var(--k4)"><path d="M61.7 54.4 L68.5 72 L94 72" pathLength="1"/><circle cx="61.7" cy="54.4" r=".55"/></g>
+          </svg>
+          <ul class="reel__calls" aria-label="In one pouch">
+            <li class="reel__call reel__call--tl" style="--k:var(--k1)"><span class="reel__k" data-formula="caffeine.label">Caffeine</span> <span data-formula="caffeine.mg">40 mg</span></li>
+            <li class="reel__call reel__call--tr" style="--k:var(--k2)"><span class="reel__k" data-formula="sodium.label">Sodium</span> <span data-formula="sodium.mg">55 mg</span></li>
+            <li class="reel__call reel__call--bl" style="--k:var(--k3)"><span class="reel__k" data-formula="chloride.label">Chloride</span> <span data-formula="chloride.mg">85 mg</span></li>
+            <li class="reel__call reel__call--br" style="--k:var(--k4)"><span class="reel__k" data-formula="magnesium.label">Magnesium</span> <span data-formula="magnesium.mg">12 mg</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="wrap reel__foot" aria-hidden="true">
+        <div class="split">
+          <div class="split__rule"><span class="split__fill" id="reel-fill"></span><i></i><i></i><i></i><i></i></div>
+          <div class="split__labels"><span id="reel-step">04</span><span class="split__label">Black Cherry, opened</span><span>04</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <!-- ============ THE TASTE ============ -->
   <div class="stack__item">
     <section class="stack__card is-dark" id="taste" aria-labelledby="taste-h">
@@ -236,25 +236,6 @@
           <li><span class="uses__k">Up front</span><p>Deep and ripe from the first minute.</p></li>
           <li><span class="uses__k">Best for</span><p>Long efforts where mint gets tiring.</p></li>
         </ul>
-      </div>
-    </section>
-  </div>
-
-  <!-- ============ WHAT'S IN ONE POUCH ============ -->
-  <div class="stack__item">
-    <section class="stack__card" id="inside" aria-labelledby="form-h">
-      <div class="wrap reveal">
-        <h2 class="display" id="form-h">What's in one pouch</h2>
-        <p class="nums__k">Amount per pouch</p>
-        <dl class="nums">
-          <div class="num num--lead"><dt data-formula="caffeine.label">Caffeine</dt><dd data-formula="caffeine.mg" data-fmt="compact">40mg</dd></div>
-          <div class="num"><dt data-formula="sodium.label">Sodium</dt><dd data-formula="sodium.mg" data-fmt="compact">55mg</dd></div>
-          <div class="num"><dt data-formula="chloride.label">Chloride</dt><dd data-formula="chloride.mg" data-fmt="compact">85mg</dd></div>
-          <div class="num"><dt data-formula="potassium.label">Potassium</dt><dd data-formula="potassium.mg" data-fmt="compact">13mg</dd></div>
-          <div class="num"><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg" data-fmt="compact">12mg</dd></div>
-        </dl>
-        <p class="inside__line">No sugar. No nicotine. No tobacco.</p>
-        <p class="inside__more"><a href="science.html#facts">Full Supplement Facts</a></p>
       </div>
     </section>
   </div>

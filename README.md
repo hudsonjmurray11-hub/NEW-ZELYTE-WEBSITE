@@ -23,10 +23,11 @@ index.html          Home, seven cards that lift away to reveal the next:
                     (#faq) with the final sign-up (#signup)
 shop.html           The order page, "Build your order." (#order): pack,
                     one time or subscribe, tins of each flavor
-crispy-mint.html    Product page: hero in the flavor color, the reel
-black-cherry.html   (the tin opens as you scroll), the order builder
-                    (every tin this flavor to start), taste, formula,
-                    how to use it, link to the other flavor
+crispy-mint.html    Product page: hero in the flavor color, the order
+black-cherry.html   builder (every tin this flavor to start), the reel
+                    (the tin opens as you scroll; it is also the "what's
+                    in a pouch" part), taste, how to use it, link to the
+                    other flavor
 science.html        Supplement Facts panel, and Use and safety
 privacy.html        Privacy policy
 terms.html          Terms of service (accessibility statement is section 13)
@@ -565,7 +566,7 @@ headline runs the full width and the tagline and CTA sit beside the tin. From
 `5.16vw` / max `4.4rem`, one line each; the tin is `--tin-w`
 (`clamp(220px, 33vw, 470px)`) and the pouches are sized from it.
 
-**The reel** (both flavor pages, under the hero; `main.js` 8b, styles.css
+**The reel** (both flavor pages, under the order builder; `main.js` 8b, styles.css
 18c). A scroll-scrubbed clip: one tin, 18 pouches, take one, here's what's
 in it. The card sticks for 280svh of travel on landscape screens and 240svh
 in portrait; the clip plays over the first 80% and holds on the pouch while

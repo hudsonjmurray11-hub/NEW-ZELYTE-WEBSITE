@@ -699,7 +699,7 @@ h1.pdp__h1{font-size:clamp(3rem,15vw,5rem);line-height:.86;letter-spacing:-.045e
 
 
 /* 18c THE REEL =============================================================
-   Both flavor pages, under the hero: the tin opens as you scroll (main.js
+   Both flavor pages, under the order builder: the tin opens as you scroll (main.js
    8b). With .is-live the item is a long scroll track and the card sticks at
    the top for its length; without it (JS off, reduced motion, no AVIF) the
    card is one plain screen showing the last frame with the callouts drawn.

@@ -641,7 +641,7 @@
 
 
   /* 8b. THE REEL: the tin opens as you scroll -------------------------------
-     Both product pages, right under the hero. #reel says where its frames
+     Both product pages, under the order builder. #reel says where its frames
      live and which frame is the last clean one (data-frames, data-last).
 
      Frames, not <video>: setting currentTime on scroll is choppy on desktop
@@ -856,7 +856,13 @@
       onFrame(follow);
       window.addEventListener('resize', measure, { passive: true });
       window.addEventListener('load', measure);
-      if (window.ResizeObserver) new ResizeObserver(measure).observe(reelItem);
+      // The order builder sits above the reel and changes height as people
+      // pick, so watch the whole stack, not only the reel's own item.
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(measure);
+        ro.observe(reelItem);
+        if (reelItem.parentNode) ro.observe(reelItem.parentNode);
+      }
       var near = new IntersectionObserver(function (es) {
         if (!es.some(function (e) { return e.isIntersecting; })) return;
         near.disconnect();
