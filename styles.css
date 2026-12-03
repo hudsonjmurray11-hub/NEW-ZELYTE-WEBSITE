@@ -312,8 +312,8 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
    The homepage puts its seven cards straight inside .stack, so they share one
    parent, and earlier cards paint above later ones. From 768 up, a card with
    .is-pin sticks at bottom:0 underneath the card before it, which scrolls up
-   and away and reveals it top first: nothing ever covers the card you are
-   reading. main.js section 7 pins only a card no taller than the viewport,
+   and away and uncovers it from the bottom of the screen up: nothing ever
+   covers the card you are reading. main.js section 7 pins only a card no taller than the viewport,
    and holds a pinned card back (.is-waiting) until the card before it starts
    to leave, so it never shows through the gaps of unrelated cards. Long
    cards (packs, questions) and every card below 768 scroll normally. There
@@ -552,6 +552,11 @@ body.popup-open{overflow:hidden}
 .order__set+.mode,.mode+.order__set{margin-top:clamp(22px,3vw,32px)}
 .order__k{display:block;padding:0;margin:0 0 12px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
 .order .order__packs{margin-top:0}
+/* The builder's pack cards are narrow beside the summary, so the tag leaves
+   the corner and sits in the flow at the foot of the card, which keeps both
+   cards' names and prices on the same lines. */
+.order .pack__tag{position:relative!important;top:auto;right:auto;align-self:flex-start;order:1;margin-top:auto}
+.order .pack{gap:clamp(12px,1.6vw,18px)}
 .order .mode{margin-top:clamp(22px,3vw,32px)}
 
 .mix{display:grid;gap:10px}

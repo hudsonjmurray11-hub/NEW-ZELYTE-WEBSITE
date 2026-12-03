@@ -500,8 +500,8 @@ screen tall from 768px up (below that, sized to its content).
 **Reveal underneath.** Earlier cards paint above later ones (`main.js`
 section 7 sets the z-index). From 768px up, a card that fits the viewport
 gets `.is-pin` (`position: sticky; bottom: 0`): it waits underneath, filling
-the screen, while the card before it scrolls up and away. Nothing ever covers
-the card being read. A card taller than the viewport (packs, questions) is
+the screen, while the card before it scrolls up and away, so it is uncovered
+from the bottom of the screen up. Nothing ever covers the card being read. A card taller than the viewport (packs, questions) is
 not pinned and scrolls normally; below 768 nothing is pinned and the page
 scrolls plainly. Section 7 decides this on load, on resize and when a card
 changes size, never on scroll. There is no spacer height and scrolling is
@@ -590,7 +590,9 @@ for.
 ## The sticky mobile CTA
 
 Below 820 the stylesheet hides `.nav__cta` and shows `.cta-bar`, which reads
-"3 tins · PRICE_3" with the CTA. `main.js` section 2b shows it only while no
+"3 tins · PRICE_3" with the CTA. On the order and flavor pages the builder
+(section 13d) rewrites that text to follow the order, e.g. "5 tins · $45 /
+month". `main.js` section 2b shows it only while no
 other CTA and no part of the footer is on screen. An IntersectionObserver
 finds the candidates; because a stuck card can sit under the card after it,
 each candidate is also hit-tested at its centre (rAF-throttled on scroll, and

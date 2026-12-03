@@ -397,8 +397,8 @@
      cards paint above later ones (z-index set here). From 768px up, a card
      that fits the viewport gets .is-pin (position:sticky; bottom:0 in
      styles.css 08b): it waits underneath, filling the screen, while the card
-     before it scrolls up and away, so it is revealed top first and nothing
-     ever covers the card being read. A card taller than the viewport is not
+     before it scrolls up and away, uncovering it from the bottom of the
+     screen up, and nothing ever covers the card being read. A card taller than the viewport is not
      pinned and simply scrolls. Below 768 nothing is pinned: phone cards are
      sized to their content and the page scrolls plainly. Measured on load, on
      resize and whenever a card changes size, never on scroll.
@@ -1499,6 +1499,9 @@
       var termsEl = $('[data-order-terms]', order);
       var form = $('.order__form', order);
       var go = $('[data-order-go]', order);
+      /* The sticky mobile bar (2b) is shared page chrome that reads "3 tins ·
+         $33". On a page with the builder it follows the order instead. */
+      var barText = $('#cta-bar .cta-bar__text');
 
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
@@ -1552,6 +1555,7 @@
         if (lineEl) lineEl.textContent = p.tins + ' tins: ' + parts.join(', ') + '.';
         if (priceEl) priceEl.textContent = '$' + p[st.mode];
         if (perEl) perEl.textContent = sub ? ' / month' : '';
+        if (barText) barText.textContent = p.tins + ' tins \u00b7 $' + p[st.mode] + (sub ? ' / month' : '');
         if (termsEl) {
           termsEl.hidden = !sub;
           termsEl.textContent = sub
