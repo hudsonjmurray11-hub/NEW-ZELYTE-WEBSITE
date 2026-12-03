@@ -142,26 +142,26 @@
 
   <!-- ============ 2 HOW TO USE IT ============ -->
   <section class="stack__card is-dark" id="how" aria-labelledby="how-h">
-    <div class="wrap reveal how__grid">
-      <div class="how__steps">
+    <div class="wrap reveal">
+      <div class="how__head">
         <h2 class="display" id="how-h">How to use it</h2>
-        <ol class="how">
-          <li>Put one pouch under your top lip.</li>
-          <li>Leave it in for up to 25 minutes. Train as normal.</li>
-          <li>Take it out and throw it away. Don't chew or swallow it.</li>
-        </ol>
-        <p class="note">Start with one. Use up to three in a session and no more than six in a day.</p>
-      </div>
-      <!-- The timer. Authored at 25:00 with a full bar, which is what shows
-           with JS off or reduced motion; main.js section 6b counts it up once. -->
-      <div class="timer" id="timer">
         <p class="timer__clock" aria-hidden="true"><span id="timer-clock">25:00</span></p>
+      </div>
+      <!-- One pouch on a 00:00-25:00 ruler, with the three steps along it.
+           Authored at 25:00 with a full bar, which is what shows with JS off
+           or reduced motion; main.js section 6b counts it up once. -->
+      <div class="timer" id="timer">
         <div class="split split--dark timer__track" aria-hidden="true">
           <div class="split__rule"><span class="split__fill" id="timer-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="split__labels"><span>00:00</span><span>25:00</span></div>
+          <div class="split__labels"><span>00:00</span><span class="split__label">Up to 25 minutes per pouch.</span><span>25:00</span></div>
         </div>
-        <p class="timer__label">Up to 25 minutes per pouch.</p>
       </div>
+      <ol class="how how--line">
+        <li>Put one pouch under your top lip.</li>
+        <li>Leave it in for up to 25 minutes. Train as normal.</li>
+        <li>Take it out and throw it away. Don't chew or swallow it.</li>
+      </ol>
+      <p class="note">Start with one. Use up to three in a session and no more than six in a day.</p>
     </div>
   </section>
 
