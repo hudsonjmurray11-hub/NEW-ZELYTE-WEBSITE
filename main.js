@@ -1399,8 +1399,29 @@
   }
   var SHOP_PRICES = {
     pro:   { tins: 3, one: dollars(CFG.PRICE_3), sub: dollars(CFG.PRICE_3_SUB) },
-    elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
+    elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB), first: dollars(CFG.PRICE_5_SUB_FIRST) }
   };
+
+  /* SUBSCRIPTION TERMS, from config.js. A 5-tin subscription's first box is
+     PRICE_5_SUB_FIRST and every later one PRICE_5_SUB; its
+     SUB_FREE_TIN_DELIVERY-th box carries a free tin. Every subscription
+     ships free; so does a one-time 5-tin order. Only a one-time 3-tin order
+     pays shipping. The 13c sheet and the 13d builder both read these. */
+  var freeTinAt = parseInt(CFG.SUB_FREE_TIN_DELIVERY, 10) || 0;
+  function ordinal(n) {
+    var sfx = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (sfx[(v - 20) % 10] || sfx[v] || sfx[0]);
+  }
+  function shipsFree(pack, mode) { return mode === 'sub' || pack === 'elite'; }
+  function renewText(pack) {
+    var p = SHOP_PRICES[pack];
+    var lead = p.first > 0 && p.first !== p.sub
+      ? 'Your first box is $' + p.first + ', then it renews every month at $' + p.sub
+      : 'Renews every month at $' + p.sub;
+    return lead + ', shipped free, plus any tax, until you cancel.' +
+      (pack === 'elite' && freeTinAt ? ' Your ' + ordinal(freeTinAt) + ' box comes with a free tin.' : '') +
+      ' Cancel any time from your Shopify account, before your next renewal date.';
+  }
 
   /* SAVINGS, all from the config.js prices above, for the homepage packs and
      the order builder (13d). The regular price is the 3-tin one-time price
@@ -1625,12 +1646,13 @@
         });
         ui.go.disabled = !!activeCheckout;
         ui.go.setAttribute('aria-busy', activeCheckout ? 'true' : 'false');
-        ui.price.textContent = '$' + p[state.mode] + (sub ? ' / month' : '') + ' + shipping';
+        ui.price.textContent = '$' + p[state.mode] + (sub ? ' / month' : '') +
+          (shipsFree(state.pack, state.mode) ? ' \u00b7 free shipping' : ' + shipping');
         /* The auto-renewal disclosure sits next to the button that agrees to
            it, in plain words, before any payment — which is what the FTC's
            negative-option rule and the state auto-renewal laws ask for. */
         ui.terms.textContent = sub
-          ? 'Renews every month at $' + p.sub + ' plus the recurring shipping charge shown at checkout and any tax, until you cancel. Cancel any time from your Shopify account, before your next renewal date.'
+          ? renewText(state.pack)
           : 'One delivery. Shipping options and charges are shown at checkout before you pay.';
         ui.go.textContent = sub ? 'Subscribe' : 'Checkout';
       }
@@ -1981,9 +2003,7 @@
         if (barText) barText.textContent = p.tins + ' tins \u00b7 ' + money(p[st.mode]) + (sub ? ' / month' : '');
         if (termsEl) {
           termsEl.hidden = !sub;
-          termsEl.textContent = sub
-            ? 'Renews every month at $' + p.sub + ' plus the recurring shipping charge shown at checkout and any tax, until you cancel. Cancel any time from your Shopify account, before your next renewal date.'
-            : '';
+          termsEl.textContent = sub ? renewText(st.pack) : '';
         }
         if (form) {
           form.dataset.source = 'order:' + p.tins + ':mint' + st.mint + '-cherry' + st.cherry + ':' + st.mode;

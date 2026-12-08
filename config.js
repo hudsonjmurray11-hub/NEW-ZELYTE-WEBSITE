@@ -46,9 +46,16 @@
 window.ZELYTE_CONFIG = {
   CTA_LABEL: 'Get early access',   // later becomes 'Preorder'
   CTA_HREF: '/shop.html',          // the order page: pack, purchase option and flavor mix
-  PRICE_3: '$33', PRICE_3_SUB: '$30',
-  PRICE_5: '$50', PRICE_5_SUB: '$45',
-  SHIPPING_LINE: 'US shipping is $4.99 on 3 tins and free on 5 tins.',
+  /* PRICES. Shopify selling plans must match these numbers: the site only
+     displays them, Shopify charges them. PRICE_5_SUB_FIRST is the first
+     delivery of a 5-tin subscription only; every later delivery is
+     PRICE_5_SUB. SUB_FREE_TIN_DELIVERY is the 5-tin subscription delivery
+     that comes with a free tin (3 = the 3rd box). Shipping is free on 5 tins
+     and on every subscription; only a one-time 3-tin order pays for it. */
+  PRICE_3: '$33', PRICE_3_SUB: '$29',
+  PRICE_5: '$50', PRICE_5_SUB: '$42', PRICE_5_SUB_FIRST: '$36',
+  SUB_FREE_TIN_DELIVERY: 3,
+  SHIPPING_LINE: 'Free US shipping on 5 tins and on every subscription. A one-time order of 3 tins ships for $4.99.',
   SHIP_DATE: 'January 2027',
 
   SUPABASE_URL: 'https://yyutliqftvhmkvxgwpxz.supabase.co',

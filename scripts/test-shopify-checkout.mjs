@@ -50,6 +50,7 @@ function setup({ config = shop(), fetchImpl, salesOpen = true } = {}) {
   let timerId = 0;
   const context = {
     CFG: { SALES_OPEN: salesOpen, SHOP: config }, SHOP_PRICES: prices, SHOP_SHIP: { standard: 5, express: 15 },
+    shipsFree: (pack, mode) => mode === 'sub' || pack === 'elite', renewText: pack => 'Renews: ' + pack,
     bundles: element(), location: { pathname: '/index.html' }, URL, AbortController, Event,
     document: { createElement: element, body: element(), activeElement: element(), addEventListener() {},
       dispatchEvent(event) { events.push(event.type); } },

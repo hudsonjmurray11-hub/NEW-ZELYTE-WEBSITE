@@ -77,6 +77,16 @@ white type, Black Cherry (`--cherry`) carries chalk; set by `--sku-ink` on
 Prices, `SHIPPING_LINE` and `SHIP_DATE` render wherever an element carries
 `data-cfg="KEY"`. The pack builder's price line reads the same values.
 
+**Prices (config.js; Shopify selling plans must match these numbers):**
+3 tins $33, or $29 on Subscribe. 5 tins $50, or $42 on Subscribe, with the
+first 5-tin subscription box at `PRICE_5_SUB_FIRST` ($36); every later box is
+$42. `SUB_FREE_TIN_DELIVERY` (3) is the 5-tin subscription box that comes
+with a free tin. Shipping is free on 5 tins and on every subscription; only a
+one-time 3-tin order pays $4.99 (`SHIPPING_LINE`). The renewal disclosure in
+the builder and the pack sheet comes from `renewText()` (main.js 13c), and
+the sheet's price line says "free shipping" or "+ shipping" by the same rule
+(`shipsFree()`). On Subscribe the 3-tin card also shows a FREE SHIPPING tag.
+
 At launch: set `CTA_LABEL` to `Preorder` and `SALES_OPEN` to `true`. Leave
 `CTA_HREF` on `/shop.html`: the builder's last step turns into a Checkout
 button. Note that `CTA_LABEL` also labels the email form's submit buttons.
@@ -96,7 +106,7 @@ tins split 3/2.
 section 13c) from the `config.js` prices, never typed in. The regular price is `PRICE_3` per tin (`PRICE_3 / 3`, $11 today).
 A pack that costs less than that many tins at the regular price shows the
 regular price struck through and a solid `SAVE $X` chip (5 tins: ~~$55~~ $50,
-save $5; on Subscribe, 3 tins save $3 and 5 tins save $10). The Subscribe
+save $5; on Subscribe, 3 tins save $4 and 5 tins save $13; up to 16%). The Subscribe
 toggle carries `SAVE UP TO X%`, the larger of `(one - sub) / one` across the
 two packs, and the summary says `YOU SAVE $X` for the chosen pack and plan.
 The homepage pack cards show the same
@@ -312,6 +322,9 @@ products and subscription settings are saved.
   permissions were disabled. No private token was added to browser code.
 - Monthly Pro plan `708485579119` applies $3 off ($30) to all four variants.
   Monthly Elite plan `708485611887` applies $5 off ($45) to all six variants.
+  **Out of date (December 8, 2026):** the site now sells Pro at $29 and Elite
+  at $36 for the first box, then $42 (see `config.js`). The plans have to be
+  changed in Shopify to match; the IDs stay the same.
   Both recur every month with no fixed end. Their IDs are in `config.js`.
 - Customer subscription management is enabled. The account menu has a
   Subscriptions link, the thank-you page has a management link, and Orders
@@ -371,8 +384,8 @@ The site account and Shopify customer account remain separate.
 
 | Pack | One-time price | Configured monthly price | Monthly discount |
 |---|---:|---:|---:|
-| Pro — 3 tins | $33 | $30 | $3 from the one-time price |
-| Elite — 5 tins | $50 | $45 | $5 from the one-time price |
+| Pro — 3 tins | $33 | $30 (site: $29) | $3 (site: $4) from the one-time price |
+| Elite — 5 tins | $50 | $45 (site: $36 first box, then $42) | $5 (site: $14, then $8) |
 
 Shopify is authoritative for charged prices. `SHOP_PRICES` and the four bundle
 sections are display copy and must agree with Shopify. Elite's existing $55
@@ -677,7 +690,7 @@ for.
 
 Below 820 the stylesheet hides `.nav__cta` and shows `.cta-bar`, which reads
 "3 tins · PRICE_3" with the CTA. On the order and flavor pages the builder
-(section 13d) rewrites that text to follow the order, e.g. "5 tins · $45 /
+(section 13d) rewrites that text to follow the order, e.g. "5 tins · $42 /
 month". `main.js` section 2b shows it only while no
 other CTA and no part of the footer is on screen. An IntersectionObserver
 finds the candidates; because a stuck card can sit under the card after it,
@@ -716,16 +729,17 @@ tart." (it is sweet; the site used to say "not sweet"), and neither flavor
 page says "nothing sweet" or "never candy". "Zero sugar" is an ingredient
 fact and stays.
 
-Shipping copy is `SHIPPING_LINE` in `config.js`: "US shipping is $4.99 on 3
-tins and free on 5 tins." Shopify's saved rates ($8 standard, free at $70+,
+Shipping copy is `SHIPPING_LINE` in `config.js`: "Free US shipping on 5 tins
+and on every subscription. A one-time order of 3 tins ships for $4.99."
+Shopify's saved rates ($8 standard, free at $70+,
 $15 express) must be changed to match before sales open. The homepage's
 returns line ("refund your first order") is broader than `shipping.html`
 (unopened tins, buyer pays return postage); reconcile the two before launch.
 
 | Pack | One time | Subscribe |
 |---|---|---|
-| 3 tins | $33 | $30 |
-| 5 tins | $50 | $45 |
+| 3 tins | $33 | $29 |
+| 5 tins | $50 | $42 ($36 first box; free tin in the 3rd) |
 
 There is no 1-tin SKU. Shopify's product names are still "Pro Pack" and
 "Elite Pack"; the site calls them 3 tins and 5 tins.
