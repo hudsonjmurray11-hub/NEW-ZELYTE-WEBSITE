@@ -606,6 +606,10 @@ body.popup-open{overflow:hidden}
 .pack__save[hidden],.order__deal[hidden],.sum__save[hidden],.pack__vs[hidden],.pack__tag[hidden]{display:none}
 /* Subscribe only: the same pack bought once, as plain text. Never struck through. */
 .pack__vs{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.pack__vs.is-off{visibility:hidden}
+/* The builder keeps the chip row's height in One time too (no jump). */
+.order .pack__chips{min-height:28px}
+.order .pack__chips:not(:has(>:not([hidden]))){display:flex}
 .order__modes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .order__modes .mode{margin-top:0}
 .sum__save{display:inline-block;margin:14px 0 0;line-height:30px;padding:0 12px}
@@ -648,6 +652,126 @@ body.popup-open{overflow:hidden}
   .order__grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
   .order__sum{position:sticky;top:calc(var(--nav-h) + 24px)}
 }
+
+/* PLAN: one big Subscribe card above a one-line One time row (main.js 13d).
+   The chosen one carries the voltage edge (1px border + 1px inset = 2px, so
+   nothing moves when it changes). Choosing One time folds the Subscribe
+   details: grid rows 1fr -> 0fr and opacity, 240ms; the header row stays
+   put. Reduced motion (22) makes it instant. */
+.order__set+.order__set{margin-top:clamp(22px,3vw,32px)}
+.plan{display:grid;gap:10px}
+.plan__sub,.plan__one{
+  background:var(--white);border:1px solid var(--hair-light);border-radius:calc(var(--r-card) - 6px);
+  transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease);
+}
+.plan:not(.is-once) .plan__sub,.plan.is-once .plan__one{border-color:var(--voltage);box-shadow:inset 0 0 0 1px var(--voltage)}
+.plan__head,.plan__one{
+  position:relative;display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"dot name tag price";
+  align-items:center;gap:8px 14px;padding:14px clamp(16px,2vw,22px);min-height:64px;cursor:pointer;
+}
+.plan__one{grid-template-areas:"dot name . price"}
+.plan__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.plan__head>:not(.plan__in),.plan__one>:not(.plan__in){position:relative;pointer-events:none}
+.plan__head:has(.plan__in:focus-visible),.plan__one:has(.plan__in:focus-visible){outline:2px solid var(--voltage);outline-offset:3px;border-radius:calc(var(--r-card) - 6px)}
+.plan__dot{grid-area:dot;width:22px;height:22px;border-radius:50%;border:1px solid var(--iron);background:var(--white)}
+.plan:not(.is-once) .plan__sub .plan__dot,.plan.is-once .plan__one .plan__dot{border:7px solid var(--voltage)}
+.plan__name{grid-area:name;font-family:var(--display);font-size:clamp(1.25rem,2.2vw,1.6rem);text-transform:uppercase;letter-spacing:-.03em;line-height:1}
+.plan__tag{
+  grid-area:tag;justify-self:start;
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:26px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--chalk);background:var(--voltage);padding:0 9px;border-radius:var(--r-btn);white-space:nowrap;
+}
+.plan__price{grid-area:price;font-family:var(--display);font-size:clamp(1.25rem,2.2vw,1.6rem);letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.plan__per{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);margin-left:4px}
+.plan.is-once .plan__sub .plan__price{color:var(--iron)}
+@media (max-width:559px){
+  .plan__head{grid-template-columns:auto 1fr auto;grid-template-areas:"dot name price" ". tag tag"}
+  .plan__one{grid-template-columns:auto 1fr auto;grid-template-areas:"dot name price"}
+}
+.plan__body{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows 240ms var(--ease),opacity 200ms var(--ease)}
+.plan.is-once .plan__body{grid-template-rows:0fr;opacity:0}
+/* The children's own margins are the padding, so the fold reaches a true 0. */
+.plan__inner{min-height:0;overflow:hidden}
+.plan__inner>*{margin-left:clamp(16px,2vw,22px);margin-right:clamp(16px,2vw,22px)}
+.plan__inner>:first-child{margin-top:4px}
+.plan__inner>:last-child{margin-bottom:18px}
+
+/* Timeline: numbered nodes on one voltage line, 01 filled. */
+.tl{list-style:none;padding:0;display:flex;gap:0;margin-bottom:0}
+.tl__n{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;padding-right:10px}
+.tl__n:has(+.tl__n:not([hidden]))::after{content:'';position:absolute;top:15px;left:38px;right:6px;height:2px;background:var(--voltage)}
+.tl__i{
+  width:32px;height:32px;margin-bottom:6px;display:inline-flex;align-items:center;justify-content:center;
+  border:2px solid var(--voltage);border-radius:50%;background:var(--white);
+  font-family:var(--data);font-weight:500;font-size:13px;color:var(--voltage);
+}
+.tl__n.is-on .tl__i{background:var(--voltage);color:var(--chalk)}
+.tl__k{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.tl__v{font-weight:600;font-size:16px;line-height:1.35}
+.tl__tag{display:inline-block;font-family:var(--data);font-weight:500;font-size:13px;line-height:22px;letter-spacing:.05em;text-transform:uppercase;color:var(--voltage);box-shadow:inset 0 0 0 1px var(--voltage);padding:0 6px;border-radius:var(--r-btn);white-space:nowrap}
+.plan__lock{margin-top:12px;margin-bottom:0;font-size:15px;color:var(--iron)}
+
+/* Deliver every: up to three tiles; the chosen one is asphalt. */
+.freq{border:0;padding:0;min-width:0;margin-top:20px;margin-bottom:0}
+.freq__tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.freq__tile{
+  position:relative;display:flex;flex-direction:column;gap:4px;min-height:44px;
+  padding:12px;border:1px solid var(--hair-light);border-radius:var(--r-btn);background:var(--white);cursor:pointer;
+  transition:background-color 160ms var(--ease),border-color 160ms var(--ease),color 160ms var(--ease);
+}
+.freq__tile:hover{border-color:var(--asphalt)}
+.freq__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.freq__tile:has(.freq__in:focus-visible){outline:2px solid var(--voltage);outline-offset:-5px}
+.freq__n{font-family:var(--data);font-weight:500;font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.freq__hint{font-size:16px;color:var(--iron)}
+.freq__best{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.04em;text-transform:uppercase;line-height:1.35;color:var(--voltage)}
+.freq__best[hidden]{display:none}
+.freq__tile.is-on{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
+.freq__tile.is-on .freq__hint,.freq__tile.is-on .freq__best{color:var(--frost)}
+@media (max-width:559px){
+  .freq__tiles{grid-template-columns:1fr}
+  .freq__tile{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:10px 14px}
+  .freq__best{grid-column:1/-1}
+}
+
+.perks{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px}
+.perks li{display:inline-flex;align-items:center;gap:7px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt)}
+.perks svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--voltage);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* Your order (the dark summary): tins, the line, the price and what comes
+   next, at most three checks, the button, the refund line and one short
+   renewal line whose "Terms" opens the full text. */
+.sum__bonus{position:relative;display:inline-block;margin-left:-12px}
+.sum__tins .sum__bonus img{margin-left:0}
+.sum__free{
+  position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:20px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--chalk);background:var(--voltage);padding:0 6px;border-radius:var(--r-btn);
+}
+.sum__next{margin:10px 0 0;font-family:var(--data);font-weight:500;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--frost)}
+.sum__checks{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+.sum__checks li{display:flex;gap:10px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--chalk)}
+.sum__checks li::before{content:'\2713';color:var(--frost)}
+.order__sum .capture__form{flex-direction:column}
+.order__sum .capture__form .btn,.order__sum .capture__input{width:100%;flex:0 0 auto}
+.order__sum .capture__form .btn{min-height:48px}
+.order__sum .capture__micro:empty{display:none}
+.sum__refund{margin:12px 0 0;font-size:16px;color:var(--chalk)}
+.sum__terms{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--frost)}
+.sum__tlink{
+  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-14px 0;padding:0 4px;
+  vertical-align:middle;background:none;border:0;color:var(--chalk);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+}
+.sum__full{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--frost)}
+
+/* On a builder page the summary's button is the one solid voltage button
+   on screen, so the nav CTA steps back to the outline style; the sticky
+   mobile bar shows the same choice and stacks its long label. */
+.has-order .nav__cta{background:transparent;color:var(--asphalt);border-color:var(--asphalt)}
+.has-order .nav__cta:hover{background:var(--asphalt);color:var(--chalk)}
+.cta-bar--order{flex-direction:column;align-items:stretch;gap:6px;border-radius:18px;padding:8px 8px 8px}
+.cta-bar--order .cta-bar__text{padding:2px 8px 0;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+.cta-bar--order .btn{width:100%;border-radius:12px}
 
 
 /* 18 PURCHASE OPTION + TIMELINE ========================================== */

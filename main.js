@@ -1497,7 +1497,14 @@
     var p = SHOP_PRICES[pack], save = subSave(pack);
     var sub = mode === 'sub' && save > 0;
     var vs = $('[data-vs]', packEl), chip = $('[data-save]', packEl), ship = $('[data-freeship]', packEl);
-    if (vs) { vs.hidden = !sub; vs.textContent = sub ? 'vs ' + money(p.one) + ' one time' : ''; }
+    /* The line keeps its space when hidden, so switching plans never moves
+       what is below the cards. */
+    if (vs) {
+      vs.hidden = false;
+      vs.textContent = 'vs ' + money(p.one) + ' one time';
+      vs.classList.toggle('is-off', !sub);
+      vs.setAttribute('aria-hidden', sub ? 'false' : 'true');
+    }
     if (chip) { chip.hidden = !sub; chip.textContent = sub ? 'Save ' + money(save) : ''; }
     if (ship) ship.hidden = !shipsFree(pack, mode);
   }
@@ -1697,7 +1704,7 @@
         state = { pack: pack, mode: mode, every: every, mint: s.mint, cherry: s.cherry };
         paint();
         say(requestedSubscription && mode === 'one'
-          ? 'Subscriptions are not available yet ' + freqLabel(every) + '. You can order this pack once.'
+          ? (function (f) { return f.charAt(0).toUpperCase() + f.slice(1); })(freqLabel(every)) + ' is not available yet. You can order this pack once.'
           : ui.micro);
         lastFocus = from || document.activeElement;
         sheet.hidden = false;
@@ -1902,50 +1909,98 @@
   }
 
   /* 13d. THE ORDER BUILDER =================================================
-     shop.html and both flavor pages (markup: .order[data-order]). Pick 3 or
-     5 tins, One time or Subscribe, and how many of each flavor. The two
-     flavor counts always add up to the pack: one more of one is one fewer of
-     the other, the same rule as the 13c sheet. The summary shows the mix as
-     tins, the price from config.js, the shipping line and, for Subscribe, the
-     renewal terms.
+     shop.html and both flavor pages (markup: .order[data-order]). One
+     decision per step: pack (3 or 5 tins), plan (Subscribe with a delivery
+     frequency, or One time), then flavors. The two flavor counts always add
+     up to the pack: one more of one is one fewer of the other, the same rule
+     as the 13c sheet. Every price, tag and line comes from config.js through
+     the offer helpers in 13c.
+
+     Starting state, from the URL (the homepage pack buttons and the launch
+     email link here): ?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N.
+     plan=one (older links) means once, and ?flavor=crispy-mint|black-cherry
+     still works. Anything missing or invalid falls back to the default:
+     Subscribe, 5 tins, the best-fit frequency (every 2 months for 5 tins),
+     and the page's flavor (data-flavor) or a 3/2 split. Every change after
+     that is written back with history.replaceState, so the address always
+     rebuilds this exact order.
+
+     The best-fit frequency follows the pack until the visitor picks a
+     frequency themselves (or the link named one).
 
      Checkout is closed (SALES_OPEN false), so the summary ends in the email
-     form: the exact order goes into the form's data-source
-     ("order:5:mint3-cherry2:one") and the majority flavor is checked, and
-     section 13 saves both with the address (launch_signups.source and
-     .flavor, Klaviyo's launch_source). No schema change. With SALES_OPEN
-     true the form gives way to a Checkout button that hands the order to the
-     13c sheet.
-
-     Starting state: ?pack=3|5, ?plan=one|sub and ?flavor=crispy-mint|
-     black-cherry from the URL (the homepage pack buttons send the first
-     two), else data-flavor on the builder (a flavor page: every tin that
-     flavor), else 5 tins, one time, split 3/2.
+     form and section 13 saves the choice with the address (orderChoice).
+     With SALES_OPEN true the form gives way to a Subscribe / Buy button
+     that hands the order to the 13c sheet.
      ====================================================================== */
   var order = $('[data-order]');
+  var orderChoice = null;   // section 13 reads it when the order form submits
   if (order) {
     (function () {
       var card = order.closest('.stack__card') || order;
+      document.body.classList.add('has-order');
       var q = {};
       location.search.replace(/^\?/, '').split('&').forEach(function (kv) {
         var p = kv.split('=');
-        if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+        try { if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); } catch (e) {}
       });
       var NAMES = { mint: 'Crispy Mint', cherry: 'Black Cherry' };
-      var FLAVOR = { mint: 'crispy-mint', cherry: 'black-cherry' };
       var IMG = { mint: 'assets/img/tin-crispy-mint.webp', cherry: 'assets/img/tin-black-cherry.webp' };
+      var hadParams = ['pack', 'plan', 'every', 'mint', 'cherry', 'flavor'].some(function (k) { return k in q; });
+      function count(v) { return /^\d{1,2}$/.test(String(v)) ? parseInt(v, 10) : null; }
 
-      var st = { pack: q.pack === '3' ? 'pro' : 'elite', mode: q.plan === 'sub' ? 'sub' : 'one', mint: 0, cherry: 0 };
+      var st = {
+        pack: q.pack === '3' ? 'pro' : 'elite',
+        mode: q.plan === 'once' || q.plan === 'one' ? 'one' : 'sub',
+        every: 0, mint: 0, cherry: 0, everyChosen: false
+      };
+      var linkEvery = parseInt(q.every, 10);
+      if (FREQS.indexOf(linkEvery) > -1 && String(linkEvery) === q.every) { st.every = linkEvery; st.everyChosen = true; }
+      else st.every = bestFit(SHOP_PRICES[st.pack].tins);
+
       var prefer = q.flavor || order.dataset.flavor || '';
       function fill(tins) {
         if (prefer === 'crispy-mint') { st.mint = tins; st.cherry = 0; }
         else if (prefer === 'black-cherry') { st.mint = 0; st.cherry = tins; }
         else { st.mint = Math.ceil(tins / 2); st.cherry = tins - st.mint; }
       }
-      fill(SHOP_PRICES[st.pack].tins);
+      (function () {
+        var tins = SHOP_PRICES[st.pack].tins, m = count(q.mint), c = count(q.cherry);
+        if (m !== null && c !== null && m + c === tins) { st.mint = m; st.cherry = c; }
+        else if (m !== null && c === null && !('cherry' in q) && m <= tins) { st.mint = m; st.cherry = tins - m; }
+        else if (c !== null && m === null && !('mint' in q) && c <= tins) { st.cherry = c; st.mint = tins - c; }
+        else fill(tins);
+      })();
 
       var radios = $$('input[name="o-pack"]', order);
-      var modeBtns = $$('.mode__btn', order);
+      var planEl = $('[data-plan]', order);
+      var planIns = $$('input[name="o-plan"]', order);
+      var planBody = $('[data-plan-body]', order);
+      function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+      function one(sel) { return $(sel, order); }
+      var ui = {
+        subPrice: one('[data-plan-price="sub"]'), subPer: one('[data-plan-per]'), oncePrice: one('[data-plan-price="once"]'),
+        bonusTag: one('[data-bonus-tag]'), today: one('[data-tl-today]'), todayFree: one('[data-tl-free]'),
+        every: one('[data-tl-every]'), then: one('[data-tl-then]'), lock: one('[data-tl-lock]'), lockLine: one('[data-lock-line]'),
+        tins: one('[data-order-tins]'), line: one('[data-order-line]'), price: one('[data-order-price]'), per: one('[data-order-per]'),
+        next: one('[data-order-next]'), checks: one('[data-order-checks]'), btn: one('[data-order-btn]'),
+        termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
+        tlink: one('.sum__tlink')
+      };
+      var form = $('.order__form', order);
+      var go = $('[data-order-go]', order);
+      /* The sticky mobile bar (2b) is shared page chrome. On a page with the
+         builder it shows the same choice, price and button text. */
+      var bar = $('#cta-bar');
+      var barText = bar && $('.cta-bar__text', bar);
+      var barBtn = bar && $('.btn', bar);
+
+      /* Flavor steppers. */
       var rows = {};
       $$('[data-mix]', order).forEach(function (row) {
         var k = row.dataset.mix;
@@ -1956,45 +2011,90 @@
           var other = k === 'mint' ? 'cherry' : 'mint';
           var d = parseInt(b.dataset.step, 10);
           if (d < 0 && st[k] > 0) { st[k]--; st[other]++; }
-          if (d > 0 && st[other] > 0) { st[k]++; st[other]--; }
-          paint();
+          else if (d > 0 && st[other] > 0) { st[k]++; st[other]--; }
+          else return;
+          changed();
         });
       });
-      var tinsBox = $('[data-order-tins]', order);
-      var lineEl = $('[data-order-line]', order);
-      var priceEl = $('[data-order-price]', order);
-      var perEl = $('[data-order-per]', order);
-      var termsEl = $('[data-order-terms]', order);
-      var form = $('.order__form', order);
-      var go = $('[data-order-go]', order);
-      /* The sticky mobile bar (2b) is shared page chrome that reads "3 tins ·
-         $33". On a page with the builder it follows the order instead. */
-      var barText = $('#cta-bar .cta-bar__text');
 
-      /* Savings: the helpers after SHOP_PRICES (section 13c) work them out. */
-      var saveEl = $('[data-order-save]', order);
+      /* Delivery frequency tiles, one per FREQUENCIES_MONTHS entry. */
+      var tiles = [];
+      var freqBox = $('[data-freq]', order);
+      if (freqBox) {
+        FREQS.forEach(function (m) {
+          var lab = el('label', 'freq__tile');
+          var input = el('input', 'freq__in');
+          input.type = 'radio'; input.name = 'o-every'; input.value = String(m); input.id = 'o-every-' + m;
+          lab.htmlFor = input.id;
+          var hint = el('span', 'freq__hint');
+          var best = el('span', 'freq__best', 'Best fit if you take 1–2 a day');
+          lab.appendChild(input);
+          lab.appendChild(el('span', 'freq__n', m === 1 ? 'Month' : m + ' months'));
+          lab.appendChild(hint);
+          lab.appendChild(best);
+          freqBox.appendChild(lab);
+          input.addEventListener('change', function () {
+            if (!input.checked) return;
+            st.every = m; st.everyChosen = true;
+            changed();
+          });
+          tiles.push({ m: m, lab: lab, input: input, hint: hint, best: best });
+        });
+      }
 
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
-          if (!r.checked) return;
+          if (!r.checked || r.value === st.pack) return;
           var was = st.mint + st.cherry;
           st.pack = r.value;
           var tins = SHOP_PRICES[st.pack].tins;
           st.mint = Math.round(st.mint / was * tins);   // keep the split's shape
           st.cherry = tins - st.mint;
-          paint();
+          if (!st.everyChosen) st.every = bestFit(tins);
+          changed();
         });
       });
-      order.addEventListener('click', function (e) {
-        var b = e.target.closest('.mode__btn');
-        if (!b) return;
-        st.mode = b.dataset.mode === 'sub' ? 'sub' : 'one';
-        paint();
+      planIns.forEach(function (r) {
+        r.addEventListener('change', function () {
+          if (!r.checked) return;
+          st.mode = r.value === 'sub' ? 'sub' : 'one';
+          changed();
+        });
       });
+      if (ui.tlink && ui.terms) {
+        ui.tlink.addEventListener('click', function () {
+          var open = ui.terms.hidden;
+          ui.terms.hidden = !open;
+          ui.tlink.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+
+      function query() {
+        var tins = SHOP_PRICES[st.pack].tins, sub = st.mode === 'sub';
+        return 'pack=' + tins + '&plan=' + (sub ? 'sub' : 'once') + (sub ? '&every=' + st.every : '') +
+          '&mint=' + st.mint + '&cherry=' + st.cherry;
+      }
+      function syncUrl() {
+        if (!window.history || !history.replaceState) return;
+        try { history.replaceState(history.state, '', location.pathname + '?' + query() + location.hash); } catch (e) {}
+      }
+      function label() {
+        var p = SHOP_PRICES[st.pack], sub = st.mode === 'sub';
+        if (salesOpen) return sub ? 'Subscribe · ' + money(p.sub) : 'Buy · ' + money(p.one);
+        return 'Reserve ' + p.tins + ' tins · ' + (sub ? freqLabel(st.every) : 'one time');
+      }
+      function setInert(node, on) {
+        if (!node) return;
+        node.inert = on;
+        if (on) node.setAttribute('inert', ''); else node.removeAttribute('inert');
+        node.setAttribute('aria-hidden', on ? 'true' : 'false');
+      }
 
       function paint() {
         var p = SHOP_PRICES[st.pack];
         var sub = st.mode === 'sub';
+        var tins = p.tins;
+
         radios.forEach(function (r) {
           r.checked = r.value === st.pack;
           paintPack(r.closest('.pack'), r.value, st.mode);
@@ -2002,11 +2102,37 @@
         syncPacks();
         card.classList.toggle('is-mode-sub', sub);
         card.classList.toggle('is-mode-one', !sub);
-        modeBtns.forEach(function (b) {
-          var on = b.dataset.mode === st.mode;
-          b.classList.toggle('is-on', on);
-          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+
+        /* Plan */
+        planIns.forEach(function (r) { r.checked = (r.value === 'sub') === sub; });
+        if (planEl) planEl.classList.toggle('is-once', !sub);
+        setInert(planBody, !sub);
+        if (ui.subPrice) ui.subPrice.textContent = money(p.sub);
+        if (ui.subPer) ui.subPer.textContent = ' / ' + freqShort(st.every);
+        if (ui.oncePrice) ui.oncePrice.textContent = money(p.one);
+        if (ui.bonusTag) {
+          ui.bonusTag.hidden = !bonusTins;
+          ui.bonusTag.textContent = 'First box: +' + bonusTins + ' free tin' + (bonusTins > 1 ? 's' : '');
+        }
+        if (ui.today) ui.today.textContent = firstBoxTins(st.pack) + ' tins · ' + money(p.sub);
+        if (ui.todayFree) { ui.todayFree.hidden = !bonusTins; ui.todayFree.textContent = '+' + bonusTins + ' free'; }
+        if (ui.every) { var fl = freqLabel(st.every); ui.every.textContent = fl.charAt(0).toUpperCase() + fl.slice(1); }
+        if (ui.then) ui.then.textContent = money(p.sub);
+        if (ui.lock) ui.lock.hidden = !priceLock;
+        if (ui.lockLine) {
+          ui.lockLine.hidden = !priceLock;
+          ui.lockLine.textContent = 'Founding price: ' + money(p.sub) + ', locked while you stay subscribed.';
+        }
+        var fit = bestFit(tins);
+        tiles.forEach(function (t) {
+          var on = t.m === st.every;
+          t.input.checked = on;
+          t.lab.classList.toggle('is-on', on);
+          t.hint.textContent = usageHint(tins, t.m);
+          t.best.hidden = t.m !== fit;
         });
+
+        /* Flavors */
         ['mint', 'cherry'].forEach(function (k) {
           var other = k === 'mint' ? 'cherry' : 'mint';
           if (!rows[k]) return;
@@ -2014,50 +2140,99 @@
           rows[k].minus.disabled = st[k] === 0;
           rows[k].plus.disabled = st[other] === 0;
         });
-        if (tinsBox) {
-          tinsBox.textContent = '';
+
+        /* Your order. The bonus tin is pictured in the flavor they picked
+           more of (Crispy Mint on a tie); Shopify / the subscription app
+           decides the real one. */
+        if (ui.tins) {
+          ui.tins.textContent = '';
+          var tin = function (k) {
+            var img = el('img');
+            img.src = IMG[k]; img.alt = ''; img.width = 900; img.height = 920; img.decoding = 'async';
+            return img;
+          };
           ['mint', 'cherry'].forEach(function (k) {
-            for (var i = 0; i < st[k]; i++) {
-              var img = document.createElement('img');
-              img.src = IMG[k]; img.alt = ''; img.width = 900; img.height = 920; img.decoding = 'async';
-              tinsBox.appendChild(img);
-            }
+            for (var i = 0; i < st[k]; i++) ui.tins.appendChild(tin(k));
           });
+          if (sub) {
+            for (var b = 0; b < bonusTins; b++) {
+              var wrap = el('span', 'sum__bonus');
+              wrap.appendChild(tin(st.mint >= st.cherry ? 'mint' : 'cherry'));
+              wrap.appendChild(el('span', 'sum__free', 'Free'));
+              ui.tins.appendChild(wrap);
+            }
+          }
         }
         var parts = [];
         ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
-        if (lineEl) lineEl.textContent = p.tins + ' tins: ' + parts.join(', ') + '.';
-        if (priceEl) priceEl.textContent = money(p[st.mode]);
-        if (perEl) perEl.textContent = sub ? ' / month' : '';
-        if (saveEl) {
-          var mine = st.mode === 'sub' ? subSave(st.pack) : 0;
-          saveEl.hidden = !(mine > 0);
-          saveEl.textContent = mine > 0 ? 'You save ' + money(mine) : '';
+        if (ui.line) ui.line.textContent = tins + ' tins · ' + parts.join(', ');
+        if (ui.price) ui.price.textContent = money(sub ? p.sub : p.one);
+        if (ui.per) ui.per.textContent = sub ? ' today' : ' one time';
+        if (ui.next) {
+          ui.next.textContent = sub
+            ? 'then ' + money(p.sub) + ' ' + freqLabel(st.every)
+            : shipsFree(st.pack, 'one') ? 'Free shipping' : '+ ' + (CFG.SHIP_3_ONE_TIME || '') + ' shipping';
         }
-        if (barText) barText.textContent = p.tins + ' tins \u00b7 ' + money(p[st.mode]) + (sub ? ' / month' : '');
-        if (termsEl) {
-          termsEl.hidden = !sub;
-          termsEl.textContent = sub ? renewText(st.pack, FREQS[0]) : '';
+        if (ui.checks) {
+          ui.checks.textContent = '';
+          var checks = sub
+            ? ['Free shipping'].concat(bonusTins ? ['+' + bonusTins + ' free tin' + (bonusTins > 1 ? 's' : '') + ' in your first box'] : [], ['Skip, swap or cancel anytime'])
+            : [];
+          checks.slice(0, 3).forEach(function (t) { ui.checks.appendChild(el('li', '', t)); });
+          ui.checks.hidden = !checks.length;
         }
-        if (form) {
-          form.dataset.source = 'order:' + p.tins + ':mint' + st.mint + '-cherry' + st.cherry + ':' + st.mode;
-          var major = st.mint >= st.cherry ? 'mint' : 'cherry';
-          $$('input[name="flavor"]', form).forEach(function (r) { r.checked = r.value === FLAVOR[major]; });
+        var text = label();
+        if (ui.btn) ui.btn.textContent = text;
+        if (go) go.textContent = text;
+        if (ui.termsLine) ui.termsLine.hidden = !sub;
+        if (ui.termsShort) {
+          ui.termsShort.textContent = 'Renews at ' + money(p.sub) + ' ' + freqLabel(st.every) +
+            ' until you cancel. Cancel anytime from your account.';
         }
+        if (ui.terms) {
+          ui.terms.textContent = renewText(st.pack, st.every);
+          if (!sub) { ui.terms.hidden = true; if (ui.tlink) ui.tlink.setAttribute('aria-expanded', 'false'); }
+        }
+        if (barText) barText.textContent = tins + ' tins · ' + (sub ? money(p.sub) + ' / ' + freqShort(st.every) : money(p.one));
+        if (barBtn) barBtn.textContent = text;
       }
+
+      function changed() { paint(); syncUrl(); }
+
+      orderChoice = function () {
+        return {
+          pack: st.pack, plan: st.mode === 'sub' ? 'sub' : 'once', every: st.mode === 'sub' ? st.every : null,
+          mint: st.mint, cherry: st.cherry, flavor: st.mint >= st.cherry ? 'crispy-mint' : 'black-cherry',
+          url: location.origin + '/shop.html?' + query()
+        };
+      };
 
       if (salesOpen && go) {
         if (form) form.hidden = true;
         go.hidden = false;
-        go.textContent = 'Checkout';
         go.addEventListener('click', function () {
+          var detail = { pack: st.pack, mode: st.mode, every: st.every, mint: st.mint, cherry: st.cherry };
           var ev;
-          try { ev = new CustomEvent('zelyte:checkout', { bubbles: true, detail: { pack: st.pack, mode: st.mode, mint: st.mint, cherry: st.cherry } }); }
-          catch (err) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('zelyte:checkout', true, false, { pack: st.pack, mode: st.mode, mint: st.mint, cherry: st.cherry }); }
+          try { ev = new CustomEvent('zelyte:checkout', { bubbles: true, detail: detail }); }
+          catch (err) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('zelyte:checkout', true, false, detail); }
           go.dispatchEvent(ev);
         });
       }
+      /* The bar's button takes the visitor to the same button in the
+         summary: the email field while sales are closed, checkout after. */
+      if (barBtn) {
+        barBtn.addEventListener('click', function (e) {
+          var target = salesOpen && go ? go : form && $('input[type="email"]', form);
+          if (!target) return;
+          e.preventDefault();
+          if (salesOpen && go) { go.click(); return; }
+          target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+          target.focus({ preventScroll: true });
+        });
+      }
+
       paint();
+      if (hadParams) syncUrl();
     })();
   }
 

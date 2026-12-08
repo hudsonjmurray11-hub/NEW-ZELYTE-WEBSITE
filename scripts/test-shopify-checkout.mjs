@@ -115,7 +115,7 @@ test('missing subscription defaults to one-time with clear UI and blocks forced 
   const config = shop(); config.SELLING_PLAN.pro = 0;
   const env = setup({ config }); env.api.open('pro', 'sub');
   assert.equal(env.api.getState().mode, 'one');
-  assert.match(env.api.ui.status.textContent, /Subscriptions are not available/);
+  assert.match(env.api.ui.status.textContent, /is not available yet/);
   assert.equal(env.api.ui.modeBtns.find(b => b.dataset.mode === 'sub').disabled, true);
   env.api.getState().mode = 'sub';
   await env.api.checkout();
@@ -137,7 +137,7 @@ test('each delivery frequency uses its own selling plan; an empty slot cannot ch
   // Every 3 months has no plan yet: the sheet falls back to one time and refuses a forced subscription.
   env.api.open('elite', 'sub', null, null, 3);
   assert.equal(env.api.getState().mode, 'one');
-  assert.match(env.api.ui.status.textContent, /not available yet every 3 months/);
+  assert.match(env.api.ui.status.textContent, /^Every 3 months is not available yet/);
   env.api.getState().mode = 'sub';
   const before = env.calls.length;
   await env.api.checkout();
