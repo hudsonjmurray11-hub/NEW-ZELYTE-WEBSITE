@@ -308,10 +308,9 @@
      Blank asphalt, the Strike turns exactly one revolution and lands where
      it started, then the page fades up. Plays on every page load and reload.
 
-     Then it is GONE, not hidden: the spin is one requestAnimationFrame run
-     that stops at 360deg, and once the overlay has faded the whole #loader
-     node is removed, so nothing keeps animating or compositing behind the
-     page. Reduced motion skips it. Without JS the CSS never shows it, and
+     Then it is GONE, not hidden: the spin is one Web Animation that ends at
+     360deg, and once the overlay has faded the whole #loader node is
+     removed, so nothing keeps animating or compositing behind the page. Reduced motion skips it. Without JS the CSS never shows it, and
      if this script fails to run, a one-shot CSS failsafe clears it at 3s.
      ---------------------------------------------------------------------- */
   var loader = $('#loader');
@@ -334,10 +333,16 @@
     loader = loaderMark = null;
   }
 
-  function buildExtrusion(host, layers, depthRatio) {
+  /* The extrusion is a stack of flat slices. Seen near edge-on (75 to 105
+     degrees, and again past 270) the gaps between slices show, so slices more
+     than ~0.75px apart read as a striped, shimmering side wall instead of a
+     solid one. That was the loader's "glitch": 12 slices over an 18-28px
+     depth is 1.6-2.6px apart. The count now follows the depth. */
+  function buildExtrusion(host, minLayers, depthRatio) {
     var h = host.clientHeight || host.parentNode.clientHeight;
     if (!h) return;
     var depth = h * depthRatio;
+    var layers = Math.max(minLayers, Math.ceil(depth / 0.75) + 1);
     host.textContent = '';
     for (var i = 0; i < layers; i++) {
       var z = -depth / 2 + depth * (i / (layers - 1));
@@ -352,24 +357,37 @@
   } else {
     buildExtrusion(loaderMark, 12, 0.18);
     var LOAD_MS = 1100;
-    var start = null;
-    // easeInOutCubic-ish: decisive, settles cleanly on the start angle.
-    var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
-    (function spin(now) {
-      if (start === null) start = now;
-      var t = clamp((now - start) / LOAD_MS, 0, 1);
-      loaderMark.style.setProperty('--ry', (ease(t) * 360).toFixed(2) + 'deg');
-      if (t < 1) { requestAnimationFrame(spin); return; }
-      // Done: land exactly where it began, release the layer, and never
-      // request another frame.
-      loaderMark.style.setProperty('--ry', '0deg');
+    var spun = false;
+    var finish = function () {
+      if (spun) return;
+      spun = true;
+      // Land exactly where it began, release the layer, then fade and go.
       loaderMark.style.willChange = 'auto';
       var gone = setTimeout(removeLoader, 400);
       loader.addEventListener('transitionend', function (e) {
         if (e.target === loader && e.propertyName === 'opacity') { clearTimeout(gone); removeLoader(); }
       });
       revealPage();
-    })(performance.now());
+    };
+    /* The spin is a Web Animation on `transform`, which the browser runs on
+       the compositor. It used to be a requestAnimationFrame loop writing a
+       custom property every frame, on the main thread, while the rest of this
+       file was still starting up in the same task: any busy frame there was
+       a dropped frame here. Two frames' wait first, so the slices are painted
+       before the turn starts and the first frame is not the expensive one.
+       easeInOutCubic, as before. */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (!loaderMark) return;
+        loaderMark.style.willChange = 'transform';
+        if (!loaderMark.animate) { finish(); return; }
+        var turn = loaderMark.animate(
+          [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(360deg)' }],
+          { duration: LOAD_MS, easing: 'cubic-bezier(.65,0,.35,1)' });
+        turn.onfinish = finish;
+        turn.oncancel = finish;
+      });
+    });
   }
 
 

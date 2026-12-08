@@ -218,7 +218,9 @@ p{max-width:68ch}
 
 /* 07 LOADER ===============================================================
    Blank asphalt, the Strike turns one full revolution, lands where it
-   started, then the page fades up (main.js section 3). It shows only with
+   started, then the page fades up (main.js section 3). The turn is a Web
+   Animation on .mark3d's transform, so it runs on the compositor; main.js
+   sets will-change only while it turns. It shows only with
    JS (html.js): without JS nothing ever covers the page. If main.js fails
    to run, the one-shot failsafe below clears the overlay at 3s. main.js
    removes the whole node after the fade, so nothing keeps animating.
@@ -233,8 +235,8 @@ html.js .loader{display:flex;animation:loader-failsafe 1ms 3s forwards}
 @keyframes loader-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
 .loader__mark{position:relative;width:clamp(74px,11vw,116px);aspect-ratio:var(--strike-ratio);perspective:1000px}
 .mark3d{
-  position:absolute;inset:0;transform-style:preserve-3d;
-  transform:rotateY(var(--ry,0deg));will-change:transform;
+  position:absolute;inset:0;
+  -webkit-transform-style:preserve-3d;transform-style:preserve-3d;
 }
 /* Stacked flat layers fake the extrusion. Two flat fills, no shading,
    so the form reads dimensional without a single gradient. */
