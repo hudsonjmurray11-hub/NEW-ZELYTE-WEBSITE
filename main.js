@@ -1058,31 +1058,47 @@
      column is nullable for exactly that reason — see sql/launch_signups_flavor.sql.
      `source` separates popup signups from the inline sections so the popup's
      value is measurable rather than assumed. */
-  function saveEmail(email, flavor, source) {
+  /* `extra` is the order form's choice (pack, plan, frequency, flavor
+     counts, page, the link that rebuilds it, when): the columns that
+     sql/launch_signups_order.sql adds. If that migration has not run yet,
+     PostgREST rejects the unknown columns (PGRST204 / 42703) and this
+     retries once with the three base fields, so a signup is never lost; the
+     order is still in `source`. Insert only: nothing here reads the table. */
+  function saveEmail(email, flavor, source, extra) {
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-      console.warn('[ZELYTE] Email capture is stubbed — no Supabase credentials set. Captured:', email, flavor || '(no flavor)');
+      console.warn('[ZELYTE] Email capture is stubbed — no Supabase credentials set. Captured:', email, flavor || '(no flavor)', extra || '');
       return Promise.resolve({ stubbed: true });
     }
-    return fetch(SUPABASE_URL + '/rest/v1/launch_signups', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
-        'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify({
-        email: email,
-        flavor: flavor || null,
-        source: source || 'marketing-site'
-      })
-    }).then(function (res) {
+    var base = { email: email, flavor: flavor || null, source: source || 'marketing-site' };
+    function post(body) {
+      return fetch(SUPABASE_URL + '/rest/v1/launch_signups', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify(body)
+      });
+    }
+    function settle(res, retry) {
       if (res.ok || res.status === 409) return { ok: true };
       return res.json().catch(function () { return {}; }).then(function (b) {
         if (b && b.code === '23505') return { ok: true };   // already on the list
+        if (retry && b && (b.code === 'PGRST204' || b.code === '42703')) {
+          return post(base).then(function (r) { return settle(r, false); });
+        }
         throw new Error(b && b.message ? b.message : 'Request failed');
       });
-    });
+    }
+    var body = base;
+    if (extra) {
+      body = {};
+      Object.keys(base).forEach(function (k) { body[k] = base[k]; });
+      Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
+    }
+    return post(body).then(function (res) { return settle(res, !!extra); });
   }
 
   /* The selected flavor card is a class, toggled the same way auth.js does it
@@ -1139,10 +1155,31 @@
          required: an email with no preference is still a signup, and blocking
          on it would trade real addresses for a field nobody asked for. */
       var picked = $('input[name="flavor"]:checked', form);
+      var flavor = picked ? picked.value : null;
+      var source = form.dataset.source;
+      /* The order builder's form saves the exact order with the address
+         (section 13d's orderChoice) and stays on the page. */
+      var isOrder = form.classList.contains('order__form') && typeof orderChoice === 'function';
+      var extra = null;
+      if (isOrder) {
+        var c = orderChoice();
+        flavor = c.flavor;
+        source = 'order:' + SHOP_PRICES[c.pack].tins + ':mint' + c.mint + '-cherry' + c.cherry + ':' + c.plan + (c.every ? ':' + c.every : '');
+        extra = {
+          pack: c.pack, plan: c.plan, every_months: c.every, mint_qty: c.mint, cherry_qty: c.cherry,
+          page: location.pathname, cart_url: c.url, selected_at: new Date().toISOString()
+        };
+      }
       input.removeAttribute('aria-invalid');
       btn.disabled = true;
       say('Submitting…');
-      saveEmail(email, picked ? picked.value : null, form.dataset.source).then(function (res) {
+      saveEmail(email, flavor, source, extra).then(function (res) {
+        if (isOrder) {
+          rememberPopup('signed');
+          form.hidden = true;
+          say("You're on the list. We'll email you when your box is ready.", 'ok');
+          return;
+        }
         /* A real save earns the confirmation page. The STUBBED path — no
            Supabase credentials in config.js — deliberately does not navigate:
            nothing was stored, and sending a developer to a page that says
@@ -2199,11 +2236,18 @@
 
       function changed() { paint(); syncUrl(); }
 
+      /* The launch email links to the live site, so the saved link uses the
+         page's canonical https origin, not a preview or local host. */
+      function siteOrigin() {
+        var c = $('link[rel="canonical"]');
+        try { if (c) { var u = new URL(c.href); if (u.protocol === 'https:') return u.origin; } } catch (e) {}
+        return location.origin;
+      }
       orderChoice = function () {
         return {
           pack: st.pack, plan: st.mode === 'sub' ? 'sub' : 'once', every: st.mode === 'sub' ? st.every : null,
           mint: st.mint, cherry: st.cherry, flavor: st.mint >= st.cherry ? 'crispy-mint' : 'black-cherry',
-          url: location.origin + '/shop.html?' + query()
+          url: siteOrigin() + '/shop.html?' + query()
         };
       };
 

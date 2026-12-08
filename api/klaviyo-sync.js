@@ -12,6 +12,9 @@
    trigger in profiles.sql — from one place, and the browser never needs a
    Klaviyo key of any kind.
 
+   An order-builder signup also carries the reserved order and cart_url
+   (see sql/launch_signups_order.sql) onto the Klaviyo profile.
+
    An account signup only subscribes if its profile kept marketing_opt_in.
    The trigger mirrors every account into launch_signups regardless, so the
    opt-in has to be checked here rather than assumed from the row.
@@ -39,6 +42,15 @@ export async function POST(request) {
   const email = String(rec.email).toLowerCase();
   const props = { launch_source: rec.source || 'marketing-site' };
   if (rec.flavor) props.flavor = rec.flavor;
+  // The order reserved on the order builder (sql/launch_signups_order.sql).
+  // cart_url rebuilds it on shop.html, so the launch email can link straight
+  // to the visitor's ready-made order: {{ person.cart_url }}.
+  if (rec.pack === 'pro' || rec.pack === 'elite') props.order_tins = rec.pack === 'pro' ? 3 : 5;
+  if (rec.plan === 'sub' || rec.plan === 'once') props.order_plan = rec.plan;
+  if (Number.isInteger(rec.every_months)) props.order_every_months = rec.every_months;
+  if (Number.isInteger(rec.mint_qty)) props.order_mint = rec.mint_qty;
+  if (Number.isInteger(rec.cherry_qty)) props.order_cherry = rec.cherry_qty;
+  if (typeof rec.cart_url === 'string' && /^https:\/\/[^\s]{1,490}$/.test(rec.cart_url)) props.cart_url = rec.cart_url;
 
   try {
     let optedIn = rec.source !== 'account';

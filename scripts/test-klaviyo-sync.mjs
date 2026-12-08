@@ -54,6 +54,21 @@ test('launch-list insertion upserts then subscribes with explicit email marketin
   assert.equal(marketing().length,2);assert.equal(subscriptions().length,1);
   assert.equal(subscriptions()[0].body.data.attributes.profiles.data[0].attributes.subscriptions.email.marketing.consent,'SUBSCRIBED');
 });
+test('an order-builder signup carries the reserved order and cart_url to Klaviyo', async () => {
+  const record = { email: 'qa@example.invalid', source: 'order:5:mint3-cherry2:sub:2', flavor: 'crispy-mint',
+    pack: 'elite', plan: 'sub', every_months: 2, mint_qty: 3, cherry_qty: 2,
+    cart_url: 'https://www.takezelyte.com/shop.html?pack=5&plan=sub&every=2&mint=3&cherry=2' };
+  assert.equal((await POST(request('x', { record }))).status, 200);
+  const props = marketing()[0].body.data.attributes.properties;
+  assert.deepEqual(
+    [props.order_tins, props.order_plan, props.order_every_months, props.order_mint, props.order_cherry, props.cart_url, props.launch_source],
+    [5, 'sub', 2, 3, 2, record.cart_url, 'order:5:mint3-cherry2:sub:2']);
+  assert.equal(subscriptions().length, 1);
+  // A cart_url that is not a plain https link is dropped.
+  requests = [];
+  assert.equal((await POST(request('x', { record: { ...record, cart_url: 'javascript:alert(1)' } }))).status, 200);
+  assert.equal(marketing()[0].body.data.attributes.properties.cart_url, undefined);
+});
 test('confirmed account opt-in subscribes and carries account launch properties', async () => {
   profile={marketing_opt_in:true,launch_code:'ZLT10-TEST00',signup_no:42,flavor:'crispy-mint'};
   assert.equal((await POST(request())).status,200);assert.equal(subscriptions().length,1);
