@@ -106,6 +106,12 @@
       var mult = /^x([1-9]\d*)$/.exec(field);
       return mult ? String(F.perTin * Number(mult[1])) : null;
     }
+    /* electrolytes.types: how many electrolytes are in a pouch (every
+       ingredient but caffeine). A count only, never their milligrams. */
+    if (key === 'electrolytes') {
+      if (field === 'types') return String(F.order.filter(function (k) { return k !== 'caffeine'; }).length);
+      return null;
+    }
     if (!F.perPouch[key]) return null;
     if (field === 'mg') return mgText(key, 1, compact);
     if (field === 'dv') return dvPct(key, 1);
@@ -1455,27 +1461,6 @@
     if (pct > 0) $$('[data-sub-save]').forEach(function (el) { el.textContent = 'Save up to ' + pct + '%'; el.hidden = false; });
   })();
 
-  /* PRICE PER POUCH for the comparison card (index.html #compare): the
-     lowest config.js price over both packs and both purchase options,
-     divided by the pouches in it (formula.js perTin). [data-per-pouch="from"]
-     reads "from $0.50"; a bare [data-per-pouch] reads "$0.50". */
-  (function () {
-    var cells = $$('[data-per-pouch]');
-    var pouches = F && F.perTin;
-    if (!cells.length || !pouches) return;
-    var low = null;
-    ['pro', 'elite'].forEach(function (k) {
-      var p = SHOP_PRICES[k];
-      [p.one, p.sub].forEach(function (v) {
-        if (v > 0) { var each = v / (p.tins * pouches); if (low === null || each < low) low = each; }
-      });
-    });
-    if (low === null) return;
-    cells.forEach(function (el) {
-      el.textContent = (el.dataset.perPouch === 'from' ? 'from ' : '') + money(low);
-    });
-  })();
-
   /* The homepage pack cards (#packs) follow their One time / Subscribe
      toggle. 12b flips the card's class first; this listener is on the card,
      so it runs after and reads the new mode. */
@@ -2038,5 +2023,149 @@
       paint();
     })();
   }
+
+
+  /* 13e. HOW ZELYTE COMPARES ==============================================
+     index.html #compare. Every number comes from data: the competitors from
+     competitors.js (window.ZELYTE_COMPETITORS), ZELYTE's prices from
+     config.js (SHOP_PRICES, section 13c) and its formula from formula.js.
+
+     Same basis for every brand. Price per pouch is the best pack price
+     divided by the pouches in it: "sub" on the ongoing subscription price,
+     "one" on the one-time price. No first-order promo on either side. "Price
+     for both" adds the pouch a brand is missing (its `pair`), so ZALT + Wip,
+     Wip + ZALT, Ultra + ZALT; ZELYTE is one pouch. Sums are rounded once,
+     by money(). Ultra sells by subscription only, so its "one" is null and
+     reads "Subscription only".
+
+     compareRows() is pure, between the markers, so scripts/test-compare.mjs
+     can run it on the real data files. The toggle is section 12b's; this
+     only fills the cells and the "How we priced this" notes. No animation.
+     ====================================================================== */
+  /* compareRows:start */
+  function compareRows(C, prices, perTin, money) {
+    function best(list) {
+      var m = null;
+      list.forEach(function (x) { if (x && x.v != null && (m === null || x.v < m.v)) m = x; });
+      return m;
+    }
+    function plus(a, b) { return a && b ? { v: a.v + b.v } : null; }
+    var us = { sub: null, one: null };
+    ['sub', 'one'].forEach(function (mode) {
+      us[mode] = best(['pro', 'elite'].map(function (k) {
+        var p = prices[k], n = p.tins * perTin;
+        return p[mode] > 0 ? { v: p[mode] / n, how: p.tins + ' tins, $' + p[mode] + ' / ' + n + ' pouches' } : null;
+      }));
+    });
+    var each = {}, both = { us: { sub: us.sub, one: us.one } };
+    C.order.forEach(function (id) {
+      var b = C.brands[id], s = b.subscribe || {};
+      var one = b.oneTime ? best(b.packs.map(function (pk) {
+        var n = pk.cans * b.perCan;
+        return { v: pk.price / n, how: pk.note + ', $' + pk.price + ' / ' + n + ' pouches' };
+      })) : null;
+      var sub = null;
+      if (s.listPerCan) {
+        var can = s.listPerCan * (1 - (s.promoPct || 0) / 100);
+        sub = { v: can / b.perCan, how: '$' + s.listPerCan + ' a can, ' + s.promoPct + '% off at ' + s.promoMinCans + '+ cans (' + s.promo + ') = ' + money(can) + ' / ' + b.perCan + ' pouches' };
+      } else if (s.pct != null) {
+        sub = best(b.packs.map(function (pk) {
+          var n = pk.cans * b.perCan, net = pk.price * (1 - s.pct / 100);
+          return { v: net / n, how: pk.note + ', $' + pk.price + ' less ' + s.pct + '% = ' + money(net) + ' / ' + n + ' pouches' };
+        }));
+      }
+      each[id] = { sub: sub, one: one };
+    });
+    C.order.forEach(function (id) {
+      var mate = each[C.brands[id].pair] || {};
+      both[id] = { sub: plus(each[id].sub, mate.sub), one: plus(each[id].one, mate.one) };
+    });
+    return { us: us, each: each, both: both };
+  }
+  /* compareRows:end */
+
+  (function () {
+    var card = $('#compare');
+    var C = window.ZELYTE_COMPETITORS;
+    if (!card || !C || !F) return;
+    var R = compareRows(C, SHOP_PRICES, F.perTin, money);
+    var ICON = {
+      yes: '<svg class="cmp__ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9"/></svg><span class="visually-hidden">Yes</span>',
+      no: '<svg class="cmp__ic cmp__ic--no" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5"/></svg><span class="visually-hidden">No</span>'
+    };
+    var usBoth = !!(F.perPouch.caffeine && F.order.length > 1);
+    function price(x, brand) {
+      if (x) return money(x.v);
+      return brand && !brand.oneTime ? 'Subscription only' : '';
+    }
+    $$('[data-cmp]', card).forEach(function (el) {
+      var bits = el.dataset.cmp.split(':'), id = bits[0], f = bits[1];
+      if (id === 'checked') { el.textContent = C.checkedLabel; return; }
+      var b = id === 'us' ? null : C.brands[id];
+      if (id !== 'us' && !b) return;
+      if (f === 'both' && bits[2]) {
+        el.textContent = price(R.both[id][bits[2]], b);
+        if (!R.both[id][bits[2]]) el.classList.add('is-na');
+        return;
+      }
+      if (f === 'both') { el.innerHTML = (id === 'us' ? usBoth : b.both) ? ICON.yes : ICON.no; return; }
+      if (id === 'us') { el.textContent = price(R.us[f]); return; }
+      if (f === 'caffeine') el.textContent = b.caffeine;
+      else if (f === 'electrolytes') el.textContent = b.electrolyteTypes ? b.electrolyteTypes + (b.electrolyteTypes === 1 ? ' type' : ' types') : 'None';
+      else if (f === 'perCan') el.textContent = String(b.perCan);
+      else if (f === 'pair') el.textContent = b.name + ' + ' + C.brands[b.pair].name;
+    });
+
+    /* How we priced this: per pouch on both bases, the promos left out,
+       Ultra's offer, the shared facts and the sources. */
+    var how = $('[data-cmp-how]', card);
+    if (!how) return;
+    function node(tag, text, cls) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text) n.textContent = text;
+      return n;
+    }
+    function line(name, sub, one) {
+      var li = node('li');
+      li.appendChild(node('b', name + ' '));
+      li.appendChild(document.createTextNode(
+        'Subscribe ' + (sub ? money(sub.v) + ' a pouch (' + sub.how + ')' : 'not offered') + '. ' +
+        'Buy once ' + (one ? money(one.v) + ' a pouch (' + one.how + ')' : 'not offered: subscription only') + '.'));
+      return li;
+    }
+    var list = node('ul', '', 'cmp__how-list');
+    list.appendChild(line('ZELYTE', R.us.sub, R.us.one));
+    C.order.forEach(function (id) { list.appendChild(line(C.brands[id].name, R.each[id].sub, R.each[id].one)); });
+    how.appendChild(list);
+
+    var notes = node('ul', '', 'cmp__how-list');
+    notes.appendChild(node('li', 'Price for both adds the pouch each brand is missing: ' +
+      C.order.map(function (id) { return C.brands[id].name + ' + ' + C.brands[C.brands[id].pair].name; }).join(', ') +
+      '. ZELYTE is one pouch.'));
+    var left = [];
+    C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
+    var e = SHOP_PRICES.elite;
+    if (e.first > 0 && e.first !== e.sub) left.push("our own $" + e.first + ' first 5-tin box (we use $' + e.sub + ')');
+    if (left.length) notes.appendChild(node('li', 'Left out on purpose: ' + left.join('; ') + '.'));
+    C.order.forEach(function (id) {
+      var s = C.brands[id].subscribe || {};
+      if (s.promo) notes.appendChild(node('li', C.brands[id].name + "'s price is a " + s.promo + ' (' + s.promoPct + '% off at ' + s.promoMinCans + '+ cans; $' + s.listPerCan + ' a can before it). ' + (C.brands[id].oneTime ? '' : 'It sells by subscription only.')));
+    });
+    notes.appendChild(node('li', 'All four are sugar-free and nicotine-free.'));
+    notes.appendChild(node('li', C.order.map(function (id) { return C.brands[id].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') +
+      ' are trademarks of their owners, who are not affiliated with ZELYTE.'));
+    how.appendChild(notes);
+
+    var src = node('p', 'Sources, checked ' + C.checkedLabel + ':', 'cmp__how-k');
+    how.appendChild(src);
+    var links = node('ul', '', 'cmp__how-src');
+    C.order.forEach(function (id) {
+      var li = node('li'), a = node('a', C.brands[id].url.replace(/^https?:\/\//, ''));
+      a.href = C.brands[id].url; a.rel = 'nofollow noopener'; a.target = '_blank';
+      li.appendChild(a); links.appendChild(li);
+    });
+    how.appendChild(links);
+  })();
 
 })();

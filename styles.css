@@ -1257,70 +1257,120 @@ html.js .reveal.is-now{transition:none}
 
 
 /* 22e HOW ZELYTE COMPARES (index.html #compare) ==========================
-   A chalk card under the packs. Three stat tiles, then one table with
-   ZELYTE as the single loud column: solid voltage, white type. The other
-   brands sit quietly on white with hairlines. Below 768 each row becomes
-   its own tile: the row label, ZELYTE full width in voltage, then the three
-   others side by side, each named from data-brand. No sideways scroll.
+   A scorecard: headline, one price line, the source note, the Subscribe /
+   Buy once pill (section 18's .mode, run by main.js 12b), then one compact
+   table with ZELYTE as the single solid voltage column, and a closed
+   "How we priced this". Same card padding, wrap and h2 as every other home
+   card; sized so the whole card fits a 1440x900 screen (and so pins, like
+   #how). "Price for both" is the last row and the loudest.
+
+   Both prices sit in one grid cell (.cmp__p / .cmp__v): the inactive one is
+   hidden with visibility, not display, so the toggle never moves anything.
+
+   Below 768 each row is its own white tile: the label, ZELYTE as a full
+   voltage block, then the other three side by side, each named from
+   data-brand. The pill sticks under the nav while the card is on screen;
+   overflow:clip (not hidden) keeps the card's rounded clip without making
+   it a scroll container, which would stop the pill sticking.
    ========================================================================== */
-#compare .lede{max-width:56ch}
-.cmp__stats{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;gap:clamp(10px,1.4vw,16px)}
-.cmp__stats li{
-  display:flex;flex-direction:column;gap:12px;
-  background:var(--white);border:1px solid var(--hair-light);border-radius:calc(var(--r-card) - 6px);
-  padding:clamp(20px,2.6vw,32px);
-}
-.cmp__big{font-family:var(--display);font-size:clamp(3rem,6vw,5rem);line-height:.88;letter-spacing:-.045em;color:var(--voltage)}
-.cmp__lbl{font-family:var(--data);font-weight:500;font-size:13px;line-height:1.5;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+#compare{overflow:hidden;overflow:clip}
+.cmp__line{margin:clamp(12px,1.4vw,18px) 0 0;font-weight:600;font-size:clamp(18px,1.6vw,22px);line-height:1.3;color:var(--asphalt)}
+.cmp__v{color:var(--voltage)}
+.cmp__src{margin:6px 0 0;font-family:var(--data);font-size:13px;line-height:1.5;letter-spacing:.02em;color:var(--iron)}
+.cmp__modes{display:flex;justify-content:center;margin-top:clamp(14px,1.8vw,22px)}
+.cmp__modes .mode{margin-top:0}
+
+.cmp__p,.cmp__v{display:inline-grid}
+.cmp__p>*,.cmp__v>*{grid-area:1/1}
+#compare.is-mode-sub .m-one,#compare.is-mode-one .m-sub{display:block;visibility:hidden}
 
 .cmp{
-  margin-top:clamp(12px,1.6vw,18px);
+  margin-top:clamp(12px,1.4vw,16px);
   background:var(--white);border:1px solid var(--hair-light);border-radius:calc(var(--r-card) - 6px);
-  padding:clamp(10px,1.6vw,20px) clamp(10px,1.8vw,24px);
+  padding:6px clamp(10px,1.6vw,20px);
 }
 .cmp__t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
-.cmp__t th,.cmp__t td{padding:clamp(14px,1.6vw,20px) clamp(10px,1.4vw,18px);text-align:left;vertical-align:middle;border-bottom:1px solid var(--hair-light)}
-.cmp__t tbody tr:last-child>*{border-bottom:0}
-.cmp__t thead th{font-family:var(--data);font-weight:500;font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);vertical-align:bottom}
-.cmp__t thead td{border-bottom-color:var(--hair-light)}
-.cmp__t tbody th{width:28%;font-weight:500;font-size:17px;line-height:1.35;color:var(--asphalt)}
-.cmp__t tbody th em{font-style:normal;color:var(--voltage)}
-.cmp__t td{font-family:var(--data);font-size:15px;line-height:1.4;color:var(--iron)}
-.cmp__t td b{font-weight:500}
-.cmp__t td small{display:block;margin-top:4px;font-size:13px;line-height:1.4;letter-spacing:.02em}
+.cmp__t th,.cmp__t td{height:56px;padding:6px clamp(10px,1.2vw,16px);text-align:center;vertical-align:middle;border-bottom:1px solid var(--hair-light)}
+.cmp__t thead th,.cmp__t thead td{height:auto;padding-top:12px;padding-bottom:10px}
+.cmp__t thead th{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);vertical-align:bottom}
+.cmp__t tbody th{width:26%;text-align:left}
+.cmp__k{display:block;font-family:var(--data);font-weight:500;font-size:13px;line-height:1.35;letter-spacing:.06em;text-transform:uppercase;color:var(--asphalt)}
+.cmp__cap{display:block;margin-top:2px;font-size:14px;line-height:1.3;color:var(--iron)}
+.cmp__t td{font-family:var(--data);font-size:15px;line-height:1.35;color:var(--asphalt)}
 /* The ZELYTE column: one voltage band from header to last row. */
 .cmp__t .is-us{background:var(--voltage);color:var(--white);border-bottom-color:rgba(255,255,255,.22)}
-.cmp__t thead .is-us{border-radius:10px 10px 0 0;color:var(--white)}
+.cmp__t thead .is-us{border-radius:10px 10px 0 0}
 .cmp__t tbody tr:last-child .is-us{border-radius:0 0 10px 10px}
-.cmp__us{font-family:var(--display);font-size:clamp(18px,1.8vw,24px);letter-spacing:-.01em;text-transform:uppercase}
+.cmp__us{font-family:var(--display);font-size:clamp(16px,1.5vw,20px);letter-spacing:-.01em;color:var(--white)}
 .cmp__ic{display:inline-block;width:24px;height:24px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.cmp__ic--no{width:20px;height:20px;stroke-width:2.2;color:var(--iron)}
-.cmp__t td small+.cmp__ic,.cmp__ic+.visually-hidden+small{margin-top:6px}
-/* Key rows (both-in-one, and what both cost) carry a faint voltage wash. */
-.cmp__key>th,.cmp__key>td:not(.is-us){background:rgba(36,71,245,.05)}
-.cmp__src{margin:clamp(16px,2vw,24px) 0 0;max-width:96ch;font-family:var(--data);font-size:13px;line-height:1.6;color:var(--iron)}
-.cmp__src a{color:var(--voltage);text-underline-offset:3px;text-decoration-thickness:1px}
+.cmp__ic--no{stroke-width:1.8;color:var(--iron)}
+/* The main row: last, taller, set off by a heavier rule, prices in Archivo. */
+.cmp__t tbody tr:nth-last-child(2)>*{border-bottom:2px solid var(--asphalt)}
+.cmp__t tbody tr:nth-last-child(2)>.is-us{border-bottom-color:rgba(255,255,255,.5)}
+.cmp__t tbody tr:last-child>*{border-bottom:0}
+.cmp__main th,.cmp__main td{height:84px;background:rgba(36,71,245,.05)}
+.cmp__main .cmp__k{font-size:14px}
+.cmp__p{font-family:var(--display);font-size:clamp(24px,2.3vw,32px);line-height:1;letter-spacing:-.02em}
+.cmp__p .is-na{align-self:center;font-family:var(--body);font-weight:500;font-size:14px;letter-spacing:0;line-height:1.2;color:var(--iron)}
+.cmp__main small{display:block;margin-top:5px;font-size:13px;line-height:1.3;color:var(--iron)}
+.cmp__main .is-us small{color:rgba(255,255,255,.85)}
 
-@media (min-width:768px){
-  .cmp__stats{grid-template-columns:repeat(3,1fr)}
+.cmp__how{margin-top:clamp(8px,1vw,12px)}
+.cmp__how summary{
+  display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;
+  font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--voltage);
 }
+.cmp__how summary::-webkit-details-marker{display:none}
+.cmp__how summary::after{content:'+';font-size:16px;line-height:1}
+.cmp__how[open] summary::after{content:'\2212'}
+.cmp__how-body{max-width:96ch;padding:4px 0 8px}
+.cmp__how-list{margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.5;color:var(--iron)}
+.cmp__how-list b{font-weight:600;color:var(--asphalt)}
+.cmp__how-k{margin:0;font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.cmp__how-src{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 22px}
+.cmp__how-src a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:13px;color:var(--voltage);text-underline-offset:3px;text-decoration-thickness:1px}
+
 @media (max-width:767px){
-  .cmp{padding:0;background:transparent;border:0;border-radius:0}
+  .cmp__modes{
+    position:sticky;top:calc(var(--nav-h) + 8px);z-index:3;
+    margin-inline:calc(var(--gutter) * -1);padding:8px var(--gutter);
+    background:linear-gradient(var(--chalk) 75%,rgba(233,235,234,0));
+  }
+  .cmp{padding:0;background:transparent;border:0;border-radius:0;margin-top:4px}
   .cmp__t,.cmp__t tbody,.cmp__t th,.cmp__t td{display:block}
   .cmp__t thead{display:none}
   .cmp__t tr{
-    display:grid;gap:6px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
     background:var(--white);border:1px solid var(--hair-light);border-radius:12px;
-    padding:14px;margin-top:10px;
+    padding:10px;margin-top:8px;
   }
-  .cmp__t tbody th{width:auto;padding:0 0 6px;border:0;font-size:17px;background:none!important}
-  /* The other three: one line each, brand on the left, value on the right. */
-  .cmp__t td{border:0!important;border-radius:8px;padding:10px 12px;font-size:14px;text-align:right;background:var(--chalk)!important}
-  .cmp__t td::before{content:attr(data-brand);float:left;margin-right:12px;font-weight:500;font-size:13px;line-height:1.6;letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt)}
-  .cmp__t td small{font-size:13px}
-  /* ZELYTE: full voltage block, brand above the value, left-aligned. */
-  .cmp__t td.is-us{padding:12px 14px;font-size:16px;text-align:left;background:var(--voltage)!important}
-  .cmp__t td.is-us::before{float:none;display:block;margin:0 0 6px;color:var(--white)}
+  .cmp__t th,.cmp__t td{height:auto;border:0!important}
+  .cmp__t tbody th{grid-column:1/-1;width:auto;padding:0 0 2px;background:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+  .cmp__cap{margin-top:0;font-size:13px}
+  .cmp__t td{
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;
+    padding:6px 8px;border-radius:8px!important;text-align:left;font-size:14px;line-height:1.3;background:var(--chalk)
+  }
+  .cmp__t td::before{content:attr(data-brand);font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+  /* ZELYTE: the full-width voltage block, brand left, value right. */
+  .cmp__t td.is-us{grid-column:1/-1;display:block;padding:9px 12px;font-size:16px;text-align:right;background:var(--voltage)}
+  .cmp__t td.is-us{line-height:24px}
+  .cmp__t td.is-us::before{float:left;line-height:24px;color:var(--white)}
+  .cmp__main td.is-us::before{line-height:34px}
+  .cmp__t td.is-us small{text-align:right}
+  /* Price for both: the loudest tile. */
+  .cmp__main{border:2px solid var(--voltage)!important;box-shadow:0 6px 18px rgba(36,71,245,.14)}
+  .cmp__main .cmp__k{font-size:15px}
+  .cmp__main td .cmp__p{font-size:22px}
+  .cmp__main td.is-us .cmp__p{font-size:34px}
+  .cmp__main td small{margin-top:2px;font-size:13px}
+}
+/* Narrowest phones: the other three stack, one line each, so "Subscription
+   only" never has to break. */
+@media (max-width:359px){
+  .cmp__t tr{grid-template-columns:1fr}
+  .cmp__t td{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
+  .cmp__t td small{flex-basis:100%;text-align:right}
 }
 
 

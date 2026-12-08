@@ -257,82 +257,81 @@
   </section>
 
   <!-- ============ 5b HOW ZELYTE COMPARES ============
-       ZELYTE against the pouches people know. ZELYTE numbers come from
-       formula.js (data-formula) and config.js (data-per-pouch, main.js 13c);
-       competitor numbers are from each brand's own site, checked 2026-12-08
-       (README, "Comparison"). Recheck them before changing this card. -->
-  <section class="stack__card" id="compare" aria-labelledby="compare-h">
+       A scorecard against ZALT, Wip and Ultra. Every number is filled by
+       main.js section 13e: competitors from competitors.js (sources and
+       dates there and in README "Comparison"), ZELYTE from config.js and
+       formula.js. The Subscribe / Buy once toggle is section 12b's: it sets
+       .is-mode-sub / .is-mode-one on this card, and both prices sit in the
+       same grid cell, so switching never moves anything. -->
+  <section class="stack__card is-mode-sub" id="compare" aria-labelledby="compare-h">
     <div class="wrap reveal">
-        <p class="eyebrow">How ZELYTE compares</p>
         <h2 class="display" id="compare-h">One pouch does both.</h2>
-        <p class="lede">Other pouches give you caffeine or electrolytes. ZELYTE gives you both, in a <span data-formula="caffeine.mg">40 mg</span> dose you can stack.</p>
+        <p class="cmp__line"><span data-formula="perTin">18</span> pouches a tin. Caffeine + electrolytes from <span class="cmp__v"><span class="m-sub" data-cmp="us:sub"></span><span class="m-one" data-cmp="us:one"></span></span>.</p>
+        <p class="cmp__src">Prices from each brand's site, checked <span data-cmp="checked"></span>. Same basis for every brand.</p>
 
-        <ul class="cmp__stats">
-          <li><span class="cmp__big">1</span><span class="cmp__lbl">pouch for caffeine and electrolytes. Elsewhere it takes two.</span></li>
-          <li><span class="cmp__big" data-formula="perTin">18</span><span class="cmp__lbl">pouches a tin. The others put 15 in a can.</span></li>
-          <li><span class="cmp__big" data-per-pouch></span><span class="cmp__lbl">for both, per serving. Two pouches elsewhere start at $0.89.</span></li>
-        </ul>
+        <div class="cmp__modes">
+          <div class="mode" role="group" aria-label="Price basis">
+            <button class="mode__btn is-on" type="button" data-mode="sub" aria-pressed="true">Subscribe</button>
+            <button class="mode__btn" type="button" data-mode="one" aria-pressed="false">Buy once</button>
+          </div>
+        </div>
 
         <div class="cmp">
           <table class="cmp__t">
-            <caption class="visually-hidden">ZELYTE compared with ZALT, Wip and Ultra Energy pouches</caption>
+            <caption class="visually-hidden">ZELYTE compared with ZALT, Wip and Ultra pouches. Prices follow the Subscribe or Buy once choice.</caption>
             <thead>
               <tr>
                 <td></td>
                 <th scope="col" class="is-us"><span class="cmp__us">ZELYTE</span></th>
                 <th scope="col">ZALT</th>
                 <th scope="col">Wip</th>
-                <th scope="col">Ultra Energy</th>
+                <th scope="col">Ultra</th>
               </tr>
             </thead>
             <tbody>
-              <tr class="cmp__key">
-                <th scope="row">Caffeine and electrolytes in one pouch</th>
-                <td class="is-us" data-brand="ZELYTE"><svg class="cmp__ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9"/></svg><span class="visually-hidden">Yes</span></td>
-                <td data-brand="ZALT"><svg class="cmp__ic cmp__ic--no" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg><span class="visually-hidden">No</span><small>Electrolytes only</small></td>
-                <td data-brand="Wip"><svg class="cmp__ic cmp__ic--no" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg><span class="visually-hidden">No</span><small>Caffeine only</small></td>
-                <td data-brand="Ultra Energy"><svg class="cmp__ic cmp__ic--no" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg><span class="visually-hidden">No</span><small>Caffeine only</small></td>
+              <tr>
+                <th scope="row"><span class="cmp__k">Both in one pouch</span><span class="cmp__cap">Caffeine + electrolytes</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span data-cmp="us:both"></span></td>
+                <td data-brand="ZALT" data-cmp="zalt:both"></td>
+                <td data-brand="Wip" data-cmp="wip:both"></td>
+                <td data-brand="Ultra" data-cmp="ultra:both"></td>
               </tr>
               <tr>
-                <th scope="row">Caffeine per pouch</th>
-                <td class="is-us" data-brand="ZELYTE"><b data-formula="caffeine.mg">40 mg</b><small>Take 1, 2 or 3</small></td>
-                <td data-brand="ZALT">None</td>
-                <td data-brand="Wip">100 or 200 mg</td>
-                <td data-brand="Ultra Energy">180 mg</td>
+                <th scope="row"><span class="cmp__k">Dosed to stack</span><span class="cmp__cap">Caffeine per pouch</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span data-formula="caffeine.mg">40 mg</span> · take <span data-formula="dose.range">1–3</span></td>
+                <td data-brand="ZALT" data-cmp="zalt:caffeine"></td>
+                <td data-brand="Wip" data-cmp="wip:caffeine"></td>
+                <td data-brand="Ultra" data-cmp="ultra:caffeine"></td>
               </tr>
               <tr>
-                <th scope="row">Electrolytes</th>
-                <td class="is-us" data-brand="ZELYTE"><b>Sodium, chloride, potassium, magnesium</b></td>
-                <td data-brand="ZALT">Sodium, potassium</td>
-                <td data-brand="Wip">None listed</td>
-                <td data-brand="Ultra Energy">None listed</td>
+                <th scope="row"><span class="cmp__k">Electrolytes</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span data-formula="electrolytes.types">4</span> types</td>
+                <td data-brand="ZALT" data-cmp="zalt:electrolytes"></td>
+                <td data-brand="Wip" data-cmp="wip:electrolytes"></td>
+                <td data-brand="Ultra" data-cmp="ultra:electrolytes"></td>
               </tr>
               <tr>
-                <th scope="row">Pouches per tin</th>
-                <td class="is-us" data-brand="ZELYTE"><b data-formula="perTin">18</b></td>
-                <td data-brand="ZALT">15</td>
-                <td data-brand="Wip">15</td>
-                <td data-brand="Ultra Energy">15</td>
+                <th scope="row"><span class="cmp__k">Pouches per tin</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span data-formula="perTin">18</span></td>
+                <td data-brand="ZALT" data-cmp="zalt:perCan"></td>
+                <td data-brand="Wip" data-cmp="wip:perCan"></td>
+                <td data-brand="Ultra" data-cmp="ultra:perCan"></td>
               </tr>
-              <tr>
-                <th scope="row">Price per pouch</th>
-                <td class="is-us" data-brand="ZELYTE"><b data-per-pouch="from"></b></td>
-                <td data-brand="ZALT">from $0.47</td>
-                <td data-brand="Wip">from $0.42</td>
-                <td data-brand="Ultra Energy">from $0.71</td>
-              </tr>
-              <tr class="cmp__key">
-                <th scope="row">Caffeine <em>and</em> electrolytes, per serving</th>
-                <td class="is-us" data-brand="ZELYTE"><b data-per-pouch="from"></b><small>One pouch</small></td>
-                <td data-brand="ZALT">from $0.89<small>Plus a Wip pouch</small></td>
-                <td data-brand="Wip">from $0.89<small>Plus a ZALT pouch</small></td>
-                <td data-brand="Ultra Energy">from $1.18<small>Plus a ZALT pouch</small></td>
+              <tr class="cmp__main">
+                <th scope="row"><span class="cmp__k">Price for both</span><span class="cmp__cap">Per serving</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span class="cmp__p"><span class="m-sub" data-cmp="us:both:sub"></span><span class="m-one" data-cmp="us:both:one"></span></span><small>One pouch</small></td>
+                <td data-brand="ZALT"><span class="cmp__p"><span class="m-sub" data-cmp="zalt:both:sub"></span><span class="m-one" data-cmp="zalt:both:one"></span></span><small data-cmp="zalt:pair"></small></td>
+                <td data-brand="Wip"><span class="cmp__p"><span class="m-sub" data-cmp="wip:both:sub"></span><span class="m-one" data-cmp="wip:both:one"></span></span><small data-cmp="wip:pair"></small></td>
+                <td data-brand="Ultra"><span class="cmp__p"><span class="m-sub" data-cmp="ultra:both:sub"></span><span class="m-one" data-cmp="ultra:both:one"></span></span><small data-cmp="ultra:pair"></small></td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <p class="cmp__src">Competitor details are from each brand's website (<a href="https://tryzalt.com/" rel="nofollow noopener" target="_blank">tryzalt.com</a>, <a href="https://wip.com/" rel="nofollow noopener" target="_blank">wip.com</a>, <a href="https://takeultra.com/" rel="nofollow noopener" target="_blank">takeultra.com</a>), checked December 2026. "From" is the lowest listed price per pouch, before promo codes; prices change. All four are sugar-free and nicotine-free. ZALT, Wip and Ultra are trademarks of their owners, who are not affiliated with ZELYTE.</p>
+        <details class="cmp__how">
+          <summary>How we priced this</summary>
+          <div class="cmp__how-body" data-cmp-how></div>
+        </details>
     </div>
   </section>
 
@@ -423,6 +422,7 @@
 
 <script src="config.js" defer></script>
 <script src="formula.js" defer></script>
+<script src="competitors.js" defer></script>
 <script src="main.js" defer></script>
 </body>
 </html>
