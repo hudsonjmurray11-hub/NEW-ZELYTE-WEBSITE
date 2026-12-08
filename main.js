@@ -1434,6 +1434,27 @@
     if (pct > 0) $$('[data-sub-save]').forEach(function (el) { el.textContent = 'Save up to ' + pct + '%'; el.hidden = false; });
   })();
 
+  /* PRICE PER POUCH for the comparison card (index.html #compare): the
+     lowest config.js price over both packs and both purchase options,
+     divided by the pouches in it (formula.js perTin). [data-per-pouch="from"]
+     reads "from $0.50"; a bare [data-per-pouch] reads "$0.50". */
+  (function () {
+    var cells = $$('[data-per-pouch]');
+    var pouches = F && F.perTin;
+    if (!cells.length || !pouches) return;
+    var low = null;
+    ['pro', 'elite'].forEach(function (k) {
+      var p = SHOP_PRICES[k];
+      [p.one, p.sub].forEach(function (v) {
+        if (v > 0) { var each = v / (p.tins * pouches); if (low === null || each < low) low = each; }
+      });
+    });
+    if (low === null) return;
+    cells.forEach(function (el) {
+      el.textContent = (el.dataset.perPouch === 'from' ? 'from ' : '') + money(low);
+    });
+  })();
+
   /* The homepage pack cards (#packs) follow their One time / Subscribe
      toggle. 12b flips the card's class first; this listener is on the card,
      so it runs after and reads the new mode. */

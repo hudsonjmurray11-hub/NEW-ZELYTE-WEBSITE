@@ -104,6 +104,32 @@ struck-through price, `SAVE $X` chip and `SAVE UP TO X%`, and follow their
 own One time / Subscribe toggle; there the `FREE SHIPPING` tag sits in the
 chip row, as in the builder. Change a price in `config.js` and every number follows.
 
+**Comparison** (homepage `#compare`, right under the packs; styles.css 22e).
+"One pouch does both.": three stat tiles and a table of ZELYTE against ZALT,
+Wip and Ultra Energy. ZELYTE's numbers are never typed in: caffeine and
+pouches per tin are `data-formula` tokens, and its price per pouch
+(`[data-per-pouch]`, main.js 13c) is the lowest `config.js` price over both
+packs and both plans divided by the pouches in it ($45 / 90 = $0.50 today).
+
+The competitor numbers ARE typed in, from each brand's own site, checked
+2026-12-08. Recheck them before relying on them, and update the date in the
+footnote when you do:
+
+| | Caffeine | Electrolytes | Per can | "From" price per pouch |
+|---|---|---|---|---|
+| ZALT (tryzalt.com) | none | sodium, potassium | 15 | $0.47: 4 cans for $27.97 (60 pouches) |
+| Wip (wip.com) | 100 or 200 mg | none listed | 15 | $0.42: Assorted 6 Pack subscription $38.24 (90) |
+| Ultra Energy (takeultra.com) | 180 mg | none listed | 15 | $0.71: $16 a can, subscription buy 2 get 1 free ($32 / 45) |
+
+"Caffeine and electrolytes, per serving" adds the cheapest pouch that fills
+the gap: ZALT + Wip = $0.89, Ultra + ZALT = $1.18. Ultra's 15 a can comes
+from retailer and review listings; its own pages don't state it. All four are
+sugar-free and nicotine-free, which the footnote says. ZELYTE isn't the
+cheapest single pouch and the table doesn't pretend it is; it leads on
+having both in one pouch, 18 a tin, and the price of getting both. Below 768
+each row becomes a tile: ZELYTE full width in voltage, the other three one
+line each.
+
 **While `SALES_OPEN` is false** the summary ends in the email form, which
 reserves the order: section 13d writes it into the form's `data-source` and
 checks the majority flavor, and section 13 saves both with the address. In
