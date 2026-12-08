@@ -1940,6 +1940,17 @@
       /* Savings: the helpers after SHOP_PRICES (section 13c) work them out. */
       var saveEl = $('[data-order-save]', order);
 
+      /* The 5-tin subscription stepper: Today PRICE_5_SUB_FIRST, then
+         PRICE_5_SUB, then the SUB_FREE_TIN_DELIVERY-th box with a free tin.
+         The prices are [data-cfg]; only the ordinal is written here. Shown
+         for 5 tins + Subscribe only. */
+      var stepsEl = $('[data-sub-steps]', order);
+      var freeEl = stepsEl && $('[data-sub-freetin]', stepsEl);
+      if (freeEl) {
+        if (freeTinAt) freeEl.textContent = ordinal(freeTinAt) + ' box';
+        else freeEl.parentNode.hidden = true;
+      }
+
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked) return;
@@ -2001,6 +2012,7 @@
           saveEl.textContent = mine > 0 ? 'You save ' + money(mine) : '';
         }
         if (barText) barText.textContent = p.tins + ' tins \u00b7 ' + money(p[st.mode]) + (sub ? ' / month' : '');
+        if (stepsEl) stepsEl.hidden = !(sub && st.pack === 'elite' && SHOP_PRICES.elite.first > 0);
         if (termsEl) {
           termsEl.hidden = !sub;
           termsEl.textContent = sub ? renewText(st.pack) : '';

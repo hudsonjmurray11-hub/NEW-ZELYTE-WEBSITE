@@ -103,6 +103,16 @@
               </div>
               <span class="order__deal" id="o-sub-save" data-sub-save hidden></span>
             </div>
+            <!-- 5 tins + Subscribe only: what the first, later and free-tin boxes
+                 cost. Values from config.js; main.js 13d shows and fills it. -->
+            <div class="substeps" data-sub-steps hidden>
+              <ol class="substeps__list" aria-label="How the 5-tin subscription is priced">
+                <li><span class="substeps__k">Today</span> <b data-cfg="PRICE_5_SUB_FIRST"></b></li>
+                <li><span class="substeps__k">Then</span> <b data-cfg="PRICE_5_SUB"></b></li>
+                <li><b data-sub-freetin></b> <span class="substeps__k">+ free tin</span></li>
+              </ol>
+              <p class="substeps__note">Skip or cancel anytime</p>
+            </div>
             <fieldset class="order__set">
               <legend class="order__k">Flavors</legend>
               <div class="mix">

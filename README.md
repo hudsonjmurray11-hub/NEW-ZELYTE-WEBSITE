@@ -102,6 +102,12 @@ checkout opens. Starting state comes from `?pack=3|5`, `?plan=one|sub` and
 `?flavor=crispy-mint|black-cherry`, else the page's `data-flavor`, else 5
 tins split 3/2.
 
+**Subscription stepper.** On all three builders, under the One time /
+Subscribe toggle, for 5 tins + Subscribe only: "Today $36 → Then $42 → 3rd
+box + free tin", with "Skip or cancel anytime" under it (styles.css 17e).
+The prices are `data-cfg` (`PRICE_5_SUB_FIRST`, `PRICE_5_SUB`); 13d writes
+the ordinal from `SUB_FREE_TIN_DELIVERY`. Static, nothing animates.
+
 **Savings.** Worked out in `main.js` (the helpers right after `SHOP_PRICES`,
 section 13c) from the `config.js` prices, never typed in. The regular price is `PRICE_3` per tin (`PRICE_3 / 3`, $11 today).
 A pack that costs less than that many tins at the regular price shows the
