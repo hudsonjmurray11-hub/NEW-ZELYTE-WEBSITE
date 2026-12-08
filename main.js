@@ -1423,70 +1423,93 @@
   }
   var SHOP_PRICES = {
     pro:   { tins: 3, one: dollars(CFG.PRICE_3), sub: dollars(CFG.PRICE_3_SUB) },
-    elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB), first: dollars(CFG.PRICE_5_SUB_FIRST) }
+    elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
   };
 
-  /* SUBSCRIPTION TERMS, from config.js. A 5-tin subscription's first box is
-     PRICE_5_SUB_FIRST and every later one PRICE_5_SUB; its
-     SUB_FREE_TIN_DELIVERY-th box carries a free tin. Every subscription
-     ships free; so does a one-time 5-tin order. Only a one-time 3-tin order
-     pays shipping. The 13c sheet and the 13d builder both read these. */
-  var freeTinAt = parseInt(CFG.SUB_FREE_TIN_DELIVERY, 10) || 0;
-  function ordinal(n) {
-    var sfx = ['th', 'st', 'nd', 'rd'], v = n % 100;
-    return n + (sfx[(v - 20) % 10] || sfx[v] || sfx[0]);
-  }
-  function shipsFree(pack, mode) { return mode === 'sub' || pack === 'elite'; }
-  function renewText(pack) {
-    var p = SHOP_PRICES[pack];
-    var lead = p.first > 0 && p.first !== p.sub
-      ? 'Your first box is $' + p.first + ', then it renews every month at $' + p.sub
-      : 'Renews every month at $' + p.sub;
-    return lead + ', shipped free, plus any tax, until you cancel.' +
-      (pack === 'elite' && freeTinAt ? ' Your ' + ordinal(freeTinAt) + ' box comes with a free tin.' : '') +
-      ' Cancel any time from your Shopify account, before your next renewal date.';
-  }
+  /* THE OFFER, from config.js. Every subscription delivery costs the pack's
+     _SUB price at every frequency; the first box carries FIRST_BOX_BONUS_TINS
+     extra tins for free; FOUNDING_PRICE_LOCK adds the locked-price line.
+     Every subscription ships free, and so does a one-time 5-tin order: only
+     a one-time 3-tin order pays SHIP_3_ONE_TIME. The 13c sheet, the 13d
+     builder and the homepage packs all read these. */
+  var POUCHES = (F && F.perTin) || 18;
+  var bonusTins = Math.max(0, parseInt(CFG.FIRST_BOX_BONUS_TINS, 10) || 0);
+  var priceLock = CFG.FOUNDING_PRICE_LOCK === true;
+  var FREQS = (Array.isArray(CFG.FREQUENCIES_MONTHS) ? CFG.FREQUENCIES_MONTHS : [])
+    .map(function (n) { return parseInt(n, 10); })
+    .filter(function (n, i, all) { return n > 0 && n <= 12 && all.indexOf(n) === i; })
+    .slice(0, 3);
+  if (!FREQS.length) FREQS = [1];
 
-  /* SAVINGS, all from the config.js prices above, for the homepage packs and
-     the order builder (13d). The regular price is the 3-tin one-time price
-     per tin; a pack saves what it costs under that many tins at the regular
-     price. Subscribe saves (one - sub) / one. A pack card shows the regular
-     price struck through ([data-was]) and a SAVE $X chip ([data-save]); the
-     Subscribe toggle's [data-sub-save] says SAVE UP TO X%. */
-  var perTin = SHOP_PRICES.pro.one / SHOP_PRICES.pro.tins;
   function money(n) {
     n = Math.round(n * 100) / 100;
     return '$' + (n % 1 ? n.toFixed(2) : String(n));
   }
-  function savings(pack, mode) {
+  function shipsFree(pack, mode) { return mode === 'sub' || pack === 'elite'; }
+  function freqLabel(m) { return m === 1 ? 'every month' : 'every ' + m + ' months'; }
+  function freqShort(m) { return m === 1 ? 'mo' : m + ' mo'; }   // "$42 / 2 mo"
+  function firstBoxTins(pack) { return SHOP_PRICES[pack].tins + bonusTins; }
+  function subSave(pack) {
     var p = SHOP_PRICES[pack];
-    var was = Math.round(perTin * p.tins * 100) / 100;
-    return { was: was, save: Math.round((was - p[mode]) * 100) / 100 };
+    return p.one > 0 && p.sub > 0 ? Math.round((p.one - p.sub) * 100) / 100 : 0;
   }
-  function paintSave(packEl, pack, mode) {
-    var sv = savings(pack, mode);
-    var on = sv.save > 0;
-    var wasEl = $('[data-was]', packEl), chip = $('[data-save]', packEl);
-    if (wasEl) { wasEl.hidden = !on; wasEl.textContent = on ? money(sv.was) : ''; }
-    if (chip) { chip.hidden = !on; chip.textContent = on ? 'Save ' + money(sv.save) : ''; }
+
+  /* How long a box lasts, as a usage hint: pouches per day at a frequency,
+     with a 30-day month. The tile closest to 1.5 a day is the best fit for
+     someone who takes one or two. */
+  function pouchRate(tins, m) { return tins * POUCHES / (30 * m); }
+  function usageHint(tins, m) {
+    var r = pouchRate(tins, m);
+    if (r >= 2.5) return '~3 a day';
+    if (r >= 1.7) return '~2 a day';
+    if (r >= 1.25) return '~1–2 a day';
+    if (r >= 0.85) return '~1 a day';
+    return '~' + Math.max(1, Math.round(r * 7)) + ' a week';
   }
-  (function () {
-    var pct = 0;
-    ['pro', 'elite'].forEach(function (k) {
-      var p = SHOP_PRICES[k];
-      if (p.one > 0) pct = Math.max(pct, Math.round((p.one - p.sub) / p.one * 100));
+  function bestFit(tins) {
+    var best = FREQS[0];
+    FREQS.forEach(function (m) {
+      if (Math.abs(pouchRate(tins, m) - 1.5) < Math.abs(pouchRate(tins, best) - 1.5)) best = m;
     });
-    if (pct > 0) $$('[data-sub-save]').forEach(function (el) { el.textContent = 'Save up to ' + pct + '%'; el.hidden = false; });
-  })();
+    return best;
+  }
+
+  /* The full auto-renewal disclosure (the order builder's "Terms" and the
+     checkout sheet). The short line next to the button says the same in
+     one sentence. */
+  function renewText(pack, every) {
+    var p = SHOP_PRICES[pack];
+    every = every || FREQS[0];
+    var first = bonusTins
+      ? 'Your first box is ' + firstBoxTins(pack) + ' tins (' + p.tins + ' + ' + bonusTins + ' free) for ' + money(p.sub) + '. Then it renews '
+      : 'Renews ';
+    return first + freqLabel(every) + ' at ' + money(p.sub) + ' for ' + p.tins + ' tins, shipped free, plus any tax, until you cancel.' +
+      (priceLock ? ' Founding price: ' + money(p.sub) + ', locked while you stay subscribed.' : '') +
+      ' Skip, swap or cancel any time from your account, before your next renewal date.';
+  }
+
+  /* PACK CARDS (homepage and order builder). Subscribe shows the saving
+     against the same pack bought once: a "vs $50 one time" line
+     ([data-vs]) and a SAVE $X chip ([data-save]). One time shows neither.
+     The FREE SHIPPING chip ([data-freeship]) shows whenever that pack and
+     plan ship free. At most these two chips, never a struck-through price. */
+  function paintPack(packEl, pack, mode) {
+    var p = SHOP_PRICES[pack], save = subSave(pack);
+    var sub = mode === 'sub' && save > 0;
+    var vs = $('[data-vs]', packEl), chip = $('[data-save]', packEl), ship = $('[data-freeship]', packEl);
+    if (vs) { vs.hidden = !sub; vs.textContent = sub ? 'vs ' + money(p.one) + ' one time' : ''; }
+    if (chip) { chip.hidden = !sub; chip.textContent = sub ? 'Save ' + money(save) : ''; }
+    if (ship) ship.hidden = !shipsFree(pack, mode);
+  }
 
   /* The homepage pack cards (#packs) follow their One time / Subscribe
      toggle. 12b flips the card's class first; this listener is on the card,
      so it runs after and reads the new mode. */
   if (packCard) {
     var paintHomePacks = function () {
-      var mode = packCard.classList.contains('is-mode-sub') ? 'sub' : 'one';
+      var mode = packCard.classList.contains('is-mode-one') ? 'one' : 'sub';
       packIns.forEach(function (r) {
-        if (packCard.contains(r)) paintSave(r.closest('.pack'), r.value, mode);
+        if (packCard.contains(r)) paintPack(r.closest('.pack'), r.value, mode);
       });
     };
     paintHomePacks();
@@ -1502,7 +1525,7 @@
   if (bundles && salesOpen) {
     (function () {
       var sheet = null, panel = null, lastFocus = null;
-      var state = { pack: 'pro', mode: 'one', mint: 0, cherry: 0 };
+      var state = { pack: 'pro', mode: 'one', every: FREQS[0], mint: 0, cherry: 0 };
       var ui = {};
       var activeCheckout = null;
 
@@ -1515,7 +1538,7 @@
 
       document.addEventListener('zelyte:checkout', function (e) {
         var d = e.detail || {};
-        open(d.pack, d.mode, e.target && e.target.focus ? e.target : null, { mint: d.mint, cherry: d.cherry });
+        open(d.pack, d.mode, e.target && e.target.focus ? e.target : null, { mint: d.mint, cherry: d.cherry }, d.every);
       });
 
       function split(tins) {
@@ -1644,36 +1667,37 @@
           var on = b.dataset.mode === state.mode;
           b.classList.toggle('is-on', on);
           b.setAttribute('aria-pressed', on ? 'true' : 'false');
-          b.disabled = !!activeCheckout || (b.dataset.mode === 'sub' && !sellingPlan(state.pack));
-          if (b.dataset.mode === 'sub') b.title = sellingPlan(state.pack) ? '' : 'Subscriptions are not available yet.';
+          b.disabled = !!activeCheckout || (b.dataset.mode === 'sub' && !sellingPlan(state.pack, state.every));
+          if (b.dataset.mode === 'sub') b.title = sellingPlan(state.pack, state.every) ? '' : 'Subscriptions are not available yet.';
         });
         ui.go.disabled = !!activeCheckout;
         ui.go.setAttribute('aria-busy', activeCheckout ? 'true' : 'false');
-        ui.price.textContent = '$' + p[state.mode] + (sub ? ' / month' : '') +
-          (shipsFree(state.pack, state.mode) ? ' \u00b7 free shipping' : ' + shipping');
+        ui.price.textContent = money(p[state.mode]) + (sub ? ' / ' + freqShort(state.every) : '') +
+          (shipsFree(state.pack, state.mode) ? ' \u00b7 free shipping' : ' + ' + (CFG.SHIP_3_ONE_TIME || '') + ' shipping');
         /* The auto-renewal disclosure sits next to the button that agrees to
            it, in plain words, before any payment — which is what the FTC's
            negative-option rule and the state auto-renewal laws ask for. */
         ui.terms.textContent = sub
-          ? renewText(state.pack)
+          ? renewText(state.pack, state.every)
           : 'One delivery. Shipping options and charges are shown at checkout before you pay.';
         ui.go.textContent = sub ? 'Subscribe' : 'Checkout';
       }
 
-      function open(pack, mode, from, mix) {
+      function open(pack, mode, from, mix, every) {
         if (!SHOP_PRICES[pack]) return;
         document.dispatchEvent(new Event('zelyte:open-pack'));
         if (!sheet) build();
         cancelCheckout();
+        every = FREQS.indexOf(Number(every)) > -1 ? Number(every) : FREQS[0];
         var requestedSubscription = mode === 'sub';
-        if (requestedSubscription && !sellingPlan(pack)) mode = 'one';
+        if (requestedSubscription && !sellingPlan(pack, every)) mode = 'one';
         /* A mix from the order builder is used as is, if it adds up. */
         var tins = SHOP_PRICES[pack].tins;
         var s = mix && mix.mint >= 0 && mix.cherry >= 0 && mix.mint + mix.cherry === tins ? mix : split(tins);
-        state = { pack: pack, mode: mode, mint: s.mint, cherry: s.cherry };
+        state = { pack: pack, mode: mode, every: every, mint: s.mint, cherry: s.cherry };
         paint();
         say(requestedSubscription && mode === 'one'
-          ? 'Subscriptions are not available yet. You can order this pack once.'
+          ? 'Subscriptions are not available yet ' + freqLabel(every) + '. You can order this pack once.'
           : ui.micro);
         lastFocus = from || document.activeElement;
         sheet.hidden = false;
@@ -1706,9 +1730,16 @@
         return new RegExp('^gid://shopify/' + type + '/[1-9]\\d*$').test(id) ? id : null;
       }
 
-      function sellingPlan(pack) {
+      /* SELLING_PLAN is one plan per pack per frequency:
+         { pro: { 1: id, 2: id, 3: id }, ... }. An empty slot is a frequency
+         Shopify does not sell yet. A plain id per pack (the old shape) is a
+         monthly plan. */
+      function sellingPlan(pack, every) {
         var shop = CFG.SHOP || {};
-        return shopId(shop.SELLING_PLAN && shop.SELLING_PLAN[pack], 'SellingPlan');
+        var plans = shop.SELLING_PLAN && shop.SELLING_PLAN[pack];
+        every = Number(every) || 1;
+        var id = plans && typeof plans === 'object' ? plans[every] : (every === 1 ? plans : null);
+        return shopId(id, 'SellingPlan');
       }
 
       function shopDomain(value) {
@@ -1754,7 +1785,7 @@
         var domain = shopDomain(shop.DOMAIN);
         var variant = shopId(shop.VARIANTS && shop.VARIANTS[state.pack] &&
           shop.VARIANTS[state.pack][state.mint + '-' + state.cherry], 'ProductVariant');
-        var plan = state.mode === 'sub' ? sellingPlan(state.pack) : null;
+        var plan = state.mode === 'sub' ? sellingPlan(state.pack, state.every) : null;
         if (state.mode === 'sub' && !plan) {
           say('Subscriptions are not available yet. Choose One time to order this pack.', 'error');
           return;
@@ -1943,17 +1974,6 @@
       /* Savings: the helpers after SHOP_PRICES (section 13c) work them out. */
       var saveEl = $('[data-order-save]', order);
 
-      /* The 5-tin subscription stepper: Today PRICE_5_SUB_FIRST, then
-         PRICE_5_SUB, then the SUB_FREE_TIN_DELIVERY-th box with a free tin.
-         The prices are [data-cfg]; only the ordinal is written here. Shown
-         for 5 tins + Subscribe only. */
-      var stepsEl = $('[data-sub-steps]', order);
-      var freeEl = stepsEl && $('[data-sub-freetin]', stepsEl);
-      if (freeEl) {
-        if (freeTinAt) freeEl.textContent = ordinal(freeTinAt) + ' box';
-        else freeEl.parentNode.hidden = true;
-      }
-
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked) return;
@@ -1977,7 +1997,7 @@
         var sub = st.mode === 'sub';
         radios.forEach(function (r) {
           r.checked = r.value === st.pack;
-          paintSave(r.closest('.pack'), r.value, st.mode);
+          paintPack(r.closest('.pack'), r.value, st.mode);
         });
         syncPacks();
         card.classList.toggle('is-mode-sub', sub);
@@ -2010,15 +2030,14 @@
         if (priceEl) priceEl.textContent = money(p[st.mode]);
         if (perEl) perEl.textContent = sub ? ' / month' : '';
         if (saveEl) {
-          var mine = savings(st.pack, st.mode).save;
+          var mine = st.mode === 'sub' ? subSave(st.pack) : 0;
           saveEl.hidden = !(mine > 0);
           saveEl.textContent = mine > 0 ? 'You save ' + money(mine) : '';
         }
         if (barText) barText.textContent = p.tins + ' tins \u00b7 ' + money(p[st.mode]) + (sub ? ' / month' : '');
-        if (stepsEl) stepsEl.hidden = !(sub && st.pack === 'elite' && SHOP_PRICES.elite.first > 0);
         if (termsEl) {
           termsEl.hidden = !sub;
-          termsEl.textContent = sub ? renewText(st.pack) : '';
+          termsEl.textContent = sub ? renewText(st.pack, FREQS[0]) : '';
         }
         if (form) {
           form.dataset.source = 'order:' + p.tins + ':mint' + st.mint + '-cherry' + st.cherry + ':' + st.mode;
@@ -2163,9 +2182,8 @@
       '. ZELYTE is one pouch.'));
     var left = [];
     C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
-    var e = SHOP_PRICES.elite;
-    if (e.first > 0 && e.first !== e.sub) left.push("our own $" + e.first + ' first 5-tin box (we use $' + e.sub + ')');
-    if (left.length) notes.appendChild(node('li', 'Left out on purpose: ' + left.join('; ') + '.'));
+    notes.appendChild(node('li', "We left out our first-box bonus tin and every brand's first-order promos" +
+      (left.length ? ' (' + left.join('; ') + ')' : '') + '.'));
     C.order.forEach(function (id) {
       var s = C.brands[id].subscribe || {};
       if (s.promo) notes.appendChild(node('li', C.brands[id].name + "'s price is a " + s.promo + ' (' + s.promoPct + '% off at ' + s.promoMinCans + '+ cans; $' + s.listPerCan + ' a can before it). ' + (C.brands[id].oneTime ? '' : 'It sells by subscription only.')));

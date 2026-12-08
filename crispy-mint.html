@@ -110,14 +110,14 @@
                 <label class="pack" for="o-pack-3">
                   <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro" aria-labelledby="o-pack-3-n o-save-3">
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins: <s class="pack__was" data-was aria-hidden="true" hidden></s></span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></span>
-                  <span class="pack__chips"><span class="pack__save" id="o-save-3" data-save hidden></span><span class="pack__tag m-sub">Free shipping</span></span>
+                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></span>
+                  <span class="pack__chips"><span class="pack__save" id="o-save-3" data-save hidden></span><span class="pack__tag" data-freeship>Free shipping</span></span>
                 </label>
                 <label class="pack is-picked" for="o-pack-5">
                   <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" aria-labelledby="o-pack-5-n o-save-5 o-tag-5" checked>
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins: <s class="pack__was" data-was aria-hidden="true" hidden></s></span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></span>
-                  <span class="pack__chips"><span class="pack__save" id="o-save-5" data-save hidden></span><span class="pack__tag" id="o-tag-5">Free shipping</span></span>
+                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></span>
+                  <span class="pack__chips"><span class="pack__save" id="o-save-5" data-save hidden></span><span class="pack__tag" id="o-tag-5" data-freeship>Free shipping</span></span>
                 </label>
               </div>
             </fieldset>
@@ -127,16 +127,6 @@
                 <button class="mode__btn" type="button" data-mode="sub" aria-pressed="false" aria-describedby="o-sub-save">Subscribe</button>
               </div>
               <span class="order__deal" id="o-sub-save" data-sub-save hidden></span>
-            </div>
-            <!-- 5 tins + Subscribe only: what the first, later and free-tin boxes
-                 cost. Values from config.js; main.js 13d shows and fills it. -->
-            <div class="substeps" data-sub-steps hidden>
-              <ol class="substeps__list" aria-label="How the 5-tin subscription is priced">
-                <li><span class="substeps__k">Today</span> <b data-cfg="PRICE_5_SUB_FIRST"></b></li>
-                <li><span class="substeps__k">Then</span> <b data-cfg="PRICE_5_SUB"></b></li>
-                <li><b data-sub-freetin></b> <span class="substeps__k">+ free tin</span></li>
-              </ol>
-              <p class="substeps__note">Skip or cancel anytime</p>
             </div>
             <fieldset class="order__set">
               <legend class="order__k">Flavors</legend>

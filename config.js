@@ -30,8 +30,9 @@
 
    SHOP configures the custom Storefront Cart API checkout, without a Buy
    Button embed. DOMAIN is the Shopify host; VARIANTS maps mint-cherry tin
-   counts to public variant IDs. SELLING_PLAN holds a monthly plan per pack;
-   0 keeps subscription checkout unavailable until its plan is configured.
+   counts to public variant IDs. SELLING_PLAN holds one plan per pack per
+   delivery frequency; an empty slot keeps that frequency from checking out
+   until its plan is configured.
    STOREFRONT_TOKEN is optional and may contain only a PUBLIC Storefront token.
    Never put Admin tokens, private Storefront tokens, or app secrets here.
    Shopify prices and validates the actual cart. No payment data touches this
@@ -46,16 +47,23 @@
 window.ZELYTE_CONFIG = {
   CTA_LABEL: 'Get early access',   // later becomes 'Preorder'
   CTA_HREF: '/shop.html',          // the order page: pack, purchase option and flavor mix
-  /* PRICES. Shopify selling plans must match these numbers: the site only
-     displays them, Shopify charges them. PRICE_5_SUB_FIRST is the first
-     delivery of a 5-tin subscription only; every later delivery is
-     PRICE_5_SUB. SUB_FREE_TIN_DELIVERY is the 5-tin subscription delivery
-     that comes with a free tin (3 = the 3rd box). Shipping is free on 5 tins
-     and on every subscription; only a one-time 3-tin order pays for it. */
+  /* PRICES AND THE OFFER. Shopify selling plans must match these numbers:
+     the site only displays them, Shopify charges them. Every subscription
+     delivery costs PRICE_3_SUB / PRICE_5_SUB, at every frequency.
+     FIRST_BOX_BONUS_TINS: extra free tins in a subscriber's FIRST box only
+       (1 = 5-tin plan gets 6 tins, 3-tin plan gets 4); 0 turns it off.
+     FOUNDING_PRICE_LOCK: show "Founding price: $42, locked while you stay
+       subscribed." Only true if no automatic increase will ever hit them.
+     FREQUENCIES_MONTHS: the delivery choices, in months, at most 3.
+     Shipping is free on 5 tins and on every subscription; only a one-time
+     3-tin order pays SHIP_3_ONE_TIME. */
   PRICE_3: '$33', PRICE_3_SUB: '$29',
-  PRICE_5: '$50', PRICE_5_SUB: '$42', PRICE_5_SUB_FIRST: '$36',
-  SUB_FREE_TIN_DELIVERY: 3,
-  SHIPPING_LINE: 'Free US shipping on 5 tins and on every subscription. A one-time order of 3 tins ships for $4.99.',
+  PRICE_5: '$50', PRICE_5_SUB: '$42',
+  FIRST_BOX_BONUS_TINS: 1,
+  FOUNDING_PRICE_LOCK: true,
+  FREQUENCIES_MONTHS: [1, 2, 3],
+  SHIP_3_ONE_TIME: '$4.99',
+  SHIPPING_LINE: '',   // written from SHIP_3_ONE_TIME below
   SHIP_DATE: 'January 2027',
 
   SUPABASE_URL: 'https://yyutliqftvhmkvxgwpxz.supabase.co',
@@ -67,7 +75,16 @@ window.ZELYTE_CONFIG = {
       pro:   { '3-0': '67686179602799', '2-1': '67686179635567', '1-2': '67686179668335', '0-3': '67686179701103' },
       elite: { '5-0': '67686181732719', '4-1': '67686181765487', '3-2': '67686181798255', '2-3': '67686181831023', '1-4': '67686182486383', '0-5': '67686182519151' }
     },
-    SELLING_PLAN: { pro: '708485579119', elite: '708485611887' }
+    /* One Shopify selling plan per pack per frequency (months). The two
+       existing plans are monthly. TODO: create the 2- and 3-month plans in
+       Shopify and paste their IDs; an empty slot means that frequency
+       cannot check out yet. */
+    SELLING_PLAN: {
+      pro:   { 1: '708485579119', 2: '', 3: '' },
+      elite: { 1: '708485611887', 2: '', 3: '' }
+    }
   },
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5dXRsaXFmdHZobWt2eGd3cHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4NjgzNDgsImV4cCI6MjEwMTQ0NDM0OH0.9ZAxg-CEoR1h9SKeHbyPJY6F9CNil4rdhK3BeHmGETw'
 };
+window.ZELYTE_CONFIG.SHIPPING_LINE = 'Free US shipping on 5 tins and on every subscription. A one-time order of 3 tins ships for ' +
+  window.ZELYTE_CONFIG.SHIP_3_ONE_TIME + '.';

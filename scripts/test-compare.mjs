@@ -41,6 +41,9 @@ test('price for both, Subscribe and Buy once', () => {
   assert.deepEqual(row('one'), ['$0.56', '$1.04', '$1.04', null]);   // Ultra: subscription only
 });
 
-test('ZELYTE uses the ongoing price, never the $36 first box', () => {
+test('ZELYTE uses the ongoing subscription price; the first-box bonus tin is left out', () => {
   assert.equal(R.us.sub.how, '5 tins, $42 / 90 pouches');
+  const notes = main.slice(main.indexOf('/* 13e.'));
+  assert.ok(notes.includes("We left out our first-box bonus tin and every brand's first-order promos"));
+  assert.ok(!/\$36|first 5-tin box/.test(notes));
 });

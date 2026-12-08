@@ -33,7 +33,7 @@ function shop() {
     variants[pack] = {};
     for (let mint = tins; mint >= 0; mint--) variants[pack][`${mint}-${tins - mint}`] = String(next++);
   }
-  return { DOMAIN: 'zelyte-test.myshopify.com', VARIANTS: variants, SELLING_PLAN: { pro: '901', elite: '902' } };
+  return { DOMAIN: 'zelyte-test.myshopify.com', VARIANTS: variants, SELLING_PLAN: { pro: { 1: '901', 2: '903', 3: '' }, elite: { 1: '902', 2: '904', 3: '' } } };
 }
 function success(body) {
   const line = body.variables.input.lines[0];
@@ -50,7 +50,9 @@ function setup({ config = shop(), fetchImpl, salesOpen = true } = {}) {
   let timerId = 0;
   const context = {
     CFG: { SALES_OPEN: salesOpen, SHOP: config }, SHOP_PRICES: prices, SHOP_SHIP: { standard: 5, express: 15 },
-    shipsFree: (pack, mode) => mode === 'sub' || pack === 'elite', renewText: pack => 'Renews: ' + pack,
+    shipsFree: (pack, mode) => mode === 'sub' || pack === 'elite', renewText: (pack, every) => 'Renews: ' + pack + ' ' + every,
+    FREQS: [1, 2, 3], money: n => '$' + n, freqShort: m => m === 1 ? 'mo' : m + ' mo',
+    freqLabel: m => m === 1 ? 'every month' : 'every ' + m + ' months',
     bundles: element(), location: { pathname: '/index.html' }, URL, AbortController, Event,
     document: { createElement: element, body: element(), activeElement: element(), addEventListener() {},
       dispatchEvent(event) { events.push(event.type); } },
@@ -119,6 +121,40 @@ test('missing subscription defaults to one-time with clear UI and blocks forced 
   await env.api.checkout();
   assert.equal(env.calls.length, 0);
   assert.match(env.api.ui.status.textContent, /Choose One time/);
+});
+
+test('each delivery frequency uses its own selling plan; an empty slot cannot check out', async () => {
+  const env = setup();
+  env.api.open('elite', 'sub', null, null, 2);
+  assert.equal(env.api.getState().every, 2);
+  assert.match(env.api.ui.price.textContent, /\/ 2 mo/);
+  assert.equal(env.api.ui.terms.textContent, 'Renews: elite 2');
+  await env.api.checkout();
+  assert.equal(env.calls.at(-1).body.variables.input.lines[0].sellingPlanId, 'gid://shopify/SellingPlan/904');
+  env.api.open('pro', 'sub', null, null, 2);
+  await env.api.checkout();
+  assert.equal(env.calls.at(-1).body.variables.input.lines[0].sellingPlanId, 'gid://shopify/SellingPlan/903');
+  // Every 3 months has no plan yet: the sheet falls back to one time and refuses a forced subscription.
+  env.api.open('elite', 'sub', null, null, 3);
+  assert.equal(env.api.getState().mode, 'one');
+  assert.match(env.api.ui.status.textContent, /not available yet every 3 months/);
+  env.api.getState().mode = 'sub';
+  const before = env.calls.length;
+  await env.api.checkout();
+  assert.equal(env.calls.length, before);
+  // A frequency that is not offered falls back to the first one.
+  env.api.open('elite', 'sub', null, null, 9);
+  assert.equal(env.api.getState().every, 1);
+});
+
+test('a legacy single plan id per pack still works, as the monthly plan only', async () => {
+  const config = shop(); config.SELLING_PLAN = { pro: '901', elite: '902' };
+  const env = setup({ config });
+  env.api.open('elite', 'sub', null, null, 1);
+  await env.api.checkout();
+  assert.equal(env.calls.at(-1).body.variables.input.lines[0].sellingPlanId, 'gid://shopify/SellingPlan/902');
+  env.api.open('elite', 'sub', null, null, 2);
+  assert.equal(env.api.getState().mode, 'one');
 });
 
 test('the order builder hands over its mix; a mix that does not add up falls back to the even split', async () => {
