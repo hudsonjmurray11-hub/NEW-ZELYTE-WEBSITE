@@ -551,6 +551,16 @@ a mono clock beside the heading. The clock and the bar (section 6b) count
 00:00 to 25:00 over six seconds the first time the ruler is half on screen,
 once. They are authored at 25:00 with a full bar.
 
+**The loader** (every page, every load and reload; main.js section 3,
+styles.css section 07) is the one from the previous live site: blank asphalt,
+the 3D Strike turns exactly once in 1.1s and lands where it started, the
+overlay fades in 300ms and the page rises 14px. Then it is gone: the spin is a
+single requestAnimationFrame run that stops at 360deg, and the `#loader` node
+is removed after the fade, so nothing keeps animating
+(`document.getAnimations()` is empty about half a second later). The waitlist
+popup's 5-second timer starts after the reveal. Without JS the loader never
+shows; if main.js fails to run, a one-shot CSS failsafe clears it at 3s.
+
 **Reveals.** One fade per card as it arrives: opacity plus a 16px rise over
 360ms, once (`.reveal`, styles.css section 20). Anything already on screen at
 load appears at once.

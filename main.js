@@ -12,7 +12,7 @@
      1c. Site config                  6c. The pouches
      2. Nav height                    12b. One time / Subscribe
      2b. Sticky mobile CTA            12c. Pick a pack
-     3. Ready                         13. Email capture
+     3. Loader                        13. Email capture
      4. Reveals                       13b. Waitlist popup
      5. Mobile menu + accordion       13c. Pack sheet + checkout
                                       13d. The order builder
@@ -26,6 +26,24 @@
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var root = document.documentElement;
+
+  /* The Strike, traced from the mark (552x754). The loader (section 3)
+     stacks it into a 3D extrusion. */
+  var STRIKE = 'M207.5,754.0 L35.0,753.5 L139.0,632.5 L248.0,508.5 L263.0,489.5 L0.5,489.0 L0.0,487.5 L214.0,267.5 L323.0,152.5 L342.0,130.5 L129.5,130.0 L1.0,0.5 L495.5,0.0 L509.5,3.0 L519.5,8.0 L530.5,16.0 L542.0,29.5 L548.0,40.5 L550.0,51.5 L552.0,54.5 L552.0,75.5 L550.0,79.5 L548.0,90.5 L543.0,100.5 L527.0,122.5 L484.0,171.5 L371.0,292.5 L308.0,357.5 L320.5,359.0 L546.5,358.0 L550.0,359.5 Z';
+
+  function strikeSvg(cls, z) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 552 754');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('focusable', 'false');
+    s.setAttribute('class', cls);
+    if (z !== undefined) s.style.transform = 'translateZ(' + z.toFixed(2) + 'px)';
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', STRIKE);
+    s.appendChild(p);
+    return s;
+  }
+
 
   /* 1b. FORMULA — HYDRATE + DRIFT CHECK ------------------------------------
      formula.js is the single source of truth. Every formula number in the
@@ -280,9 +298,73 @@
   }
 
 
-  /* 3. READY ---------------------------------------------------------------
-     There is no loader. The page is ready as soon as this runs. */
-  root.classList.add('is-ready');
+  /* 3. LOADER -------------------------------------------------------------
+     Blank asphalt, the Strike turns exactly one revolution and lands where
+     it started, then the page fades up. Plays on every page load and reload.
+
+     Then it is GONE, not hidden: the spin is one requestAnimationFrame run
+     that stops at 360deg, and once the overlay has faded the whole #loader
+     node is removed, so nothing keeps animating or compositing behind the
+     page. Reduced motion skips it. Without JS the CSS never shows it, and
+     if this script fails to run, a one-shot CSS failsafe clears it at 3s.
+     ---------------------------------------------------------------------- */
+  var loader = $('#loader');
+  var loaderMark = $('#loader-mark');
+
+  /* Callbacks that must not start counting until the page is actually visible.
+     Section 13b's five-second timer is the reason this exists: started at parse
+     it would spend part of its wait behind the overlay. */
+  var onPageReady = [];
+
+  function revealPage() {
+    root.classList.add('is-ready');
+    if (loader) loader.classList.add('is-done');
+    onPageReady.forEach(function (fn) { fn(); });
+    onPageReady.length = 0;
+  }
+
+  function removeLoader() {
+    if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+    loader = loaderMark = null;
+  }
+
+  function buildExtrusion(host, layers, depthRatio) {
+    var h = host.clientHeight || host.parentNode.clientHeight;
+    if (!h) return;
+    var depth = h * depthRatio;
+    host.textContent = '';
+    for (var i = 0; i < layers; i++) {
+      var z = -depth / 2 + depth * (i / (layers - 1));
+      host.appendChild(strikeSvg(
+        'mark3d__l' + (i === 0 || i === layers - 1 ? ' mark3d__l--face' : ''), z));
+    }
+  }
+
+  if (!loader || !loaderMark || reduced) {
+    removeLoader();
+    revealPage();
+  } else {
+    buildExtrusion(loaderMark, 12, 0.18);
+    var LOAD_MS = 1100;
+    var start = null;
+    // easeInOutCubic-ish: decisive, settles cleanly on the start angle.
+    var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+    (function spin(now) {
+      if (start === null) start = now;
+      var t = clamp((now - start) / LOAD_MS, 0, 1);
+      loaderMark.style.setProperty('--ry', (ease(t) * 360).toFixed(2) + 'deg');
+      if (t < 1) { requestAnimationFrame(spin); return; }
+      // Done: land exactly where it began, release the layer, and never
+      // request another frame.
+      loaderMark.style.setProperty('--ry', '0deg');
+      loaderMark.style.willChange = 'auto';
+      var gone = setTimeout(removeLoader, 400);
+      loader.addEventListener('transitionend', function (e) {
+        if (e.target === loader && e.propertyName === 'opacity') { clearTimeout(gone); removeLoader(); }
+      });
+      revealPage();
+    })(performance.now());
+  }
 
 
   /* 4. REVEALS --------------------------------------------------------------
@@ -1274,7 +1356,8 @@
         timer = setTimeout(openPopup, 5000);
       }
 
-      startTimer();
+      if (root.classList.contains('is-ready')) startTimer();
+      else onPageReady.push(startTimer);
 
       if (window.matchMedia('(pointer: fine)').matches) {
         document.addEventListener('mouseout', onExitIntent);

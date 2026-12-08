@@ -216,6 +216,40 @@ p{max-width:68ch}
 .split--dark .split__labels{color:var(--frost)}
 
 
+/* 07 LOADER ===============================================================
+   Blank asphalt, the Strike turns one full revolution, lands where it
+   started, then the page fades up (main.js section 3). It shows only with
+   JS (html.js): without JS nothing ever covers the page. If main.js fails
+   to run, the one-shot failsafe below clears the overlay at 3s. main.js
+   removes the whole node after the fade, so nothing keeps animating.
+   ========================================================================== */
+.loader{
+  position:fixed;inset:0;z-index:1000;
+  background:var(--asphalt);
+  display:none;align-items:center;justify-content:center;
+  transition:opacity 300ms var(--ease),visibility 300ms;
+}
+html.js .loader{display:flex;animation:loader-failsafe 1ms 3s forwards}
+@keyframes loader-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
+.loader__mark{position:relative;width:clamp(74px,11vw,116px);aspect-ratio:var(--strike-ratio);perspective:1000px}
+.mark3d{
+  position:absolute;inset:0;transform-style:preserve-3d;
+  transform:rotateY(var(--ry,0deg));will-change:transform;
+}
+/* Stacked flat layers fake the extrusion. Two flat fills, no shading,
+   so the form reads dimensional without a single gradient. */
+.mark3d__l{position:absolute;inset:0;width:100%;height:100%;fill:var(--iron)}
+.mark3d__l--face{fill:var(--chalk)}
+.loader.is-done{opacity:0;visibility:hidden;pointer-events:none}
+/* The overlay alone hides the page. Deliberately NOT opacity:0 on the body's
+   children: elements at zero opacity are never LCP candidates. The page
+   paints immediately behind the overlay and is revealed by the overlay
+   fading out, with one 14px rise. The fill is backwards, not both, so when
+   the rise ends nothing is left applied to <main>. */
+html.js.is-ready main{animation:page-rise 480ms var(--ease) backwards}
+@keyframes page-rise{from{transform:translateY(14px)}to{transform:none}}
+
+
 /* 08 FLOATING NAV =========================================================
    The SHELL (.nav) is fixed and transparent; the PILL (.nav__inner) carries
    the chalk. main.js measures nav.offsetHeight into --nav-h, which sets the
@@ -968,6 +1002,7 @@ html.js .reveal.is-now{transition:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   html.js .reveal{opacity:1;transform:none}
+  html.js .loader{display:none}
 }
 
 
