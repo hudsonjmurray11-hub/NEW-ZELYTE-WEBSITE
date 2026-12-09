@@ -199,7 +199,7 @@
        One buy box. The card carries the purchase option as a class
        (.is-mode-one / .is-mode-sub) and CSS shows the matching price, so
        with JavaScript off the one-time prices still show. -->
-  <section class="stack__card is-mode-one" id="packs" aria-labelledby="packs-h">
+  <section class="stack__card is-mode-sub" id="packs" aria-labelledby="packs-h">
     <div class="wrap reveal">
         <h2 class="display" id="packs-h">Two flavors. Pick your pack.</h2>
         <div class="flavors__grid">
@@ -221,19 +221,13 @@
           </a>
         </div>
 
-        <div class="order__modes">
-          <div class="mode" role="group" aria-label="Purchase option">
-            <button class="mode__btn is-on" type="button" data-mode="one" aria-pressed="true">One time</button>
-            <button class="mode__btn" type="button" data-mode="sub" aria-pressed="false" aria-describedby="sub-save">Subscribe</button>
-          </div>
-          <span class="order__deal" id="sub-save" data-sub-save hidden></span>
-        </div>
-        <p class="packs__sub">Subscribe and pay <span data-cfg="PRICE_3_SUB"></span> or <span data-cfg="PRICE_5_SUB"></span>.</p>
-
         <!-- Each pack is a radio card: the transparent radio covers the card, so
              a click or tap anywhere on it selects it; the CTA sits above it.
              5 tins starts selected. main.js section 12c mirrors the choice in
-             .is-picked for browsers without :has(). -->
+             .is-picked for browsers without :has(). Subscribe prices only:
+             each button opens shop.html with that pack, Subscribe and its
+             best-fit frequency (main.js, after the 13c offer helpers); One
+             time is chosen there. -->
         <div class="packs" role="radiogroup" aria-labelledby="packs-h">
           <div class="pack">
             <input class="pack__in" type="radio" name="pack" id="pick-3" value="pro" aria-labelledby="pack-3 save-3">
@@ -250,9 +244,8 @@
             <a class="btn pack__btn" data-cta data-pack="elite" aria-describedby="pack-5"></a>
           </div>
         </div>
-        <p class="packs__line" data-cfg="SHIPPING_LINE"></p>
-        <p class="packs__line">Not for you? Email us within 30 days and we'll refund your first order.</p>
-        <p class="packs__line">Mix flavors however you want.</p>
+        <p class="packs__line packs__refund">Not for you? Email us within 30 days and we'll refund your first order.</p>
+        <p class="packs__line">Mix flavors however you want. <span data-cfg="SHIPPING_LINE"></span></p>
     </div>
   </section>
 
@@ -381,6 +374,14 @@
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q6" aria-expanded="false" aria-controls="a6">Can I return it?<span class="qa__i" aria-hidden="true"></span></button></h3>
             <div class="qa__a" id="a6" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> within 30 days and we'll refund your first order.</p></div>
+          </div>
+          <div class="qa">
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">How do I skip, swap or cancel?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a7" hidden><p>From your account, any time before your next renewal.</p></div>
+          </div>
+          <div class="qa">
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q8" aria-expanded="false" aria-controls="a8">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a8" hidden><p>When you order, then on each renewal at the frequency you picked.</p></div>
           </div>
         </div>
       <div class="signup is-dark" id="signup">

@@ -1020,22 +1020,7 @@
   });
   syncPacks();
 
-  /* The homepage pack buttons open the order page with that pack and the
-     chosen purchase option already selected: /shop.html?pack=5&plan=sub. */
   var packCard = $('#packs');
-  function packHrefs() {
-    var base = ctaHref();
-    if (!packCard || !base || base.charAt(0) === '#') return;
-    var plan = packCard.classList.contains('is-mode-sub') ? 'sub' : 'one';
-    $$('[data-pack]', packCard).forEach(function (a) {
-      var n = a.dataset.pack === 'pro' ? 3 : 5;
-      a.setAttribute('href', base + (base.indexOf('?') < 0 ? '?' : '&') + 'pack=' + n + '&plan=' + plan);
-    });
-  }
-  if (packCard) {
-    packHrefs();
-    packCard.addEventListener('click', function (e) { if (e.target.closest('.mode__btn')) packHrefs(); });
-  }
 
 
   /* 13. EMAIL CAPTURE =====================================================
@@ -1546,18 +1531,21 @@
     if (ship) ship.hidden = !shipsFree(pack, mode);
   }
 
-  /* The homepage pack cards (#packs) follow their One time / Subscribe
-     toggle. 12b flips the card's class first; this listener is on the card,
-     so it runs after and reads the new mode. */
+  /* The homepage pack cards (#packs) always show the Subscribe price, and
+     each button opens the order page with that pack, Subscribe and its
+     best-fit frequency already chosen: /shop.html?pack=5&plan=sub&every=2. */
   if (packCard) {
-    var paintHomePacks = function () {
-      var mode = packCard.classList.contains('is-mode-one') ? 'one' : 'sub';
-      packIns.forEach(function (r) {
-        if (packCard.contains(r)) paintPack(r.closest('.pack'), r.value, mode);
+    packIns.forEach(function (r) {
+      if (packCard.contains(r)) paintPack(r.closest('.pack'), r.value, 'sub');
+    });
+    var packBase = ctaHref();
+    if (packBase && packBase.charAt(0) !== '#') {
+      $$('[data-pack]', packCard).forEach(function (a) {
+        var tins = SHOP_PRICES[a.dataset.pack === 'pro' ? 'pro' : 'elite'].tins;
+        a.setAttribute('href', packBase + (packBase.indexOf('?') < 0 ? '?' : '&') +
+          'pack=' + tins + '&plan=sub&every=' + bestFit(tins));
       });
-    };
-    paintHomePacks();
-    packCard.addEventListener('click', function (e) { if (e.target.closest('.mode__btn')) paintHomePacks(); });
+    }
   }
 
   var salesOpen = CFG.SALES_OPEN === true;
