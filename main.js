@@ -27,6 +27,27 @@
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var root = document.documentElement;
 
+  /* track(event, data): one place for analytics. No third-party script is
+     loaded for it. It uses whatever tool the site already has (gtag,
+     Plausible or Vercel's va, in that order) and otherwise pushes
+     { event, ...data } to window.dataLayer, where a tag manager can pick it
+     up later. On localhost it also logs to the console. Never pass an email
+     address or anything else personal in `data`. */
+  function track(event, data) {
+    var d = data || {};
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', event, d);
+      else if (typeof window.plausible === 'function') window.plausible(event, { props: d });
+      else if (typeof window.va === 'function') window.va('event', { name: event, data: d });
+      else {
+        var o = { event: event };
+        for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) o[k] = d[k];
+        (window.dataLayer = window.dataLayer || []).push(o);
+      }
+    } catch (e) { /* analytics must never break the page */ }
+    if (DEV && window.console) console.info('[ZELYTE track]', event, d);
+  }
+
   /* The Strike, traced from the mark (552x754). The loader (section 3)
      stacks it into a 3D extrusion. */
   var STRIKE = 'M207.5,754.0 L35.0,753.5 L139.0,632.5 L248.0,508.5 L263.0,489.5 L0.5,489.0 L0.0,487.5 L214.0,267.5 L323.0,152.5 L342.0,130.5 L129.5,130.0 L1.0,0.5 L495.5,0.0 L509.5,3.0 L519.5,8.0 L530.5,16.0 L542.0,29.5 L548.0,40.5 L550.0,51.5 L552.0,54.5 L552.0,75.5 L550.0,79.5 L548.0,90.5 L543.0,100.5 L527.0,122.5 L484.0,171.5 L371.0,292.5 L308.0,357.5 L320.5,359.0 L546.5,358.0 L550.0,359.5 Z';
@@ -242,6 +263,19 @@
   measureNav();
   if (window.ResizeObserver && nav) new ResizeObserver(measureNav).observe(nav);
 
+
+  /* CTA links (nav, sticky bar, homepage packs and the rest). The order
+     builder's own buttons and its sticky bar report with the full selection
+     from section 13d instead. */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-cta],#packs a[data-pack],.cta-bar .btn');
+    if (!a || a.closest('.cta-bar--order')) return;
+    var where = a.closest('.cta-bar') ? 'bar' : a.closest('#nav') ? 'nav' : a.closest('#packs') ? 'packs'
+      : (a.closest('section[id]') || { id: 'page' }).id;
+    var d = { where: where, href: a.getAttribute('href') || '', page: location.pathname };
+    if (a.dataset.pack) d.pack = a.dataset.pack;
+    track('cta_clicked', d);
+  });
 
   /* 2b. STICKY MOBILE CTA -------------------------------------------------
      Below 820 the stylesheet hides .nav__cta and shows #cta-bar instead. The
@@ -1159,6 +1193,9 @@
       btn.disabled = true;
       say('Submitting…');
       saveEmail(email, flavor, source, extra).then(function (res) {
+        /* The selection, never the address. */
+        track('email_submitted', isOrder && orderSnap ? orderSnap('order')
+          : { source: source || '', flavor: flavor, page: location.pathname });
         if (isOrder) {
           rememberPopup('signed');
           form.hidden = true;
@@ -1960,6 +1997,7 @@
      ====================================================================== */
   var order = $('[data-order]');
   var orderChoice = null;   // section 13 reads it when the order form submits
+  var orderSnap = null;     // the same choice for analytics (section 1 track)
   if (order) {
     (function () {
       var card = order.closest('.stack__card') || order;
@@ -2039,6 +2077,7 @@
           else if (d > 0 && st[other] > 0) { st[k]++; st[other]--; }
           else return;
           changed();
+          track('flavor_changed', snap());
         });
       });
 
@@ -2062,6 +2101,7 @@
             if (!input.checked) return;
             st.every = m; st.everyChosen = true;
             changed();
+            track('frequency_selected', snap());
           });
           tiles.push({ m: m, lab: lab, input: input, hint: hint, best: best });
         });
@@ -2077,6 +2117,7 @@
           st.cherry = tins - st.mint;
           if (!st.everyChosen) st.every = bestFit(tins);
           changed();
+          track('pack_selected', snap());
         });
       });
       planIns.forEach(function (r) {
@@ -2084,6 +2125,7 @@
           if (!r.checked) return;
           st.mode = r.value === 'sub' ? 'sub' : 'one';
           changed();
+          track('plan_selected', snap());
         });
       });
       if (ui.tlink && ui.terms) {
@@ -2238,6 +2280,20 @@
           url: siteOrigin() + '/shop.html?' + query()
         };
       };
+      /* The selection as analytics sees it (section 1 track): no email. */
+      function snap(where) {
+        var c = orderChoice(), d = {
+          pack: c.pack, tins: SHOP_PRICES[c.pack].tins, plan: c.plan, every: c.every,
+          mint: c.mint, cherry: c.cherry, page: location.pathname
+        };
+        if (where) d.where = where;
+        return d;
+      }
+      orderSnap = snap;
+      var mainBtn = form && $('[data-order-btn]', form);
+      if (mainBtn) mainBtn.addEventListener('click', function () { track('cta_clicked', snap('order')); });
+      var fromBar = false;   // the bar clicks `go` when sales are open: one event, from the bar
+      if (go) go.addEventListener('click', function () { track('cta_clicked', snap(fromBar ? 'bar' : 'order')); });
 
       if (salesOpen && go) {
         if (form) form.hidden = true;
@@ -2254,10 +2310,11 @@
          summary: the email field while sales are closed, checkout after. */
       if (barBtn) {
         barBtn.addEventListener('click', function (e) {
+          if (!(salesOpen && go)) track('cta_clicked', snap('bar'));
           var target = salesOpen && go ? go : form && $('input[type="email"]', form);
           if (!target) return;
           e.preventDefault();
-          if (salesOpen && go) { go.click(); return; }
+          if (salesOpen && go) { fromBar = true; go.click(); fromBar = false; return; }
           target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
           target.focus({ preventScroll: true });
         });
