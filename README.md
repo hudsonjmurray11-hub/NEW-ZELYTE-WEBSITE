@@ -48,7 +48,8 @@ assets/img/   two tins (cut from CRISPYMINT.png / BLACKCHERRY.png), the
               founder photo, three share images
 assets/scroll/ the product pages' reels, cut from zelyte-scroll.mp4 and
               crispymint-scroll.mp4 (kept in the repo, never deployed)
-sql/          launch_signups.sql, profiles.sql, launch_signups_flavor.sql
+sql/          launch_signups.sql, profiles.sql, launch_signups_flavor.sql,
+              launch_signups_order.sql
 api/          the Klaviyo sync — see Commerce
 scripts/      launch codes, launch-list export, tests (run locally)
 ```
@@ -63,8 +64,9 @@ label. The buttons are authored empty (`<a class="btn" data-cta>`) and
 the homepage from every other page.
 
 `CTA_HREF` is `/shop.html`, the order page. The homepage pack buttons add the
-pack and purchase option (`/shop.html?pack=5&plan=sub`, kept in sync with the
-toggle by section 12c). On a page that has the order builder (`shop.html` and
+pack, Subscribe and that pack's best-fit frequency
+(`/shop.html?pack=5&plan=sub&every=2`; main.js 13c, after the offer helpers).
+On a page that has the order builder (`shop.html` and
 both flavor pages) every CTA goes to `#order` on that page instead. The
 homepage flavor cards link to the flavor pages.
 
@@ -78,14 +80,23 @@ Prices, `SHIPPING_LINE` and `SHIP_DATE` render wherever an element carries
 `data-cfg="KEY"`. The pack builder's price line reads the same values.
 
 **Prices (config.js; Shopify selling plans must match these numbers):**
-3 tins $33, or $29 on Subscribe. 5 tins $50, or $42 on Subscribe, with the
-first 5-tin subscription box at `PRICE_5_SUB_FIRST` ($36); every later box is
-$42. `SUB_FREE_TIN_DELIVERY` (3) is the 5-tin subscription box that comes
-with a free tin. Shipping is free on 5 tins and on every subscription; only a
-one-time 3-tin order pays $4.99 (`SHIPPING_LINE`). The renewal disclosure in
-the builder and the pack sheet comes from `renewText()` (main.js 13c), and
-the sheet's price line says "free shipping" or "+ shipping" by the same rule
-(`shipsFree()`). On Subscribe the 3-tin card also shows a FREE SHIPPING tag.
+3 tins `PRICE_3` $33, or `PRICE_3_SUB` $29 on Subscribe. 5 tins `PRICE_5`
+$50, or `PRICE_5_SUB` $42 on Subscribe. The same price at every frequency.
+
+| Key | Value | What it does |
+|---|---|---|
+| `FIRST_BOX_BONUS_TINS` | `1` | The first subscription box has this many extra tins: 6 tins for $42, or 4 for $29. `0` hides every mention. |
+| `FOUNDING_PRICE_LOCK` | `true` | Shows "Founding price: $42, locked while you stay subscribed." and the timeline's third step. |
+| `FREQUENCIES_MONTHS` | `[1, 2, 3]` | The "Deliver every" tiles (at most three). Same price for each. |
+| `SHIP_3_ONE_TIME` | `'$4.99'` | The only shipping charge: a one-time 3-tin order. `SHIPPING_LINE` is written from it. |
+| `SHOP.SELLING_PLAN` | `{ pro: {1,2,3}, elite: {1,2,3} }` | One Shopify selling plan per pack per frequency. An empty slot means that frequency cannot check out yet (the sheet offers the pack once instead). |
+
+Shipping is free on 5 tins and on every subscription; only a one-time 3-tin
+order pays $4.99. The renewal disclosure behind the builder's "Terms" button
+and in the pack sheet comes from `renewText(pack, every)` (main.js 13c), and
+the sheet's price line says "free shipping" or "+ $4.99 shipping" by the
+same rule (`shipsFree()`). There is no first-box discount and no
+crossed-out price anywhere.
 
 At launch: set `CTA_LABEL` to `Preorder` and `SALES_OPEN` to `true`. Leave
 `CTA_HREF` on `/shop.html`: the builder's last step turns into a Checkout
@@ -94,31 +105,55 @@ button. Note that `CTA_LABEL` also labels the email form's submit buttons.
 ### The order builder
 
 `.order[data-order]` on `shop.html` and both flavor pages, driven by
-`main.js` section 13d. Pick 3 or 5 tins (5 to start, with the FREE SHIPPING
-tag), One time or Subscribe, and how many tins of each flavor; the two counts
-always add up to the pack. The dark summary shows the mix as tins, the price
-from `config.js`, `SHIPPING_LINE`, the renewal terms for Subscribe, and when
-checkout opens. Starting state comes from `?pack=3|5`, `?plan=one|sub` and
-`?flavor=crispy-mint|black-cherry`, else the page's `data-flavor`, else 5
-tins split 3/2.
+`main.js` section 13d. One decision per step: **pack → plan → flavors**.
+Defaults: Subscribe, 5 tins, every 2 months. One time stays one click away.
 
-**Subscription stepper.** On all three builders, under the One time /
-Subscribe toggle, for 5 tins + Subscribe only: "Today $36 → Then $42 → 3rd
-box + free tin", with "Skip or cancel anytime" under it (styles.css 17e).
-The prices are `data-cfg` (`PRICE_5_SUB_FIRST`, `PRICE_5_SUB`); 13d writes
-the ordinal from `SUB_FREE_TIN_DELIVERY`. Static, nothing animates.
+1. **Pack.** 3 or 5 tins. Each card shows the price for the chosen plan and
+   at most two tags. On Subscribe: "vs $50 one time" under the price, a solid
+   `SAVE $X` (one time − subscribe) and `FREE SHIPPING`. On One time: no
+   savings tag; `FREE SHIPPING` on 5 tins only.
+2. **Plan.** One large Subscribe card (2px blue border when chosen, price on
+   the right, one tag `FIRST BOX: +1 FREE TIN`) above a one-line One time
+   row. Inside the Subscribe card:
+   - a 3-step timeline: 01 TODAY "6 tins · $42" (+1 FREE), 02 EVERY 2 MONTHS
+     "$42", 03 FOUNDING PRICE "Locked";
+   - **Deliver every**: one tile per `FREQUENCIES_MONTHS` entry, each with a
+     usage hint. Rate = tins × 18 ÷ (30 × months) pouches a day: ≥2.5 "~3 a
+     day", ≥1.7 "~2 a day", ≥1.25 "~1–2 a day", ≥0.85 "~1 a day", else "~N a
+     week". The tile closest to 1.5 a day carries "Best fit if you take 1–2
+     a day" (5 tins: 2 months; 3 tins: 1 month). The selected tile is black.
+     Changing the pack re-picks the best fit unless the visitor chose a
+     frequency themselves. Never labelled "popular".
+   - one perks line: FREE SHIPPING · SKIP OR SWAP · CANCEL ANYTIME.
 
-**Savings.** Worked out in `main.js` (the helpers right after `SHOP_PRICES`,
-section 13c) from the `config.js` prices, never typed in. The regular price is `PRICE_3` per tin (`PRICE_3 / 3`, $11 today).
-A pack that costs less than that many tins at the regular price shows the
-regular price struck through and a solid `SAVE $X` chip (5 tins: ~~$55~~ $50,
-save $5; on Subscribe, 3 tins save $4 and 5 tins save $13; up to 16%). The Subscribe
-toggle carries `SAVE UP TO X%`, the larger of `(one - sub) / one` across the
-two packs, and the summary says `YOU SAVE $X` for the chosen pack and plan.
-The homepage pack cards show the same
-struck-through price, `SAVE $X` chip and `SAVE UP TO X%`, and follow their
-own One time / Subscribe toggle; there the `FREE SHIPPING` tag sits in the
-chip row, as in the builder. Change a price in `config.js` and every number follows.
+   Choosing One time folds the card's details away (grid rows 1fr → 0fr,
+   240ms; instant with reduced motion). The pack cards keep their height,
+   so nothing above moves.
+3. **Flavors.** Two steppers; the counts always add up to the pack.
+
+**Black "Your order" panel.** The tins (plus the bonus tin in the majority
+flavor, tagged FREE), "5 tins · 3 Crispy Mint, 2 Black Cherry", "$42 today /
+then $42 every 2 months" (One time: "$50 one time" and "Free shipping" or
+"+ $4.99 shipping"), at most three checkmarks, the email field and the one
+solid-blue button, "Not for you? Full refund within 30 days." and a 12px
+line "Renews at $42 every 2 months until you cancel. Cancel anytime from your
+account. Terms". **Terms** opens the full `renewText()` paragraph.
+
+**Button text.** `SALES_OPEN` false: "Reserve 5 tins · every 2 months" /
+"Reserve 5 tins · one time". True: "Subscribe · $42" / "Buy · $50". The
+mobile sticky bar shows the same summary and label. On builder pages the
+nav button is the outline style, so there is one solid-blue button.
+
+**URL.** `?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N`. Anything
+invalid falls back to the defaults (`plan=one` and `?flavor=` from old links
+still work; mint/cherry must add up to the pack, or one of them alone fills
+the other). The URL follows every change with `history.replaceState`, so a
+copied link reopens the same order.
+
+Every price, saving and hint is worked out in `main.js` 13c from
+`config.js`; change a price there and every number follows.
+`scripts/test-offer.mjs` pins the hints, best fit, savings, first box,
+shipping rule and renewal text.
 
 **Comparison** (homepage `#compare`, right under the packs; main.js 13e,
 styles.css 22e). "One pouch does both.": a line ("18 pouches a tin. Caffeine
@@ -152,20 +187,47 @@ Dec 8, 2026; recheck on each brand's page and update `checked` in
 | Ultra Energy ([takeultra.com/products/energy-pouches](https://takeultra.com/products/energy-pouches)) | 15 | $16 a can list | $0.53 (holiday offer: 50% off at 4+ cans) | subscription only |
 
 Price for both: Subscribe $0.47 / $0.89 / $0.89 / $1.04; Buy once $0.56 /
-$1.04 / $1.04 / subscription only. Left out on purpose: ZALT's 30% off the
-first subscription order and ZELYTE's own $36 first box. Ultra's price is a
+$1.04 / $1.04 / subscription only. Left out on purpose: ZELYTE's first-box
+bonus tin and every brand's first-order promos (ZALT's 30% off the first
+subscription order). Ultra's price is a
 promo and the notes say so. All four are sugar-free and nicotine-free.
 
-**While `SALES_OPEN` is false** the summary ends in the email form, which
-reserves the order: section 13d writes it into the form's `data-source` and
-checks the majority flavor, and section 13 saves both with the address. In
-`launch_signups` the row's `source` reads `order:<tins>:mint<n>-cherry<n>:<one|sub>`
-(e.g. `order:5:mint3-cherry2:one`) and `flavor` is the majority flavor; Klaviyo
-gets the same string as `launch_source`. No schema change was needed.
+**While `SALES_OPEN` is false** the panel ends in the email form, which
+reserves the order. Section 13 saves it with the address (anon insert only,
+nothing is read back) into `launch_signups`:
 
-**With `SALES_OPEN` true** the form gives way to a Checkout button that
-dispatches `zelyte:checkout`; section 13c opens its pack sheet with that exact
-mix and goes on to Shopify as before.
+| Column | Example |
+|---|---|
+| `source` | `order:5:mint3-cherry2:sub:2` |
+| `flavor` | the majority flavor (mint on a tie) |
+| `pack`, `plan`, `every_months` | `elite`, `sub`, `2` (null for once) |
+| `mint_qty`, `cherry_qty` | `3`, `2` |
+| `page` | `/shop.html` |
+| `cart_url` | `https://www.takezelyte.com/shop.html?pack=5&plan=sub&every=2&mint=3&cherry=2` (pre-fills the builder) |
+| `selected_at` | ISO timestamp |
+
+The columns come from `sql/launch_signups_order.sql`. Until it has run,
+PostgREST rejects the unknown columns (PGRST204 / 42703) and the site retries
+once with `email`, `flavor` and `source` only, so signups never break. A
+repeat address (23505) counts as success and keeps its first row. The
+confirmation is inline: "You're on the list. We'll email you when your box
+is ready." The Klaviyo sync passes the order on as `order_tins`,
+`order_plan`, `order_every_months`, `order_mint`, `order_cherry` and
+`cart_url` (https only), so the launch email can link `{{ person.cart_url }}`.
+
+**With `SALES_OPEN` true** the form gives way to the Subscribe / Buy button,
+which dispatches `zelyte:checkout` with the pack, plan, frequency and mix;
+section 13c opens its pack sheet and goes on to Shopify with the selling
+plan for that pack and frequency.
+
+**Tracking.** `track(event, data)` (main.js section 1) uses gtag, Plausible
+or Vercel's `va` if the page has one, otherwise pushes to
+`window.dataLayer`; on localhost it also logs to the console. No analytics
+script is loaded today. Events: `pack_selected`, `plan_selected`,
+`frequency_selected`, `flavor_changed` (visitor actions only),
+`cta_clicked` (`where`: order, bar, packs, nav or the section id) and
+`email_submitted`. Builder events carry `{pack, tins, plan, every, mint,
+cherry, page}`. No event ever carries the email address.
 
 Nav and footer are duplicated into each page rather than injected by JS — no
 build step, and LCP and SEO stay intact without JavaScript. The nav is
@@ -214,6 +276,9 @@ repository. Read the signup list with it from a terminal, never a browser.
    `flavor`: PostgREST rejects the whole insert when the body names a column
    the table does not have, which takes the launch list down rather than
    degrading it.
+   Then run `sql/launch_signups_order.sql` (the reserved order's columns,
+   idempotent). The site works before it runs: it falls back to saving
+   `email`, `flavor` and `source` only.
 3. **Auth → Providers → Email** — confirmations **on**, minimum password
    length **8** (every password input carries `minlength="8"` to match).
 4. **Auth → URL Configuration** — Site URL is the production domain; add
@@ -339,9 +404,11 @@ products and subscription settings are saved.
 - Monthly Pro plan `708485579119` applies $3 off ($30) to all four variants.
   Monthly Elite plan `708485611887` applies $5 off ($45) to all six variants.
   **Out of date (December 8, 2026):** the site now sells Pro at $29 and Elite
-  at $36 for the first box, then $42 (see `config.js`). The plans have to be
-  changed in Shopify to match; the IDs stay the same.
-  Both recur every month with no fixed end. Their IDs are in `config.js`.
+  at $42 on Subscribe, at every frequency, with no first-box discount (see
+  `config.js`). These two plans have to be changed in Shopify to match; the
+  IDs stay the same and sit in the monthly slot of `SHOP.SELLING_PLAN`.
+  Both recur every month with no fixed end. The 2- and 3-month plans do
+  not exist yet (see **Remaining launch checks**).
 - Customer subscription management is enabled. The account menu has a
   Subscriptions link, the thank-you page has a management link, and Orders
   and Order status have a management action. On October 7 a real subscribed
@@ -387,7 +454,8 @@ products and subscription settings are saved.
 ### Configuration and ownership
 
 `config.js` contains the Shopify API domain, ten mix-to-variant mappings, and
-one monthly selling-plan ID per pack. `SHOP.STOREFRONT_TOKEN`, when supplied,
+one selling-plan ID per pack per frequency (only the monthly ones are filled
+in today). `SHOP.STOREFRONT_TOKEN`, when supplied,
 must be a **public Storefront access token**. Never put an Admin access token,
 private Storefront token, app client secret or Supabase service-role key in
 browser files. Browser configuration is public.
@@ -401,12 +469,12 @@ The site account and Shopify customer account remain separate.
 | Pack | One-time price | Configured monthly price | Monthly discount |
 |---|---:|---:|---:|
 | Pro — 3 tins | $33 | $30 (site: $29) | $3 (site: $4) from the one-time price |
-| Elite — 5 tins | $50 | $45 (site: $36 first box, then $42) | $5 (site: $14, then $8) |
+| Elite — 5 tins | $50 | $45 (site: $42) | $5 (site: $8) |
 
 Shopify is authoritative for charged prices. `SHOP_PRICES` and the four bundle
-sections are display copy and must agree with Shopify. Elite's existing $55
-comparison price represents five tins at the $11 per-tin reference rate;
-“save $10” is relative to that reference, not the $50 one-time pack price.
+sections are display copy and must agree with Shopify. The site shows no
+compare-at price: if Elite still has a $55 compare-at price in Shopify,
+remove it so checkout does not show a crossed-out price either.
 
 Shipping charges are owned by Shopify; the website displays no fixed rate.
 The recommended final setup is Shopify's native USPS Ground Advantage and
@@ -451,7 +519,26 @@ Confirm coverage, tax and dispatch timing before opening orders.
 6. Verify any intended Shopify/Klaviyo integration, Supabase launch-list
    webhook and transactional account-email provider. Source files alone do
    not establish that order events or marketing messages are working.
-7. Verify production launch gating. `SALES_OPEN: false` closes the pack
+7. **Subscription offer (Shopify + the subscriptions app).**
+   - Create 2-month and 3-month selling plans for both packs and paste their
+     IDs into `SHOP.SELLING_PLAN` (the `''` slots marked TODO). The default
+     on the site is every 2 months, which cannot check out until then.
+   - Every plan at $29 (3 tins) / $42 (5 tins), the same at every frequency,
+     with no first-cycle discount. Remove any $36 first-box policy.
+   - First box +1 free tin: an app rule (or a $0 tin variant added to the
+     first order only). The site pictures the majority flavor.
+   - Founding price lock: no automatic price increases for existing
+     subscribers.
+   - Turn on skip **and swap** (flavor change) in the customer portal; the
+     site promises both.
+   - Shipping: free on 5 tins and on every subscription (all recurring
+     payments too); $4.99 only on a one-time 3-tin order.
+   - Run `sql/launch_signups_order.sql`; use `{{ person.cart_url }}` in the
+     launch email.
+   - `terms.html` §05 still describes the old $30/$45 plans and a recurring
+     shipping charge. It is legal text and was left alone; update it to
+     match before launch.
+8. Verify production launch gating. `SALES_OPEN: false` closes the pack
    builder and checkout on every host, localhost and previews included;
    there are no host overrides. After the remaining checks pass and the owner
    authorizes public launch, follow **Opening sales** below.
@@ -500,7 +587,7 @@ back. Orders already placed stay in Shopify for manual cancellation or refund.
 
 ### Local journey QA — October 7, 2026
 
-- `node --test scripts/test-shopify-checkout.mjs` passes all 11 checkout tests
+- `node --test scripts/test-shopify-checkout.mjs` passes all 15 checkout tests
   against mocked Shopify responses, including all 20 pack/mode combinations,
   duplicate clicks, timeouts, mismatched carts and back-navigation cleanup.
 - Syntax checks passed for all 12 JavaScript/ES-module files, including
@@ -513,9 +600,10 @@ back. Orders already placed stay in Shopify for manual cancellation or refund.
   now require explicit account consent and return HTTP 503 on lookup,
   provider or required-configuration failure. Error logs omit recipient
   addresses, credentials and provider response bodies.
-- `node --test scripts/test-klaviyo-sync.mjs` passes 12 tests with every fetch
+- `node --test scripts/test-klaviyo-sync.mjs` passes 13 tests with every fetch
   mocked and synthetic configuration. These cover consent, rejected/network
-  requests, missing configuration, webhook authentication and log redaction.
+  requests, missing configuration, webhook authentication, log redaction and
+  the reserved-order properties (`cart_url` passes only as https).
   No live profile, subscription or email was created by these tests.
 - Account opt-out propagation remains unimplemented: the preference saves to
   `profiles`, while the current documented webhook listens only to
@@ -760,7 +848,7 @@ returns line ("refund your first order") is broader than `shipping.html`
 | Pack | One time | Subscribe |
 |---|---|---|
 | 3 tins | $33 | $29 |
-| 5 tins | $50 | $42 ($36 first box; free tin in the 3rd) |
+| 5 tins | $50 | $42 (first box: 6 tins for $42) |
 
 There is no 1-tin SKU. Shopify's product names are still "Pro Pack" and
 "Elite Pack"; the site calls them 3 tins and 5 tins.
