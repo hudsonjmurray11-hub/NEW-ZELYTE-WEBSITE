@@ -85,18 +85,43 @@ $50, or `PRICE_5_SUB` $42 on Subscribe. The same price at every frequency.
 
 | Key | Value | What it does |
 |---|---|---|
-| `FIRST_BOX_BONUS_TINS` | `1` | The first subscription box has this many extra tins: 6 tins for $42, or 4 for $29. `0` hides every mention. |
-| `FOUNDING_PRICE_LOCK` | `true` | Shows "Founding price: $42, locked while you stay subscribed." and the timeline's third step. |
-| `FREQUENCIES_MONTHS` | `[1, 2, 3]` | The "Deliver every" tiles (at most three). Same price for each. |
-| `SHIP_3_ONE_TIME` | `'$4.99'` | The only shipping charge: a one-time 3-tin order. `SHIPPING_LINE` is written from it. |
+| `FREE_TINS` | `1` | Extra tins for a **5-tin subscription only**, in the flavor the customer picks. `0` hides every mention. |
+| `FREE_TIN_BOX` | `2` | The delivery that carries the free tin: box 2 (the first renewal). |
+| `FOUNDING_PRICE_LOCK` | `true` | Shows "Founding price, locked while you're subscribed." and the timeline's third step. |
+| `FREQUENCIES_MONTHS` | `[1, 2, 3]` | The "Deliver every" options (at most three). Same price for each. |
+| `SHIP_3` | `'$4.99'` | Shipping on every 3-tin order, one time or subscription. 5 tins ship free. `SHIPPING_LINE` is written from it. |
 | `SHOP.SELLING_PLAN` | `{ pro: {1,2,3}, elite: {1,2,3} }` | One Shopify selling plan per pack per frequency. An empty slot means that frequency cannot check out yet (the sheet offers the pack once instead). |
 
-Shipping is free on 5 tins and on every subscription; only a one-time 3-tin
-order pays $4.99. The renewal disclosure behind the builder's "Terms" button
-and in the pack sheet comes from `renewText(pack, every)` (main.js 13c), and
-the sheet's price line says "free shipping" or "+ $4.99 shipping" by the
-same rule (`shipsFree()`). There is no first-box discount and no
-crossed-out price anywhere.
+**The offer rules**, all worked out in main.js 13c (`shipsFree`,
+`shipCost`, `freeTins`, `saveVsTin`, `perTin`, `orderTotal`):
+
+- Shipping is free on every 5-tin order; every 3-tin order pays $4.99,
+  subscriptions included. `SHIPPING_LINE` reads "Free US shipping on every
+  5-tin order. 3-tin orders ship for $4.99, subscriptions included."
+- Savings are measured against $11 a tin (`PRICE_3` ÷ 3): 3 tins Subscribe
+  "Save $4", 5 tins one time "Save $5", 5 tins Subscribe "Save $13";
+  3 tins one time shows no saving.
+- A crossed-out price is only ever the same pack's one-time price, shown
+  on Subscribe (~~$33~~ $29, ~~$50~~ $42). 5 tins one time has no strike;
+  its card says "$10 a tin vs $11 in the 3-pack".
+- The total, the button and the sticky bar include the $4.99 where it
+  applies (3 tins: $33.99 today on Subscribe, $37.99 one time). Pack and plan
+  cards show pack prices.
+
+| | 3 Subscribe | 3 one time | 5 Subscribe | 5 one time |
+|---|---|---|---|---|
+| Pack card | ~~$33~~ $29 · SAVE $4 · $9.67 a tin | $33 · $11 a tin | ~~$50~~ $42 · SAVE $13 · $8.40 a tin vs $11 in the 3-pack | $50 · SAVE $5 · $10 a tin vs $11 in the 3-pack |
+| Shipping | $4.99 | $4.99 | Free | Free |
+| Free tin | no | no | 1, in box 2 | no |
+| Total | Today $33.99 | Total $37.99 | Today $42 | Total $50 |
+
+The renewal disclosure behind the builder's "Terms" button and in the pack
+sheet comes from `renewText(pack, every)`: "Renews every 2 months at $42 for
+5 tins, shipped free, plus any tax, until you cancel. Box 2 includes 1 free
+tin in the flavor you picked." (3 tins: "…at $29 for 3 tins, plus $4.99
+shipping and any tax, …"). The sheet's price line says "free shipping" or
+"+ $4.99 shipping" by the same `shipsFree()` rule. There is no first-cycle
+discount.
 
 At launch: set `CTA_LABEL` to `Preorder` and `SALES_OPEN` to `true`. Leave
 `CTA_HREF` on `/shop.html`: the builder's last step turns into a Checkout
@@ -109,81 +134,115 @@ button. Note that `CTA_LABEL` also labels the email form's submit buttons.
 **1 Pack → 2 Plan → 3 Flavors**, and the black order panel on the right; on
 a phone the panel comes last. Defaults: Subscribe, 5 tins, every 2 months.
 
-**One screen on a laptop** (`shop.html`, `.order-fit`): a 56px heading with
-the subtitle beside it (over the panel's column; hidden on a phone), then the
-builder. Measured page y, Subscribe:
+**One screen on a laptop** (`shop.html`, `.order-fit`): the 56px heading
+alone on top (no subtitle), then the builder. Measured page y, where the
+left column ends / where the button ends:
 
-| Viewport | Flavors end | Button ends |
-|---|---|---|
-| 1440×780 (a 1440×900 window) | 751 | 661 |
-| 1440×900 | 759 | 669 |
-| 1280×720 (short-screen rules: 16px between steps, smaller packs and panel spacing) | 696 | 610 |
+| Viewport | 5 Subscribe | 3 Subscribe | 5 one time | 3 one time |
+|---|---|---|---|---|
+| 1440×780 (a 1440×900 window) | 760 / 670 | 744 / 654 | 620 / 572 | 674 / 626 |
+| 1440×900 | 780 / 690 | 764 / 674 | 640 / 592 | 694 / 646 |
+| 1280×720 (short-screen rules below 760px of height: 48px heading, 14px between steps, smaller packs and rows) | 680 / 594 | 666 / 580 | 548 / 504 | 600 / 556 |
 
 The panel stretches to the steps' height, so its top and bottom line up
-with "1 PACK" and the last flavor row (in One time too). Below 640px of
-height it stops stretching and sticks instead. One card style throughout:
-1px border, 12px corners, 16px padding, 8px between cards; steps are
-`clamp(20px, 3.2vh, 32px)` apart, so taller screens get more air. The chosen
-card gets a voltage edge drawn inside it.
+with "1 PACK" and the last left-column element (within 2px, in all four
+states). Below 640px of height it stops stretching and sticks instead.
+
+**One corner.** `--r-ui` (8px, `:root`) is the radius of every card, the
+panel, buttons (`--r-btn`), inputs, the stepper box, the frequency control,
+the free-tin options, the Subscribe/Buy once toggle (`.mode`), the nav
+button and the sticky bar. Parts inside a box are concentric: stepper
+buttons 6px, `.mode` buttons 4px. Only small pills (SAVE, +1 FREE TIN,
+BEST FIT, BOX 2) are fully round; radio dots and step numbers are circles.
+`--r-card` (18px) is kept for the big page sheets of the home stack.
+
+**Spacing.** One card style: 1px border, 16px text inset (`--card-pad`),
+8px between cards, 12px from a step title to its cards; steps are
+`clamp(20px, 3vh, 32px)` apart (`--step-gap`). The chosen card gets a
+voltage edge drawn inside it.
 
 **Type.** Archivo Black for everything a customer picks or pays: the step
-titles (a voltage number + PACK / PLAN / FLAVORS), "5 TINS", plan names,
-frequencies, flavor names, counts, prices, the total and the button.
-JetBrains Mono only for small facts (pouches, usage hints, tags); Barlow for
+titles (20px, a voltage number + PACK / PLAN / FLAVORS), "5 TINS", plan
+names (22px), frequencies (16px), flavor names (20px), counts (24px), prices
+(44px on the pack cards), the total and the button. JetBrains Mono only for
+the pouch count beside "5 TINS"; Barlow for usage hints, per-tin lines and
 sentences.
 
-1. **Pack.** Two equal cards: "5 TINS", the price for the chosen plan, one
-   `SAVE $X` tag (Subscribe only) and one mono line, "90 pouches · vs $50
-   one time". Shipping is said once, in the panel.
-2. **Plan.** Subscribe ("$42", "+1 FREE TIN") and One time ("$50") side by
-   side (stacked on a phone). With Subscribe, one full-width control:
-   **EVERY MONTH | EVERY 2 MONTHS | EVERY 3 MONTHS** ("1 MONTH | 2 MONTHS |
-   3 MONTHS" where it is narrower than 560px), each over its own usage hint,
-   with a **BEST FIT** badge on the best one. Rate = tins × 18 ÷ (30 ×
-   months) pouches a day: ≥2.5 "~3 a day", ≥1.7 "~2 a day", ≥1.25 "~1–2 a
-   day", ≥0.85 "~1 a day", else "~N a week". Best fit is the option closest
-   to 1.5 a day (5 tins: 2 months; 3 tins: 1 month); the selection follows
-   the pack until the visitor picks a frequency. Never "popular".
-3. **Flavors.** 56px rows with a [− count +] pill and a live "✓ 5 of 5
-   picked"; the counts always add up to the pack. With Subscribe, a **YOUR
-   FREE TIN · first box** row (tin pictures on both options) picks the free
-   tin's flavor: by default the flavor with fewer tins, so they try both
-   (Black Cherry on a tie); it follows the mix until the visitor picks one.
+1. **Pack.** Two equal cards: "5 TINS 90 POUCHES", then the price for the
+   chosen plan with the one-time price struck through on Subscribe and a
+   `SAVE $X` pill, then one line, "$8.40 a tin vs $11 in the 3-pack" (3
+   tins: "$9.67 a tin"). Shipping is said in the panel.
+2. **Plan.** Subscribe ("$42", "+1 FREE TIN" on 5 tins only) and One time
+   ("$50") side by side (stacked rows on a phone, the tag under the name).
+   With Subscribe, one full-width control: **EVERY MONTH | EVERY 2 MONTHS |
+   EVERY 3 MONTHS**, each over its usage hint, with a **BEST FIT** pill on
+   the hint line of the best one (inside its option, nothing overlaps).
+   Narrower than 560px the three stack as rows: label and hint on the
+   left, the pill on the right. Rate = tins × 18 ÷ (30 × months) pouches a
+   day: ≥2.5 "~3 a day", ≥1.7 "~2 a day", ≥1.25 "~1–2 a day", ≥0.85 "~1 a
+   day", else "~N a week". Best fit is the option closest to 1.5 a day (5
+   tins: 2 months; 3 tins: 1 month); the selection follows the pack until
+   the visitor picks a frequency. Never "popular".
+3. **Flavors.** 58px rows with a [− count +] stepper; the counts always add
+   up to the pack. The step header says "Same formula in both" on the
+   right; if the counts ever stopped adding up it would say "Pick 5 tins in
+   all" instead (a guard; the steppers never allow it). Under the rows, one
+   slot:
+   - 5 tins + Subscribe: **FREE TIN IN BOX 2** / "Pick its flavor", with two
+     48px tin + name buttons (tiles on a phone). The default is the flavor
+     with fewer tins, so they try both (Black Cherry on a tie); it follows
+     the mix until the visitor picks one.
+   - 3 tins: a one-line nudge, "Pick 5 tins for free shipping + a free
+     tin." (one time: "Pick 5 tins for free shipping.", since 5 tins one
+     time gets no free tin). It selects 5 tins, then focuses the free-tin
+     picker if it applies. Tracked as `pack_selected` with `where: 'nudge'`.
 
-One time folds the frequency control and the free-tin row away (grid rows
-1fr → 0fr, 240ms; instant with reduced motion). Nothing above them moves.
+The frequency control, the free-tin row and the nudge open and close as
+folds (grid rows 1fr → 0fr, 240ms; instant on load and with reduced
+motion; closed folds are `inert`). Nothing above them moves.
 
-**Feedback.** Cards and segments press in, radio dots pop, counts, the "picked"
-pill and the total bump when they change, and a tin just added drops into the
-panel. Transform only (no layout shift), never on page load, and off under
-reduced motion.
+**Feedback.** Cards and segments press in, radio dots pop, counts and the
+total bump when they change, and a tin just added drops into the panel.
+Transform only (no layout shift), never on page load, and off under reduced
+motion.
 
-**Black "Your order" panel**, a receipt: the tins with the free tin in the
-chosen flavor (tagged FREE); then rows "5 tins / 3 Crispy Mint · 2 Black
-Cherry ... ~~$50~~ $42" (the one-time price is struck only when subscribing),
-"+1 Black Cherry tin ... FREE", "Shipping ... Free" (or "$4.99" for one-time
-3 tins, when the total is labeled SUBTOTAL); **TODAY $42**; "Then $42 every 2
-months. Skip or cancel anytime." and "Founding price, locked while you're
-subscribed." (only with `FOUNDING_PRICE_LOCK`); the email and the one
-solid-blue button; "Not for you? Full refund within 30 days."; and a 12px
-line "Renews at $42 every 2 months until you cancel. Cancel anytime from
-your account. Terms", where **Terms** opens the full `renewText()` paragraph.
+**Black "Your order" panel**, a receipt: the tins, and on a 5-tin
+subscription a "+" and the free tin in the chosen flavor with a BOX 2 pill;
+then rows "5 tins / 3 Crispy Mint · 2 Black Cherry ... ~~$50~~ $42" (struck
+only on Subscribe) and "Shipping ... Free" (or "$4.99" on 3 tins);
+**TODAY $42** (Subscribe) or **TOTAL $50** (one time). On Subscribe a short
+how-it-works list follows:
 
-**Button text.** `SALES_OPEN` false: "Reserve my box · $42" / "Reserve ·
-$50". True: "Subscribe · $42" / "Buy · $50". The mobile sticky bar shows
-"5 tins · $42 / 2 months" and the same label. On builder pages the nav button is
-the outline style, so there is one solid-blue button.
+- 5 tins: "Box 2 adds a free Black Cherry tin." / "Then $42 every 2 months,
+  shipping free." / "Founding price, locked while you're subscribed."
+- 3 tins: "Then $29 + $4.99 shipping every month." / "Founding price, …"
+
+(the founding line only with `FOUNDING_PRICE_LOCK`). Then the email and the
+one solid-blue button; "Not for you? Full refund within 30 days."; and on
+Subscribe a 12px line "Renews at $42 every 2 months until you cancel. Cancel
+anytime from your account. Terms" (3 tins: "Renews at $29 + $4.99 shipping
+…"), where **Terms** opens the full `renewText()` paragraph.
+
+**Button text** (the total, shipping included). `SALES_OPEN` false: "Reserve
+my box · $42" / "Reserve my box · $33.99" on Subscribe, "Reserve · $50" /
+"Reserve · $37.99" one time. True: "Subscribe · …" / "Buy · …". The mobile
+sticky bar shows "5 tins · $42 / 2 months" (3 tins one time: "3 tins ·
+$37.99") and the same label. On builder pages the nav button is the outline
+style, so there is one solid-blue button.
 
 **URL.** `?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry`.
 Anything invalid falls back to the defaults (`plan=one` and `?flavor=` from
 old links still work; mint/cherry must add up to the pack, or one of them
 alone fills the other). The URL follows every change with
-`history.replaceState`, so a copied link reopens the same order.
+`history.replaceState`, so a copied link reopens the same order; `bonus` is
+read on any order but written back only on a 5-tin subscription.
 
 Every price, saving and hint is worked out in `main.js` 13c from
 `config.js`; change a price there and every number follows.
-`scripts/test-offer.mjs` pins the hints, best fit, savings, first box,
-shipping rule and renewal text.
+`scripts/test-offer.mjs` pins the hints, best fit, savings, per-tin prices,
+the free tin, the shipping rule and the renewal text. The homepage pack
+cards use the same `paintPack()`, so they show the same strikes, savings
+and per-tin lines (the "Free shipping" chip on 5 tins only).
 
 **Comparison** (homepage `#compare`, right under the packs; main.js 13e,
 styles.css 22e). "One pouch does both.": a line ("18 pouches a tin. Caffeine
@@ -217,9 +276,11 @@ Dec 8, 2026; recheck on each brand's page and update `checked` in
 | Ultra Energy ([takeultra.com/products/energy-pouches](https://takeultra.com/products/energy-pouches)) | 15 | $16 a can list | $0.53 (holiday offer: 50% off at 4+ cans) | subscription only |
 
 Price for both: Subscribe $0.47 / $0.89 / $0.89 / $1.04; Buy once $0.56 /
-$1.04 / $1.04 / subscription only. Left out on purpose: ZELYTE's first-box
-bonus tin and every brand's first-order promos (ZALT's 30% off the first
-subscription order). Ultra's price is a
+$1.04 / $1.04 / subscription only. Left out on purpose: ZELYTE's free tin
+(box 2 of a 5-tin subscription) and every brand's first-order promos (ZALT's
+30% off the first subscription order). The note reads "We left out our free
+tin (box 2 of a 5-tin subscription) and every brand's first-order promos".
+Ultra's price is a
 promo and the notes say so. All four are sugar-free and nicotine-free.
 
 **While `SALES_OPEN` is false** the panel ends in the email form, which
@@ -232,7 +293,7 @@ nothing is read back) into `launch_signups`:
 | `flavor` | the majority flavor (mint on a tie) |
 | `pack`, `plan`, `every_months` | `elite`, `sub`, `2` (null for once) |
 | `mint_qty`, `cherry_qty` | `3`, `2` |
-| `bonus_flavor` | `cherry` (the free tin; null for once) |
+| `bonus_flavor` | `cherry` (the free tin; null unless 5 tins + Subscribe) |
 | `page` | `/shop.html` |
 | `cart_url` | `https://www.takezelyte.com/shop.html?pack=5&plan=sub&every=2&mint=3&cherry=2&bonus=cherry` (pre-fills the builder) |
 | `selected_at` | ISO timestamp |
@@ -258,7 +319,9 @@ script is loaded today. Events: `pack_selected`, `plan_selected`,
 `frequency_selected`, `flavor_changed`, `bonus_flavor_selected` (visitor actions only),
 `cta_clicked` (`where`: order, bar, packs, nav or the section id) and
 `email_submitted`. Builder events carry `{pack, tins, plan, every, mint,
-cherry, bonus, page}`. No event ever carries the email address.
+cherry, bonus, shipping, total, page}`; `bonus` is null unless 5 tins +
+Subscribe, and the 3-tin nudge sends `pack_selected` with `where: 'nudge'`.
+No event ever carries the email address.
 
 Nav and footer are duplicated into each page rather than injected by JS — no
 build step, and LCP and SEO stay intact without JavaScript. The nav is
@@ -435,7 +498,7 @@ products and subscription settings are saved.
 - Monthly Pro plan `708485579119` applies $3 off ($30) to all four variants.
   Monthly Elite plan `708485611887` applies $5 off ($45) to all six variants.
   **Out of date (December 8, 2026):** the site now sells Pro at $29 and Elite
-  at $42 on Subscribe, at every frequency, with no first-box discount (see
+  at $42 on Subscribe, at every frequency, with no first-cycle discount (see
   `config.js`). These two plans have to be changed in Shopify to match; the
   IDs stay the same and sit in the monthly slot of `SHOP.SELLING_PLAN`.
   Both recur every month with no fixed end. The 2- and 3-month plans do
@@ -555,20 +618,23 @@ Confirm coverage, tax and dispatch timing before opening orders.
      IDs into `SHOP.SELLING_PLAN` (the `''` slots marked TODO). The default
      on the site is every 2 months, which cannot check out until then.
    - Every plan at $29 (3 tins) / $42 (5 tins), the same at every frequency,
-     with no first-cycle discount. Remove any $36 first-box policy.
-   - First box +1 free tin: an app rule (or a $0 tin variant added to the
-     first order only). The site pictures the majority flavor.
+     with no first-cycle discount. Remove any $36 first-order discount.
+   - Free tin, 5-tin subscriptions only: one extra tin in **box 2** (the
+     first renewal), not the first order, in the flavor the customer picked
+     (`bonus_flavor` / `order_bonus`, `&bonus=` on the cart URL). Needs an app
+     rule or a $0 tin variant added to the second delivery; 3-tin
+     subscriptions get none.
    - Founding price lock: no automatic price increases for existing
      subscribers.
    - Turn on skip **and swap** (flavor change) in the customer portal; the
      site promises both.
-   - Shipping: free on 5 tins and on every subscription (all recurring
-     payments too); $4.99 only on a one-time 3-tin order.
+   - Shipping: free on every 5-tin order (one time and every renewal);
+     $4.99 on every 3-tin order, subscriptions and their renewals included.
    - Run `sql/launch_signups_order.sql`; use `{{ person.cart_url }}` in the
      launch email.
-   - `terms.html` §05 still describes the old $30/$45 plans and a recurring
-     shipping charge. It is legal text and was left alone; update it to
-     match before launch.
+   - `terms.html` §05 still describes the old $30/$45 monthly plans. It is
+     legal text and was left alone; update it (prices, frequencies, the
+     box-2 free tin, free shipping on 5 tins) before launch.
 8. Verify production launch gating. `SALES_OPEN: false` closes the pack
    builder and checkout on every host, localhost and previews included;
    there are no host overrides. After the remaining checks pass and the owner
@@ -869,8 +935,8 @@ tart." (it is sweet; the site used to say "not sweet"), and neither flavor
 page says "nothing sweet" or "never candy". "Zero sugar" is an ingredient
 fact and stays.
 
-Shipping copy is `SHIPPING_LINE` in `config.js`: "Free US shipping on 5 tins
-and on every subscription. A one-time order of 3 tins ships for $4.99."
+Shipping copy is `SHIPPING_LINE` in `config.js`: "Free US shipping on every
+5-tin order. 3-tin orders ship for $4.99, subscriptions included."
 Shopify's saved rates ($8 standard, free at $70+,
 $15 express) must be changed to match before sales open. The homepage's
 returns line ("refund your first order") is broader than `shipping.html`
@@ -879,7 +945,7 @@ returns line ("refund your first order") is broader than `shipping.html`
 | Pack | One time | Subscribe |
 |---|---|---|
 | 3 tins | $33 | $29 |
-| 5 tins | $50 | $42 (first box: 6 tins for $42) |
+| 5 tins | $50 | $42 (box 2 adds 1 free tin) |
 
 There is no 1-tin SKU. Shopify's product names are still "Pro Pack" and
 "Elite Pack"; the site calls them 3 tins and 5 tins.
