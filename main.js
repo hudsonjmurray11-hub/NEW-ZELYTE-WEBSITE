@@ -2083,7 +2083,7 @@
       var bonusIns = $$('input[name="o-bonus"]', order);
       var ui = {
         subPrice: one('[data-plan-price="sub"]'), oncePrice: one('[data-plan-price="once"]'),
-        bonusTag: one('[data-bonus-tag]'), count: one('[data-mix-count]'),
+        bonusTag: one('[data-bonus-tag]'), note: one('[data-mix-note]'),
         tins: one('[data-order-tins]'), rows: one('[data-order-rows]'), totalK: one('[data-order-total-k]'),
         price: one('[data-order-price]'), how: one('[data-order-how]'),
         bonusT: one('[data-bonus-t]'), nudge: one('[data-nudge]'), nudgeText: one('[data-nudge-text]'),
@@ -2118,8 +2118,9 @@
       });
 
       /* How often: one segment per FREQUENCIES_MONTHS entry. "Every 2 months"
-         (or "2 months" where it is narrow, CSS 17e) over that frequency's
-         usage hint, and a BEST FIT badge on the best one (paint). */
+         over that frequency's usage hint, with a BEST FIT pill beside the
+         hint on the best one (paint). Side by side on a laptop, stacked rows
+         on a phone (CSS 17e). */
       var segs = [];
       var freqBox = $('[data-freq]', order);
       if (freqBox) {
@@ -2129,13 +2130,13 @@
           input.type = 'radio'; input.name = 'o-every'; input.value = String(m); input.id = 'o-every-' + m;
           lab.htmlFor = input.id;
           lab.appendChild(input);
-          var t = el('span', 'seg__t');
-          t.appendChild(el('span', 'seg__long', m === 1 ? 'Every month' : 'Every ' + m + ' months'));
-          t.appendChild(el('span', 'seg__short', m === 1 ? '1 month' : m + ' months'));
+          var t = el('span', 'seg__t', m === 1 ? 'Every month' : 'Every ' + m + ' months');
+          var sub = el('span', 'seg__sub');
           var h = el('span', 'seg__h');
           var best = el('span', 'seg__best', 'Best fit');
           best.hidden = true;
-          lab.appendChild(t); lab.appendChild(h); lab.appendChild(best);
+          sub.appendChild(h); sub.appendChild(best);
+          lab.appendChild(t); lab.appendChild(sub);
           freqBox.appendChild(lab);
           input.addEventListener('change', function () {
             if (!input.checked) return;
@@ -2283,7 +2284,13 @@
           rows[k].minus.disabled = st[k] === 0;
           rows[k].plus.disabled = st[other] === 0;
         });
-        put(ui.count, (st.mint + st.cherry) + ' of ' + tins + ' picked');
+        /* The steppers keep the flavors adding up to the pack, so the note
+           only ever speaks up if that breaks. */
+        if (ui.note) {
+          var off = st.mint + st.cherry !== tins;
+          ui.note.textContent = off ? 'Pick ' + tins + ' tins in all' : 'Same formula in both';
+          ui.note.classList.toggle('is-warn', off);
+        }
         shut(bonusBody, !free);
         if (ui.bonusT) ui.bonusT.textContent = 'Free tin in box ' + FREE_BOX;
         /* 3 tins: a nudge to 5 (free shipping, and on Subscribe the free
@@ -2345,17 +2352,17 @@
         }
         if (ui.totalK) ui.totalK.textContent = sub ? 'Today' : 'Total';
         put(ui.price, money(total));
-        /* How it works: box 2's free tin, what each delivery costs after
-           today, the founding price. One time: one box. */
+        /* How it works (Subscribe): box 2's free tin, what each delivery
+           costs after today, the founding price. One time needs none: the
+           receipt is the whole story. */
         if (ui.how) {
           var how = [];
           if (sub) {
             if (free) how.push('Box ' + FREE_BOX + ' adds ' + (FREE_TINS > 1 ? FREE_TINS + ' free ' + NAMES[st.bonus] + ' tins' : 'a free ' + NAMES[st.bonus] + ' tin') + '.');
             how.push('Then ' + money(p.sub) + (shipFree ? ' ' + freqLabel(st.every) + ', shipping free.' : ' + ' + money(ship) + ' shipping ' + freqLabel(st.every) + '.'));
             if (priceLock) how.push('Founding price, locked while you’re subscribed.');
-          } else {
-            how.push('One box. No subscription.');
           }
+          ui.how.hidden = !how.length;
           var key = how.join('|');
           if (ui.how.dataset.key !== key) {
             ui.how.dataset.key = key;

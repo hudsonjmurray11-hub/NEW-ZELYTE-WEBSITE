@@ -102,11 +102,11 @@
       <div class="order" data-order data-flavor="crispy-mint">
         <div class="order__head">
           <h2 class="display order__h" id="order-h">Build your order.</h2>
-          <p class="lede">Split it however you like. Same formula in both.</p>
         </div>
         <!-- Three steps on the left, the order panel on the right (one screen
              on a laptop: styles.css 17e). Every price, tag and line comes
-             from config.js; main.js 13d fills them. -->
+             from config.js; main.js 13d fills them. "Same formula in both"
+             sits with the flavors, where it matters. -->
         <div class="order__grid">
           <div class="order__steps">
             <fieldset class="order__set">
@@ -115,12 +115,12 @@
                 <label class="pack" for="o-pack-3">
                   <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro" aria-labelledby="o-pack-3-n">
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins</span> <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
+                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches</span></span> <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__vs" data-vs hidden></span></span>
                 </label>
                 <label class="pack is-picked" for="o-pack-5">
                   <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" aria-labelledby="o-pack-5-n" checked>
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins</span> <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
+                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches</span></span> <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__vs" data-vs hidden></span></span>
                 </label>
               </div>
             </fieldset>
@@ -141,8 +141,8 @@
                 </label>
               </div>
               <!-- Subscribe only: how often, one segment per frequency with its
-                   own usage hint and a BEST FIT badge (main.js 13d). Folds
-                   away for One time. -->
+                   own usage hint and, on the best one, a BEST FIT pill beside
+                   it (main.js 13d). Folds away for One time. -->
               <div class="fold" data-plan-body>
                 <div class="fold__in">
                   <div class="freq" role="radiogroup" aria-label="How often it ships">
@@ -152,7 +152,7 @@
               </div>
             </fieldset>
             <fieldset class="order__set mixset">
-              <legend class="order__k"><span class="order__n">3</span><span class="order__t">Flavors</span><span class="mix__count" data-mix-count></span></legend>
+              <legend class="order__k"><span class="order__n">3</span><span class="order__t">Flavors</span><span class="mix__note" data-mix-note>Same formula in both</span></legend>
               <div class="mix">
                 <div class="mix__row" data-mix="mint">
                   <img class="mix__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
@@ -180,9 +180,9 @@
                 <div class="fold__in">
                   <div class="mix__row bonus" role="radiogroup" aria-labelledby="bonus-k">
                     <span class="bonus__k" id="bonus-k"><span class="bonus__t" data-bonus-t>Free tin in box 2</span> <span class="bonus__s">Pick its flavor</span></span>
-                    <div class="seg seg--bonus">
-                      <label class="seg__opt" for="o-bonus-mint"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-mint" value="mint"><img class="seg__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Crispy Mint</span></label>
-                      <label class="seg__opt" for="o-bonus-cherry"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-cherry" value="cherry"><img class="seg__tin" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Black Cherry</span></label>
+                    <div class="bonus__opts">
+                      <label class="bonus__opt" for="o-bonus-mint"><input class="bonus__in" type="radio" name="o-bonus" id="o-bonus-mint" value="mint"><img class="bonus__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Crispy Mint</span></label>
+                      <label class="bonus__opt" for="o-bonus-cherry"><input class="bonus__in" type="radio" name="o-bonus" id="o-bonus-cherry" value="cherry"><img class="bonus__tin" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Black Cherry</span></label>
                     </div>
                   </div>
                 </div>
