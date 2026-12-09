@@ -12,7 +12,8 @@
    trigger in profiles.sql — from one place, and the browser never needs a
    Klaviyo key of any kind.
 
-   An order-builder signup also carries the reserved order and cart_url
+   An order-builder signup also carries the reserved order (including the
+   first box's free-tin flavor, order_bonus) and cart_url
    (see sql/launch_signups_order.sql) onto the Klaviyo profile.
 
    An account signup only subscribes if its profile kept marketing_opt_in.
@@ -50,6 +51,7 @@ export async function POST(request) {
   if (Number.isInteger(rec.every_months)) props.order_every_months = rec.every_months;
   if (Number.isInteger(rec.mint_qty)) props.order_mint = rec.mint_qty;
   if (Number.isInteger(rec.cherry_qty)) props.order_cherry = rec.cherry_qty;
+  if (rec.bonus_flavor === 'mint' || rec.bonus_flavor === 'cherry') props.order_bonus = rec.bonus_flavor;
   if (typeof rec.cart_url === 'string' && /^https:\/\/[^\s]{1,490}$/.test(rec.cart_url)) props.cart_url = rec.cart_url;
 
   try {

@@ -40,7 +40,7 @@ const csv = (v) => {
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 
-const lines = [['email', 'flavor', 'source', 'launch_code', 'early_access_no', 'signed_up', 'pack', 'plan', 'every_months', 'mint_qty', 'cherry_qty', 'cart_url'].join(',')];
+const lines = [['email', 'flavor', 'source', 'launch_code', 'early_access_no', 'signed_up', 'pack', 'plan', 'every_months', 'mint_qty', 'cherry_qty', 'bonus_flavor', 'cart_url'].join(',')];
 let kept = 0, optedOut = 0;
 
 for (const s of signups) {
@@ -48,7 +48,7 @@ for (const s of signups) {
   const p = byEmail.get(email);
   if (p && !p.marketing_opt_in) { optedOut++; continue; }
   lines.push([email, (p && p.flavor) || s.flavor, s.source, p && p.launch_code, p && p.signup_no, s.created_at.slice(0, 10),
-    s.pack, s.plan, s.every_months, s.mint_qty, s.cherry_qty, s.cart_url].map(csv).join(','));
+    s.pack, s.plan, s.every_months, s.mint_qty, s.cherry_qty, s.bonus_flavor, s.cart_url].map(csv).join(','));
   kept++;
 }
 
