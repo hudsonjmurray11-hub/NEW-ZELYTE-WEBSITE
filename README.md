@@ -109,53 +109,69 @@ button. Note that `CTA_LABEL` also labels the email form's submit buttons.
 **1 Pack → 2 Plan → 3 Flavors**, and the black order panel on the right; on
 a phone the panel comes last. Defaults: Subscribe, 5 tins, every 2 months.
 
-**One screen on a laptop** (`shop.html`, `.order-fit`): a 56px heading and a
-one-line subtitle, then the builder. Measured page y, Subscribe:
+**One screen on a laptop** (`shop.html`, `.order-fit`): a 56px heading with
+the subtitle beside it (over the panel's column; hidden on a phone), then the
+builder. Measured page y, Subscribe:
 
 | Viewport | Flavors end | Button ends |
 |---|---|---|
-| 1440×780 (a 1440×900 window) | 756 | 670 |
-| 1280×720 (short-screen rules: no subtitle, 16px between steps) | 690 | 604 |
+| 1440×780 (a 1440×900 window) | 751 | 661 |
+| 1440×900 | 759 | 669 |
+| 1280×720 (short-screen rules: 16px between steps, smaller packs and panel spacing) | 696 | 610 |
 
 The panel stretches to the steps' height, so its top and bottom line up
 with "1 PACK" and the last flavor row (in One time too). Below 640px of
 height it stops stretching and sticks instead. One card style throughout:
-1px border, 12px corners, 16px padding, 8px between cards, 24px between
-steps; the chosen card gets a voltage edge drawn inside it.
+1px border, 12px corners, 16px padding, 8px between cards; steps are
+`clamp(20px, 3.2vh, 32px)` apart, so taller screens get more air. The chosen
+card gets a voltage edge drawn inside it.
+
+**Type.** Archivo Black for everything a customer picks or pays: the step
+titles (a voltage number + PACK / PLAN / FLAVORS), "5 TINS", plan names,
+frequencies, flavor names, counts, prices, the total and the button.
+JetBrains Mono only for small facts (pouches, usage hints, tags); Barlow for
+sentences.
 
 1. **Pack.** Two equal cards: "5 TINS", the price for the chosen plan, one
    `SAVE $X` tag (Subscribe only) and one mono line, "90 pouches · vs $50
    one time". Shipping is said once, in the panel.
 2. **Plan.** Subscribe ("$42", "+1 FREE TIN") and One time ("$50") side by
-   side (stacked on a phone). With Subscribe, **EVERY [1 MO | 2 MO | 3 MO]**
-   and one hint for the chosen option, e.g. "~1–2 a day · best fit". Rate =
-   tins × 18 ÷ (30 × months) pouches a day: ≥2.5 "~3 a day", ≥1.7 "~2 a
-   day", ≥1.25 "~1–2 a day", ≥0.85 "~1 a day", else "~N a week". Best fit is
-   the option closest to 1.5 a day (5 tins: 2 months; 3 tins: 1 month); it
-   follows the pack until the visitor picks a frequency. Never "popular".
-3. **Flavors.** 56px rows with − count + and a live "5 of 5 picked"; the
-   counts always add up to the pack. With Subscribe, a **FREE TIN · FIRST
-   BOX** row picks the free tin's flavor: by default the flavor with fewer
-   tins, so they try both (Black Cherry on a tie); it follows the mix until
-   the visitor picks one.
+   side (stacked on a phone). With Subscribe, one full-width control:
+   **EVERY MONTH | EVERY 2 MONTHS | EVERY 3 MONTHS** ("1 MONTH | 2 MONTHS |
+   3 MONTHS" where it is narrower than 560px), each over its own usage hint,
+   with a **BEST FIT** badge on the best one. Rate = tins × 18 ÷ (30 ×
+   months) pouches a day: ≥2.5 "~3 a day", ≥1.7 "~2 a day", ≥1.25 "~1–2 a
+   day", ≥0.85 "~1 a day", else "~N a week". Best fit is the option closest
+   to 1.5 a day (5 tins: 2 months; 3 tins: 1 month); the selection follows
+   the pack until the visitor picks a frequency. Never "popular".
+3. **Flavors.** 56px rows with a [− count +] pill and a live "✓ 5 of 5
+   picked"; the counts always add up to the pack. With Subscribe, a **YOUR
+   FREE TIN · first box** row (tin pictures on both options) picks the free
+   tin's flavor: by default the flavor with fewer tins, so they try both
+   (Black Cherry on a tie); it follows the mix until the visitor picks one.
 
-One time folds the EVERY row and the free-tin row away (grid rows 1fr → 0fr,
-240ms; instant with reduced motion). Nothing above them moves.
+One time folds the frequency control and the free-tin row away (grid rows
+1fr → 0fr, 240ms; instant with reduced motion). Nothing above them moves.
 
-**Black "Your order" panel** (every explanation, once): the tins with the
-free tin in the chosen flavor (tagged FREE); "5 tins · 3 Crispy Mint, 2 Black
-Cherry + 1 free Black Cherry"; "$42 today"; a 3-line how it works (TODAY 6
-tins · $42 (1 free) / EVERY 2 MO $42 · skip or cancel anytime / FOUNDING
-price locked while subscribed, the last only with `FOUNDING_PRICE_LOCK`);
-"Free shipping"; the email and the one solid-blue button; "Not for you? Full
-refund within 30 days."; and a 12px line "Renews at $42 every 2 months until
-you cancel. Cancel anytime from your account. Terms", where **Terms** opens
-the full `renewText()` paragraph. One time: "$50 one time" and "Free
-shipping" or "+ $4.99 shipping".
+**Feedback.** Cards and segments press in, radio dots pop, counts, the "picked"
+pill and the total bump when they change, and a tin just added drops into the
+panel. Transform only (no layout shift), never on page load, and off under
+reduced motion.
+
+**Black "Your order" panel**, a receipt: the tins with the free tin in the
+chosen flavor (tagged FREE); then rows "5 tins / 3 Crispy Mint · 2 Black
+Cherry ... ~~$50~~ $42" (the one-time price is struck only when subscribing),
+"+1 Black Cherry tin ... FREE", "Shipping ... Free" (or "$4.99" for one-time
+3 tins, when the total is labeled SUBTOTAL); **TODAY $42**; "Then $42 every 2
+months. Skip or cancel anytime." and "Founding price, locked while you're
+subscribed." (only with `FOUNDING_PRICE_LOCK`); the email and the one
+solid-blue button; "Not for you? Full refund within 30 days."; and a 12px
+line "Renews at $42 every 2 months until you cancel. Cancel anytime from
+your account. Terms", where **Terms** opens the full `renewText()` paragraph.
 
 **Button text.** `SALES_OPEN` false: "Reserve my box · $42" / "Reserve ·
 $50". True: "Subscribe · $42" / "Buy · $50". The mobile sticky bar shows
-"5 tins · $42 / 2 mo" and the same label. On builder pages the nav button is
+"5 tins · $42 / 2 months" and the same label. On builder pages the nav button is
 the outline style, so there is one solid-blue button.
 
 **URL.** `?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry`.
