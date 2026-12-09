@@ -579,29 +579,42 @@ body.popup-open{overflow:hidden}
    on the left (1 Pack, 2 Plan, 3 Flavors) and the black order panel on the
    right from 900px; stacked on a phone, the panel last.
 
+   Type: Archivo Black for every name a customer picks (step titles, packs,
+   plans, frequencies, flavors, counts, prices, the button); JetBrains Mono
+   only for small facts (pouches, usage hints, tags); Barlow for sentences.
+
    One card style for every box: 1px border, 12px corners, 16px padding
-   (--card-*), 8px between cards in a step, --step-gap between steps. The
-   chosen card gets a voltage edge drawn inside it (border + 1px inset
-   shadow), so selecting never moves anything.
+   (--card-*), 8px between cards in a step, --step-gap between steps (more
+   air on taller screens). The chosen card gets a voltage edge drawn inside
+   it (border + 1px inset shadow), so selecting never moves anything.
 
-   The panel stretches to the steps' height, so its top and bottom line up
-   with "1 PACK" and the last flavor row. It holds every explanation once:
-   the tins, the line, the price, a 3-line "how it works", shipping, the
-   email and the button, the refund line and the renewal terms.
+   The panel is a receipt and stretches to the steps' height, so its top and
+   bottom line up with "1 PACK" and the last flavor row.
 
-   On shop.html (.order-fit) the whole builder fits one laptop screen: at
-   1440x780 the flavors end at y=752 and the button at ~668; with the short
-   screen rules below (1280x720) at 688 and ~604.
+   Feedback: cards press in, radio dots pop, counts and the total bump, new
+   tins drop into the panel. Transform only, so nothing shifts; 22 turns it
+   all off under reduced motion.
+
+   On shop.html (.order-fit) the whole builder fits one laptop screen
+   (1440x780 and, with the short rules below, 1280x720).
    ========================================================================== */
-.order{--card-pad:16px;--card-r:12px;--card-gap:8px;--step-gap:24px}
+.order{--card-pad:16px;--card-r:12px;--card-gap:8px;--step-gap:clamp(20px,3.2vh,32px)}
 .display.order__h{font-size:clamp(2rem,9vw,2.6rem);line-height:.9;letter-spacing:-.035em}
 @media (min-width:768px){.display.order__h{font-size:clamp(2.2rem,6.4vw,5.25rem)}}
-.order>.lede{margin-top:clamp(12px,1.6vw,18px)}
+.order__head .lede{margin:clamp(12px,1.6vw,18px) 0 0}
 .order__grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-top:clamp(24px,3.4vw,44px)}
 .order__steps{display:grid;gap:var(--step-gap);align-content:start;min-width:0}
 .order__set{position:relative;border:0;margin:0;padding:0;min-width:0}
-.order__k{display:block;padding:0;margin:0 0 8px;font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
-.order__n{color:var(--voltage);margin-right:4px}
+
+/* Step headers: a voltage number, the step's name in Archivo Black. */
+.order__k{
+  display:flex;align-items:center;gap:10px;width:100%;padding:0;margin:0 0 12px;
+  font-family:var(--display);font-weight:400;font-size:18px;line-height:24px;letter-spacing:-.01em;text-transform:uppercase;color:var(--asphalt);
+}
+.order__n{
+  flex:0 0 24px;display:inline-flex;align-items:center;justify-content:center;height:24px;border-radius:50%;
+  background:var(--voltage);color:var(--chalk);font-size:13px;line-height:1;letter-spacing:0;
+}
 
 /* Cards. */
 .order .pack,.plan__opt,.seg,.mix__row{background:var(--white);border:1px solid var(--hair-light);border-radius:var(--card-r)}
@@ -609,6 +622,8 @@ body.popup-open{overflow:hidden}
   border-color:var(--voltage);outline:0;box-shadow:inset 0 0 0 1px var(--voltage);background:#EEF0FB;
 }
 .order .pack:has(.pack__in:focus-visible),.plan__opt:has(.plan__in:focus-visible){outline:2px solid var(--voltage);outline-offset:3px}
+.order .pack,.plan__opt,.seg__opt{transition:transform 160ms var(--ease),border-color 160ms var(--ease),background-color 160ms var(--ease),color 160ms var(--ease)}
+.order .pack:active,.plan__opt:active{transform:scale(.98);transition-duration:60ms}
 
 /* Savings on the pack cards (homepage #packs and the builder; main.js
    paintPack, all from config.js prices): Subscribe shows "vs $50 one time"
@@ -625,15 +640,14 @@ body.popup-open{overflow:hidden}
 .pack__vs.is-off{visibility:hidden}
 
 /* 1 PACK: two equal cards. "5 TINS" + dot, "$42" + SAVE $8, one mono line
-   "90 pouches · vs $50 one time" (paintPack, 13c). No shipping tag here:
-   the panel says it. */
+   "90 pouches · vs $50 one time" (paintPack, 13c). */
 .order .packs{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap);margin-top:0}
 .order .pack{gap:0;padding:var(--card-pad);min-height:112px;justify-content:center}
-.order .pack:hover{transform:none;border-color:var(--iron)}
+.order .pack:hover{border-color:var(--iron)}
 .order .pack.is-picked:hover{border-color:var(--voltage)}
-.order .pack__dot{top:var(--card-pad);right:var(--card-pad);width:22px;height:22px}
-.order .pack__n{gap:0;padding-right:30px}
-.order .pack__k{font-size:13px;line-height:16px}
+.order .pack__dot{top:var(--card-pad);right:var(--card-pad);width:22px;height:22px;transition:border-width 160ms var(--ease)}
+.order .pack__n{gap:2px}
+.order .pack__k{padding-right:30px;font-family:var(--display);font-weight:400;font-size:16px;line-height:18px;letter-spacing:0}
 .pack__row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .order .pack__amt{font-size:40px;line-height:40px}
 .order .pack__save{font-size:13px;line-height:24px;padding:0 8px}
@@ -642,20 +656,19 @@ body.popup-open{overflow:hidden}
 .order .pack__vs::before{content:' · '}
 .order .pack__vs.is-off{display:none}
 
-/* 2 PLAN: two equal options, then (Subscribe only) EVERY + a segmented
-   control with one hint under it. */
+/* 2 PLAN: two equal options, then (Subscribe only) how often. */
 .plan__opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap)}
 .plan__opt{
   position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"dot name" ". meta";
-  align-content:center;align-items:center;gap:2px 8px;min-height:64px;padding:8px var(--card-pad);cursor:pointer;
-  transition:border-color 160ms var(--ease),background-color 160ms var(--ease);
+  align-content:center;align-items:center;gap:2px 10px;min-height:64px;padding:8px var(--card-pad);cursor:pointer;
 }
 .plan__opt:hover{border-color:var(--iron)}
+.plan__opt:has(.plan__in:checked):hover{border-color:var(--voltage)}
 .plan__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
 .plan__opt>:not(.plan__in){position:relative;pointer-events:none}
-.plan__dot{grid-area:dot;width:22px;height:22px;border-radius:50%;border:1px solid var(--iron);background:var(--white)}
+.plan__dot{grid-area:dot;width:22px;height:22px;border-radius:50%;border:1px solid var(--iron);background:var(--white);transition:border-width 160ms var(--ease)}
 .plan__opt:has(.plan__in:checked) .plan__dot{border:7px solid var(--voltage)}
-.plan__name{grid-area:name;font-family:var(--display);font-size:18px;line-height:20px;text-transform:uppercase;letter-spacing:-.02em}
+.plan__name{grid-area:name;font-family:var(--display);font-size:20px;line-height:20px;text-transform:uppercase;letter-spacing:-.02em}
 .plan__meta{grid-area:meta;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .plan__price{font-family:var(--display);font-size:18px;line-height:24px;letter-spacing:-.02em}
 .plan__tag{
@@ -664,64 +677,88 @@ body.popup-open{overflow:hidden}
 }
 .plan__tag[hidden]{display:none}
 
-/* Folds (the EVERY row and the free-tin row): grid rows 1fr -> 0fr and
+/* Folds (how often, and the free-tin row): grid rows 1fr -> 0fr and
    opacity, 240ms, when the card is in One time. The 8px above the content
-   is inside the fold, so a closed fold is exactly 0. Reduced motion (22)
-   makes it instant. */
+   is inside the fold, so a closed fold is exactly 0. */
 .fold{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows 240ms var(--ease),opacity 200ms var(--ease)}
 .fold[hidden]{display:none}
 .fold__in{min-height:0;overflow:hidden}
 .fold__in>:first-child{margin-top:8px}
 .is-mode-one .fold{grid-template-rows:0fr;opacity:0}
 
-.freq{display:flex;align-items:center;gap:16px}
-.freq__k{flex:0 0 48px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
-.freq .seg{flex:1 1 auto;min-width:0}
-.freq__hint{margin:8px 0 0 64px;font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
-.freq__best{color:var(--voltage)}
-
 /* Segmented control: one card, equal segments, the chosen one asphalt. */
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:hidden}
 .seg__opt{
-  position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;text-align:center;
-  font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt);
-  cursor:pointer;transition:background-color 160ms var(--ease),color 160ms var(--ease);
+  position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 8px;text-align:center;
+  font-family:var(--display);font-size:14px;line-height:18px;letter-spacing:0;text-transform:uppercase;color:var(--asphalt);cursor:pointer;
 }
 .seg__opt+.seg__opt{border-left:1px solid var(--hair-light)}
-.seg__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.seg__opt>span{position:relative;pointer-events:none}
+.seg__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.seg__opt>:not(.seg__in){position:relative;pointer-events:none}
 .seg__opt:hover{background:rgba(13,15,17,.05)}
+.seg__opt:active{transform:scale(.97);transition-duration:60ms}
 .seg__opt:has(.seg__in:checked){background:var(--asphalt);color:var(--chalk)}
 .seg__opt:has(.seg__in:focus-visible){outline:2px solid var(--voltage);outline-offset:-4px}
 
-/* 3 FLAVORS: 56px rows (tin, name, - count +), a live "5 of 5 picked",
-   and (Subscribe only) the free tin's flavor. */
+/* How often: "EVERY 2 MONTHS" over that option's own usage hint, and a
+   BEST FIT badge riding the top edge of the best one. The badge needs the
+   card to let it out, so the end segments round their own corners. */
+.freq{container-type:inline-size}
+.seg--freq{overflow:visible}
+.seg--freq .seg__opt{flex-direction:column;gap:2px;min-height:58px;padding:10px 6px 8px}
+.seg--freq .seg__opt:first-child{border-radius:calc(var(--card-r) - 1px) 0 0 calc(var(--card-r) - 1px)}
+.seg--freq .seg__opt:last-child{border-radius:0 calc(var(--card-r) - 1px) calc(var(--card-r) - 1px) 0}
+.seg__t{font-size:15px;line-height:18px}
+.seg__long{display:none}
+@container (min-width:560px){.seg__long{display:inline}.seg__short{display:none}}
+.seg__h{font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.03em;color:var(--iron)}
+.seg__opt:has(.seg__in:checked) .seg__h{color:var(--frost)}
+.seg__best{
+  position:absolute!important;top:-8px;left:50%;transform:translateX(-50%);
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.05em;white-space:nowrap;
+  color:var(--chalk);background:var(--voltage);padding:0 6px;border-radius:var(--r-btn);
+}
+.seg__best[hidden]{display:none}
+
+/* 3 FLAVORS: 56px rows (tin, name, a - count + pill), a live "5 of 5
+   picked", and (Subscribe only) the free tin's flavor. */
 .mixset>.order__k{width:100%}
-.mix__count{float:right;color:var(--iron)}
+.mix__count{
+  margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:999px;background:rgba(36,71,245,.1);
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:24px;letter-spacing:.05em;color:var(--voltage);white-space:nowrap;
+}
+.mix__count::before{content:'';width:9px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(-45deg)}
 .mix{display:grid;gap:var(--card-gap)}
-.mix__row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:0 5px 0 var(--card-pad)}
+.mix__row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:0 4px 0 var(--card-pad)}
 .mix__tin{display:block;width:40px;height:auto}
-.mix__see{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 -2px;border-radius:var(--r-btn)}
+.mix__see{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 -2px;border-radius:var(--r-btn);transition:transform 160ms var(--ease)}
+.mix__see:hover{transform:rotate(-8deg) scale(1.06)}
 .mix__see:focus-visible{outline:2px solid var(--voltage);outline-offset:0}
 .mix__name{font-family:var(--display);font-size:18px;line-height:20px;text-transform:uppercase;letter-spacing:-.02em;min-width:0}
-.mix__ctl{display:flex;align-items:center;gap:4px}
+.mix__ctl{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--hair-light);border-radius:999px;background:var(--white)}
 .mix__btn{
   width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;
-  background:var(--white);color:var(--asphalt);border:1px solid var(--iron);border-radius:var(--r-btn);
-  font-family:var(--data);font-size:20px;line-height:1;cursor:pointer;
-  transition:border-color 160ms var(--ease),background-color 160ms var(--ease),transform 160ms var(--ease);
+  background:transparent;color:var(--asphalt);border:0;border-radius:50%;
+  font-family:var(--data);font-weight:500;font-size:22px;line-height:1;cursor:pointer;
+  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease);
 }
-.mix__btn:hover:not(:disabled){border-color:var(--voltage);color:var(--voltage)}
-.mix__btn:active:not(:disabled){transform:scale(.94)}
-.mix__btn:disabled{border-color:var(--hair-light);color:var(--frost);cursor:default}
-.mix__n{min-width:2ch;text-align:center;font-family:var(--data);font-weight:500;font-size:20px;font-variant-numeric:tabular-nums}
-.bonus{grid-template-columns:auto minmax(0,1fr);gap:16px;padding:0 5px 0 var(--card-pad)}
-.bonus__k{font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
-.seg--bonus{justify-self:end;width:100%;max-width:320px;border-radius:8px}
+.mix__btn:hover:not(:disabled){background:var(--asphalt);color:var(--chalk)}
+.mix__btn:active:not(:disabled){transform:scale(.9);transition-duration:60ms}
+.mix__btn:disabled{color:var(--frost);cursor:default}
+.mix__btn:focus-visible{outline:2px solid var(--voltage);outline-offset:0}
+.mix__n{display:inline-block;min-width:28px;text-align:center;font-family:var(--display);font-size:22px;line-height:24px;font-variant-numeric:tabular-nums}
 
-/* YOUR ORDER. */
-.order__sum{display:flex;flex-direction:column;background:var(--asphalt);color:var(--chalk);border-radius:var(--card-r);padding:var(--card-pad)}
-.order__sum .order__k{color:var(--frost)}
+.bonus{grid-template-columns:auto minmax(0,1fr);gap:16px;padding:4px 4px 4px var(--card-pad)}
+.bonus__k{display:flex;flex-direction:column;gap:2px}
+.bonus__t{font-family:var(--display);font-size:16px;line-height:20px;letter-spacing:-.01em;text-transform:uppercase;color:var(--asphalt)}
+.bonus__s{font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.seg--bonus{justify-self:end;width:100%;max-width:360px;border-radius:8px}
+.seg__tin{width:28px;height:auto;flex:0 0 auto;transition:transform 200ms var(--ease)}
+.seg__opt:has(.seg__in:checked) .seg__tin{transform:rotate(-10deg) scale(1.08)}
+
+/* YOUR ORDER: tins, a receipt, the total, then the form. */
+.order__sum{display:flex;flex-direction:column;background:var(--asphalt);color:var(--chalk);border-radius:var(--card-r);padding:20px}
+.order__sum .order__k{color:var(--chalk);margin-bottom:12px}
 .sum__tins{display:flex;align-items:center;min-height:48px;padding-left:10px}
 .sum__tins img{width:48px;height:auto;margin-left:-10px}
 .sum__bonus{position:relative;display:inline-block;margin-left:-10px}
@@ -731,18 +768,28 @@ body.popup-open{overflow:hidden}
   font-family:var(--data);font-weight:500;font-size:13px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;
   color:var(--chalk);background:var(--voltage);padding:0 5px;border-radius:var(--r-btn);
 }
-.sum__line{margin:8px 0 0;font-weight:600;font-size:16px;line-height:24px}
-.sum__price{margin:8px 0 0;font-family:var(--display);font-size:48px;line-height:48px;letter-spacing:-.045em}
-.sum__per{font-family:var(--data);font-weight:500;font-size:16px;letter-spacing:.02em;margin-left:8px}
-.sum__how{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:16px 0 0;font-family:var(--data);font-weight:500;font-size:13px;line-height:20px;letter-spacing:.03em}
-.sum__how dt{text-transform:uppercase;letter-spacing:.05em;color:var(--frost)}
-.sum__how dd{margin:0;color:var(--chalk)}
-.sum__how[hidden],.sum__ship[hidden]{display:none}
-.sum__ship{margin:8px 0 0;font-family:var(--data);font-weight:500;font-size:13px;line-height:20px;letter-spacing:.05em;text-transform:uppercase;color:var(--chalk)}
+.sum__rows{display:grid;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--hair-dark)}
+.sum__row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;line-height:22px}
+.sum__k{min-width:0}
+.sum__k b{font-weight:600}
+.sum__sub{display:block;font-size:14px;line-height:20px;color:var(--frost)}
+.sum__v{font-family:var(--display);font-size:16px;line-height:22px;white-space:nowrap}
+.sum__v s{margin-right:8px;font-family:var(--body);font-weight:500;font-size:15px;color:var(--frost)}
+.sum__v--free{
+  align-self:center;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--chalk);background:var(--voltage);padding:0 8px;border-radius:var(--r-btn);
+}
+.sum__total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--hair-dark)}
+.sum__tk{font-family:var(--display);font-size:18px;line-height:24px;text-transform:uppercase;letter-spacing:-.01em}
+.sum__price{display:inline-block;font-family:var(--display);font-size:44px;line-height:44px;letter-spacing:-.045em}
+.sum__then,.sum__lock{margin:8px 0 0;font-size:16px;line-height:22px;color:var(--chalk)}
+.sum__lock{margin-top:2px;color:var(--frost)}
+.sum__then:empty,.sum__then[hidden],.sum__lock[hidden]{display:none}
 .sum__end{margin-top:auto;padding-top:16px}
 .order__sum .capture__form{margin:0;max-width:none;flex-direction:column;gap:8px}
 .order__sum .capture__form .btn,.order__sum .capture__input{width:100%;flex:0 0 auto;min-height:48px}
-.order__go{width:100%;min-height:48px}
+.order__sum .btn,.order__sum .capture__form .btn{min-height:56px;font-family:var(--display);font-weight:400;font-size:17px;line-height:20px;letter-spacing:.01em}
+.order__go{width:100%}
 .order__sum .capture__micro{margin:8px 0 0}
 .order__sum .capture__micro:empty{display:none}
 .sum__refund{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--chalk)}
@@ -752,6 +799,15 @@ body.popup-open{overflow:hidden}
   vertical-align:middle;background:none;border:0;color:var(--chalk);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
 }
 .sum__full{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--frost)}
+
+/* Feedback (main.js adds .is-live after the first paint, .is-bump when a
+   number changes, .is-new on a tin just added). */
+@keyframes order-pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes order-bump{0%{transform:none}35%{transform:translateY(-3px) scale(1.18)}100%{transform:none}}
+@keyframes order-tin{0%{opacity:0;transform:translateY(-10px) scale(.5)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+.order.is-live .pack:has(.pack__in:checked) .pack__dot,.order.is-live .plan__opt:has(.plan__in:checked) .plan__dot{animation:order-pop 300ms var(--ease)}
+.is-bump{animation:order-bump 280ms var(--ease)}
+.sum__tins .is-new{animation:order-tin 380ms var(--ease) both}
 
 @media (min-width:900px){
   .order__grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:stretch}
@@ -765,18 +821,24 @@ body.popup-open{overflow:hidden}
 
 /* Narrow phones. */
 @media (max-width:479px){
+  .bonus{grid-template-columns:1fr;gap:8px;padding:12px 8px 8px}
+  .bonus__k{flex-direction:row;align-items:baseline;gap:8px;padding:0 8px}
+  .seg--bonus{max-width:none}
+  .mix__name{font-size:16px}
   /* Plan options stack as one-line rows: dot, name, then price and tag. */
   .plan__opts{grid-template-columns:minmax(0,1fr)}
-  .plan__opt{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"dot name meta";column-gap:8px;min-height:56px}
+  .plan__opt{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"dot name meta";column-gap:10px;min-height:56px}
   .plan__meta{justify-content:flex-end}
-  .plan__name,.plan__price{font-size:16px}
+  .plan__name,.plan__price{font-size:17px}
   /* "vs $33 one time" gets its own line in a narrow pack card. */
   .order .pack__vs{display:block}
   .order .pack__vs::before{content:none}
   .order .pack__pc{letter-spacing:.02em}
-  .bonus{grid-template-columns:1fr;gap:8px;padding:8px}
-  .seg--bonus{max-width:none}
-  .mix__name{font-size:16px}
+  .seg--freq .seg__opt{padding:12px 4px 8px}
+  .seg__h{letter-spacing:0}
+  .seg--bonus .seg__opt{gap:6px;padding:0 6px;font-size:13px}
+  .order__sum .btn,.order__sum .capture__form .btn{font-size:15px;padding:0 12px}
+  .seg__tin{width:24px}
 }
 @media (max-width:359px){
   .order .packs,.plan__opts{grid-template-columns:minmax(0,1fr)}
@@ -785,22 +847,41 @@ body.popup-open{overflow:hidden}
   .plan__meta{justify-content:flex-start}
   /* The names need the room more than the small tins do. */
   .mix__row:not(.bonus){grid-template-columns:minmax(0,1fr) auto}
-  .mix__row .mix__tin,.mix__row .mix__see{display:none}
+  .mix__row .mix__tin,.mix__row .mix__see,.seg__tin{display:none}
+  .seg__t{font-size:13px;letter-spacing:-.01em}
+  .order__k{font-size:16px}
+  .mix__count{padding:0 8px;letter-spacing:0}
+  .order__sum{padding:16px}
+  .order__sum .btn,.order__sum .capture__form .btn{font-size:14px;padding:0 12px}
 }
 
-/* shop.html: one laptop screen. Smaller heading, one-line subtitle (dropped
-   where it would wrap, and on short screens), the card starts at the top. */
+/* shop.html: one laptop screen. Smaller heading with the subtitle beside
+   it (in the panel's column), the card starts at the top. */
 .stack__item:first-child .stack__card.order-fit{padding-top:calc(var(--nav-h) + 34px)}
-.order-fit .order>.lede{margin-top:8px;font-size:16px;line-height:24px}
+.order-fit .order__head .lede{margin-top:8px;font-size:17px;line-height:24px}
 .order-fit .order__grid{margin-top:24px}
-@media (max-width:479px){.order-fit .order>.lede{display:none}}
+@media (max-width:479px){.order-fit .order__head .lede{display:none}}
 @media (min-width:768px){.order-fit .display.order__h{font-size:56px;line-height:.92}}
+@media (min-width:900px){
+  .order-fit .order__head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);column-gap:32px;align-items:end}
+  .order-fit .order__head .lede{margin:0 0 2px;font-size:18px;color:var(--iron)}
+}
 @media (min-width:900px) and (max-height:760px){
   .stack__item:first-child .stack__card.order-fit{padding-top:calc(var(--nav-h) + 24px)}
-  .order-fit .order>.lede{display:none}
+  .order-fit .order__grid{margin-top:20px}
   .order-fit .order{--step-gap:16px}
+  .order-fit .order__k{margin-bottom:8px}
   .order-fit .pack{min-height:104px}
   .order-fit .pack__amt{font-size:32px;line-height:32px}
+  .order-fit .seg--freq .seg__opt{min-height:54px;padding:8px 6px 6px}
+  .order-fit .order__sum{padding:16px}
+  .order-fit .order__sum .order__k{margin-bottom:8px}
+  .order-fit .sum__tins{min-height:40px}
+  .order-fit .sum__tins img{width:40px}
+  .order-fit .sum__rows{margin-top:12px;gap:6px}
+  .order-fit .sum__total{margin-top:8px;padding-top:8px}
+  .order-fit .sum__then{margin-top:4px}
+  .order-fit .order__sum .btn,.order-fit .order__sum .capture__form .btn{min-height:52px}
 }
 
 /* On a builder page the summary's button is the one solid voltage button

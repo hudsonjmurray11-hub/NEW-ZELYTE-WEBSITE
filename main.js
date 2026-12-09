@@ -1507,7 +1507,7 @@
   }
   function shipsFree(pack, mode) { return mode === 'sub' || pack === 'elite'; }
   function freqLabel(m) { return m === 1 ? 'every month' : 'every ' + m + ' months'; }
-  function freqShort(m) { return m === 1 ? 'mo' : m + ' mo'; }   // "$42 / 2 mo"
+  function freqShort(m) { return m === 1 ? 'month' : m + ' months'; }   // "$42 / 2 months"
   function firstBoxTins(pack) { return SHOP_PRICES[pack].tins + bonusTins; }
   function subSave(pack) {
     var p = SHOP_PRICES[pack];
@@ -2058,9 +2058,10 @@
       var bonusIns = $$('input[name="o-bonus"]', order);
       var ui = {
         subPrice: one('[data-plan-price="sub"]'), oncePrice: one('[data-plan-price="once"]'),
-        bonusTag: one('[data-bonus-tag]'), hint: one('[data-freq-hint]'), count: one('[data-mix-count]'),
-        tins: one('[data-order-tins]'), line: one('[data-order-line]'), price: one('[data-order-price]'), per: one('[data-order-per]'),
-        how: one('[data-order-how]'), ship: one('[data-order-ship]'), btn: one('[data-order-btn]'),
+        bonusTag: one('[data-bonus-tag]'), count: one('[data-mix-count]'),
+        tins: one('[data-order-tins]'), rows: one('[data-order-rows]'), totalK: one('[data-order-total-k]'),
+        price: one('[data-order-price]'), then: one('[data-order-then]'), lock: one('[data-order-lock]'),
+        btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
         tlink: one('.sum__tlink')
       };
@@ -2090,7 +2091,9 @@
         });
       });
 
-      /* EVERY: one segment per FREQUENCIES_MONTHS entry ("1 mo", "2 mo"). */
+      /* How often: one segment per FREQUENCIES_MONTHS entry. "Every 2 months"
+         (or "2 months" where it is narrow, CSS 17e) over that frequency's
+         usage hint, and a BEST FIT badge on the best one (paint). */
       var segs = [];
       var freqBox = $('[data-freq]', order);
       if (freqBox) {
@@ -2100,7 +2103,13 @@
           input.type = 'radio'; input.name = 'o-every'; input.value = String(m); input.id = 'o-every-' + m;
           lab.htmlFor = input.id;
           lab.appendChild(input);
-          lab.appendChild(el('span', '', m + ' mo'));
+          var t = el('span', 'seg__t');
+          t.appendChild(el('span', 'seg__long', m === 1 ? 'Every month' : 'Every ' + m + ' months'));
+          t.appendChild(el('span', 'seg__short', m === 1 ? '1 month' : m + ' months'));
+          var h = el('span', 'seg__h');
+          var best = el('span', 'seg__best', 'Best fit');
+          best.hidden = true;
+          lab.appendChild(t); lab.appendChild(h); lab.appendChild(best);
           freqBox.appendChild(lab);
           input.addEventListener('change', function () {
             if (!input.checked) return;
@@ -2108,7 +2117,7 @@
             changed();
             track('frequency_selected', snap());
           });
-          segs.push({ m: m, input: input });
+          segs.push({ m: m, input: input, hint: h, best: best });
         });
       }
 
@@ -2172,6 +2181,18 @@
         node.setAttribute('aria-hidden', on ? 'true' : 'false');
       }
 
+      /* Feedback after the first paint: a number that changes bumps, a tin
+         just added drops into the panel (CSS 17e; off under reduced motion). */
+      var live = false, lastTins = null;
+      function put(node, text) {
+        if (!node || node.textContent === text) return;
+        node.textContent = text;
+        if (!live) return;
+        node.classList.remove('is-bump');
+        void node.offsetWidth;
+        node.classList.add('is-bump');
+      }
+
       function paint() {
         var p = SHOP_PRICES[st.pack];
         var sub = st.mode === 'sub';
@@ -2196,39 +2217,42 @@
           ui.bonusTag.textContent = '+' + bonusTins + ' free tin' + (bonusTins > 1 ? 's' : '');
         }
         var fit = bestFit(tins);
-        segs.forEach(function (s) { s.input.checked = s.m === st.every; });
-        if (ui.hint) {
-          ui.hint.textContent = usageHint(tins, st.every);
-          if (st.every === fit) ui.hint.appendChild(el('span', 'freq__best', ' · best fit'));
-        }
+        segs.forEach(function (s) {
+          s.input.checked = s.m === st.every;
+          s.hint.textContent = usageHint(tins, s.m);
+          s.best.hidden = s.m !== fit;
+        });
 
         /* Flavors */
         ['mint', 'cherry'].forEach(function (k) {
           var other = k === 'mint' ? 'cherry' : 'mint';
           if (!rows[k]) return;
-          rows[k].n.textContent = String(st[k]);
+          put(rows[k].n, String(st[k]));
           rows[k].minus.disabled = st[k] === 0;
           rows[k].plus.disabled = st[other] === 0;
         });
-        if (ui.count) ui.count.textContent = (st.mint + st.cherry) + ' of ' + tins + ' picked';
+        put(ui.count, (st.mint + st.cherry) + ' of ' + tins + ' picked');
         if (bonusBody) { bonusBody.hidden = !bonusTins; setInert(bonusBody, !sub || !bonusTins); }
         bonusIns.forEach(function (r) { r.checked = r.value === st.bonus; });
 
-        /* Your order. The free tin is pictured in the flavor they chose. */
+        /* Your order. The free tin is pictured in the flavor they chose; a
+           tin just added drops in. */
         var free = sub && bonusTins > 0;
+        var was = live ? lastTins : null;
+        lastTins = { mint: st.mint, cherry: st.cherry, bonus: free ? st.bonus : '' };
         if (ui.tins) {
           ui.tins.textContent = '';
-          var tin = function (k) {
-            var img = el('img');
+          var tin = function (k, fresh) {
+            var img = el('img', fresh ? 'is-new' : '');
             img.src = IMG[k]; img.alt = ''; img.width = 900; img.height = 920; img.decoding = 'async';
             return img;
           };
           ['mint', 'cherry'].forEach(function (k) {
-            for (var i = 0; i < st[k]; i++) ui.tins.appendChild(tin(k));
+            for (var i = 0; i < st[k]; i++) ui.tins.appendChild(tin(k, was && i >= was[k]));
           });
           if (free) {
             for (var b = 0; b < bonusTins; b++) {
-              var wrap = el('span', 'sum__bonus');
+              var wrap = el('span', 'sum__bonus' + (was && was.bonus !== st.bonus ? ' is-new' : ''));
               wrap.dataset.bonus = st.bonus;
               wrap.appendChild(tin(st.bonus));
               wrap.appendChild(el('span', 'sum__free', 'Free'));
@@ -2236,30 +2260,41 @@
             }
           }
         }
+        /* The receipt: the tins (one-time price struck when subscribing),
+           the free tin, shipping; then the total and what happens next. */
         var parts = [];
         ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
-        if (ui.line) {
-          ui.line.textContent = tins + ' tins · ' + parts.join(', ') +
-            (free ? ' + ' + bonusTins + ' free ' + NAMES[st.bonus] : '');
+        var shipFree = shipsFree(st.pack, st.mode);
+        if (ui.rows) {
+          ui.rows.textContent = '';
+          var row = function (cls, key, val, valCls) {
+            var r = el('div', 'sum__row' + (cls ? ' ' + cls : ''));
+            r.appendChild(key);
+            var v = el('span', 'sum__v' + (valCls ? ' ' + valCls : ''));
+            if (typeof val === 'string') v.textContent = val; else val.forEach(function (n) { v.appendChild(n); });
+            r.appendChild(v);
+            ui.rows.appendChild(r);
+          };
+          var k1 = el('span', 'sum__k');
+          k1.appendChild(el('b', '', tins + ' tins'));
+          k1.appendChild(el('span', 'sum__sub', parts.join(' · ')));
+          row('', k1, sub && p.one > p.sub
+            ? [el('s', '', money(p.one)), document.createTextNode(money(p.sub))]
+            : money(sub ? p.sub : p.one));
+          if (free) {
+            row('is-free', el('span', 'sum__k', '+' + bonusTins + ' ' + NAMES[st.bonus] + (bonusTins > 1 ? ' tins' : ' tin')), 'Free', 'sum__v--free');
+          }
+          row('', el('span', 'sum__k', 'Shipping'), shipFree ? 'Free' : (CFG.SHIP_3_ONE_TIME || ''));
         }
-        if (ui.price) ui.price.textContent = money(sub ? p.sub : p.one);
-        if (ui.per) ui.per.textContent = sub ? ' today' : ' one time';
-        /* How it works, once, in the panel (Subscribe only). */
-        if (ui.how) {
-          ui.how.textContent = '';
-          var how = sub ? [
-            ['Today', firstBoxTins(st.pack) + ' tins · ' + money(p.sub) + (bonusTins ? ' (' + bonusTins + ' free)' : '')],
-            ['Every ' + st.every + ' mo', money(p.sub) + ' · skip or cancel anytime']
-          ].concat(priceLock ? [['Founding', 'price locked while subscribed']] : []) : [];
-          how.forEach(function (h) {
-            ui.how.appendChild(el('dt', '', h[0]));
-            ui.how.appendChild(el('dd', '', h[1]));
-          });
-          ui.how.hidden = !how.length;
+        if (ui.totalK) ui.totalK.textContent = shipFree ? 'Today' : 'Subtotal';
+        put(ui.price, money(sub ? p.sub : p.one));
+        if (ui.then) {
+          ui.then.textContent = sub ? 'Then ' + money(p.sub) + ' ' + freqLabel(st.every) + '. Skip or cancel anytime.' : '';
+          ui.then.hidden = !sub;
         }
-        if (ui.ship) {
-          ui.ship.textContent = shipsFree(st.pack, st.mode) ? 'Free shipping'
-            : '+ ' + (CFG.SHIP_3_ONE_TIME || '') + ' shipping';
+        if (ui.lock) {
+          ui.lock.textContent = 'Founding price, locked while you’re subscribed.';
+          ui.lock.hidden = !(sub && priceLock);
         }
         var text = label();
         if (ui.btn) ui.btn.textContent = text;
@@ -2335,6 +2370,8 @@
       }
 
       paint();
+      live = true;
+      order.classList.add('is-live');
       if (hadParams) syncUrl();
     })();
   }

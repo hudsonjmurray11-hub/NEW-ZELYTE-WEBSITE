@@ -100,15 +100,17 @@
     <section class="stack__card is-mode-sub" id="order" aria-labelledby="order-h">
       <div class="wrap">
       <div class="order" data-order data-flavor="black-cherry">
-        <h2 class="display order__h" id="order-h">Build your order.</h2>
-        <p class="lede">Split it however you like. Same formula in both.</p>
+        <div class="order__head">
+          <h2 class="display order__h" id="order-h">Build your order.</h2>
+          <p class="lede">Split it however you like. Same formula in both.</p>
+        </div>
         <!-- Three steps on the left, the order panel on the right (one screen
              on a laptop: styles.css 17e). Every price, tag and line comes
              from config.js; main.js 13d fills them. -->
         <div class="order__grid">
           <div class="order__steps">
             <fieldset class="order__set">
-              <legend class="order__k"><span class="order__n">1</span> Pack</legend>
+              <legend class="order__k"><span class="order__n">1</span><span class="order__t">Pack</span></legend>
               <div class="packs order__packs">
                 <label class="pack" for="o-pack-3">
                   <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro" aria-labelledby="o-pack-3-n">
@@ -123,7 +125,7 @@
               </div>
             </fieldset>
             <fieldset class="order__set plan" data-plan>
-              <legend class="order__k"><span class="order__n">2</span> Plan</legend>
+              <legend class="order__k"><span class="order__n">2</span><span class="order__t">Plan</span></legend>
               <div class="plan__opts">
                 <label class="plan__opt" for="o-plan-sub">
                   <input class="plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub" checked>
@@ -138,19 +140,19 @@
                   <span class="plan__meta"><span class="plan__price" data-plan-price="once"></span></span>
                 </label>
               </div>
-              <!-- Subscribe only: how often. Folds away for One time. -->
+              <!-- Subscribe only: how often, one segment per frequency with its
+                   own usage hint and a BEST FIT badge (main.js 13d). Folds
+                   away for One time. -->
               <div class="fold" data-plan-body>
                 <div class="fold__in">
-                  <div class="freq" role="radiogroup" aria-labelledby="freq-k">
-                    <span class="freq__k" id="freq-k">Every</span>
-                    <div class="seg" data-freq></div>
+                  <div class="freq" role="radiogroup" aria-label="How often it ships">
+                    <div class="seg seg--freq" data-freq></div>
                   </div>
-                  <p class="freq__hint" data-freq-hint></p>
                 </div>
               </div>
             </fieldset>
             <fieldset class="order__set mixset">
-              <legend class="order__k"><span class="order__n">3</span> Flavors <span class="mix__count" data-mix-count></span></legend>
+              <legend class="order__k"><span class="order__n">3</span><span class="order__t">Flavors</span><span class="mix__count" data-mix-count></span></legend>
               <div class="mix">
                 <div class="mix__row" data-mix="mint">
                   <img class="mix__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
@@ -176,10 +178,10 @@
               <div class="fold" data-bonus-body>
                 <div class="fold__in">
                   <div class="mix__row bonus" role="radiogroup" aria-labelledby="bonus-k">
-                    <span class="bonus__k" id="bonus-k">Free tin · first box</span>
+                    <span class="bonus__k" id="bonus-k"><span class="bonus__t">Your free tin</span> <span class="bonus__s">First box</span></span>
                     <div class="seg seg--bonus">
-                      <label class="seg__opt" for="o-bonus-mint"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-mint" value="mint"><span>Crispy Mint</span></label>
-                      <label class="seg__opt" for="o-bonus-cherry"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-cherry" value="cherry"><span>Black Cherry</span></label>
+                      <label class="seg__opt" for="o-bonus-mint"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-mint" value="mint"><img class="seg__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Crispy Mint</span></label>
+                      <label class="seg__opt" for="o-bonus-cherry"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-cherry" value="cherry"><img class="seg__tin" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Black Cherry</span></label>
                     </div>
                   </div>
                 </div>
@@ -191,10 +193,12 @@
             <div class="sum__top">
               <p class="order__k" id="sum-h">Your order</p>
               <div class="sum__tins" data-order-tins aria-hidden="true"></div>
-              <p class="sum__line" data-order-line>5 tins · 3 Crispy Mint, 2 Black Cherry</p>
-              <p class="sum__price"><span data-order-price></span><span class="sum__per" data-order-per></span></p>
-              <dl class="sum__how" data-order-how></dl>
-              <p class="sum__ship" data-order-ship></p>
+              <!-- A receipt: the tins and their price, the free tin, shipping,
+                   then the total and (Subscribe) what happens next. -->
+              <div class="sum__rows" data-order-rows></div>
+              <p class="sum__total"><span class="sum__tk" data-order-total-k>Today</span> <span class="sum__price" data-order-price></span></p>
+              <p class="sum__then" data-order-then></p>
+              <p class="sum__lock" data-order-lock hidden></p>
             </div>
             <!-- Checkout is closed (SALES_OPEN false), so the order is
                  reserved with an email: sections 13 and 13d save the address

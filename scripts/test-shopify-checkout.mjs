@@ -51,7 +51,7 @@ function setup({ config = shop(), fetchImpl, salesOpen = true } = {}) {
   const context = {
     CFG: { SALES_OPEN: salesOpen, SHOP: config }, SHOP_PRICES: prices, SHOP_SHIP: { standard: 5, express: 15 },
     shipsFree: (pack, mode) => mode === 'sub' || pack === 'elite', renewText: (pack, every) => 'Renews: ' + pack + ' ' + every,
-    FREQS: [1, 2, 3], money: n => '$' + n, freqShort: m => m === 1 ? 'mo' : m + ' mo',
+    FREQS: [1, 2, 3], money: n => '$' + n, freqShort: m => m === 1 ? 'month' : m + ' months',
     freqLabel: m => m === 1 ? 'every month' : 'every ' + m + ' months',
     bundles: element(), location: { pathname: '/index.html' }, URL, AbortController, Event,
     document: { createElement: element, body: element(), activeElement: element(), addEventListener() {},

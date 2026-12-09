@@ -52,7 +52,7 @@ test('savings, first box and shipping come from config.js', () => {
   assert.equal(load({ FIRST_BOX_BONUS_TINS: 0 }).firstBoxTins('elite'), 5);
   assert.deepEqual([o.shipsFree('pro', 'one'), o.shipsFree('pro', 'sub'), o.shipsFree('elite', 'one')], [false, true, true]);
   assert.deepEqual([...o.FREQS], [1, 2, 3]);
-  assert.deepEqual([o.freqLabel(1), o.freqLabel(2), o.freqShort(1), o.freqShort(3)], ['every month', 'every 2 months', 'mo', '3 mo']);
+  assert.deepEqual([o.freqLabel(1), o.freqLabel(2), o.freqShort(1), o.freqShort(3)], ['every month', 'every 2 months', 'month', '3 months']);
 });
 
 test('renewal text: bonus tin, frequency, founding lock; no first-box price or free-tin delivery', () => {
