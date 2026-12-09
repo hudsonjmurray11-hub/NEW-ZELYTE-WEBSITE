@@ -105,50 +105,64 @@ button. Note that `CTA_LABEL` also labels the email form's submit buttons.
 ### The order builder
 
 `.order[data-order]` on `shop.html` and both flavor pages, driven by
-`main.js` section 13d. One decision per step: **pack → plan → flavors**.
-Defaults: Subscribe, 5 tins, every 2 months. One time stays one click away.
+`main.js` section 13d (styles.css 17e). Three numbered steps on the left,
+**1 Pack → 2 Plan → 3 Flavors**, and the black order panel on the right; on
+a phone the panel comes last. Defaults: Subscribe, 5 tins, every 2 months.
 
-1. **Pack.** 3 or 5 tins. Each card shows the price for the chosen plan and
-   at most two tags. On Subscribe: "vs $50 one time" under the price, a solid
-   `SAVE $X` (one time − subscribe) and `FREE SHIPPING`. On One time: no
-   savings tag; `FREE SHIPPING` on 5 tins only.
-2. **Plan.** One large Subscribe card (2px blue border when chosen, price on
-   the right, one tag `FIRST BOX: +1 FREE TIN`) above a one-line One time
-   row. Inside the Subscribe card:
-   - a 3-step timeline: 01 TODAY "6 tins · $42" (+1 FREE), 02 EVERY 2 MONTHS
-     "$42", 03 FOUNDING PRICE "Locked";
-   - **Deliver every**: one tile per `FREQUENCIES_MONTHS` entry, each with a
-     usage hint. Rate = tins × 18 ÷ (30 × months) pouches a day: ≥2.5 "~3 a
-     day", ≥1.7 "~2 a day", ≥1.25 "~1–2 a day", ≥0.85 "~1 a day", else "~N a
-     week". The tile closest to 1.5 a day carries "Best fit if you take 1–2
-     a day" (5 tins: 2 months; 3 tins: 1 month). The selected tile is black.
-     Changing the pack re-picks the best fit unless the visitor chose a
-     frequency themselves. Never labelled "popular".
-   - one perks line: FREE SHIPPING · SKIP OR SWAP · CANCEL ANYTIME.
+**One screen on a laptop** (`shop.html`, `.order-fit`): a 56px heading and a
+one-line subtitle, then the builder. Measured page y, Subscribe:
 
-   Choosing One time folds the card's details away (grid rows 1fr → 0fr,
-   240ms; instant with reduced motion). The pack cards keep their height,
-   so nothing above moves.
-3. **Flavors.** Two steppers; the counts always add up to the pack.
+| Viewport | Flavors end | Button ends |
+|---|---|---|
+| 1440×780 (a 1440×900 window) | 756 | 670 |
+| 1280×720 (short-screen rules: no subtitle, 16px between steps) | 690 | 604 |
 
-**Black "Your order" panel.** The tins (plus the bonus tin in the majority
-flavor, tagged FREE), "5 tins · 3 Crispy Mint, 2 Black Cherry", "$42 today /
-then $42 every 2 months" (One time: "$50 one time" and "Free shipping" or
-"+ $4.99 shipping"), at most three checkmarks, the email field and the one
-solid-blue button, "Not for you? Full refund within 30 days." and a 12px
-line "Renews at $42 every 2 months until you cancel. Cancel anytime from your
-account. Terms". **Terms** opens the full `renewText()` paragraph.
+The panel stretches to the steps' height, so its top and bottom line up
+with "1 PACK" and the last flavor row (in One time too). Below 640px of
+height it stops stretching and sticks instead. One card style throughout:
+1px border, 12px corners, 16px padding, 8px between cards, 24px between
+steps; the chosen card gets a voltage edge drawn inside it.
 
-**Button text.** `SALES_OPEN` false: "Reserve 5 tins · every 2 months" /
-"Reserve 5 tins · one time". True: "Subscribe · $42" / "Buy · $50". The
-mobile sticky bar shows the same summary and label. On builder pages the
-nav button is the outline style, so there is one solid-blue button.
+1. **Pack.** Two equal cards: "5 TINS", the price for the chosen plan, one
+   `SAVE $X` tag (Subscribe only) and one mono line, "90 pouches · vs $50
+   one time". Shipping is said once, in the panel.
+2. **Plan.** Subscribe ("$42", "+1 FREE TIN") and One time ("$50") side by
+   side (stacked on a phone). With Subscribe, **EVERY [1 MO | 2 MO | 3 MO]**
+   and one hint for the chosen option, e.g. "~1–2 a day · best fit". Rate =
+   tins × 18 ÷ (30 × months) pouches a day: ≥2.5 "~3 a day", ≥1.7 "~2 a
+   day", ≥1.25 "~1–2 a day", ≥0.85 "~1 a day", else "~N a week". Best fit is
+   the option closest to 1.5 a day (5 tins: 2 months; 3 tins: 1 month); it
+   follows the pack until the visitor picks a frequency. Never "popular".
+3. **Flavors.** 56px rows with − count + and a live "5 of 5 picked"; the
+   counts always add up to the pack. With Subscribe, a **FREE TIN · FIRST
+   BOX** row picks the free tin's flavor: by default the flavor with fewer
+   tins, so they try both (Black Cherry on a tie); it follows the mix until
+   the visitor picks one.
 
-**URL.** `?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N`. Anything
-invalid falls back to the defaults (`plan=one` and `?flavor=` from old links
-still work; mint/cherry must add up to the pack, or one of them alone fills
-the other). The URL follows every change with `history.replaceState`, so a
-copied link reopens the same order.
+One time folds the EVERY row and the free-tin row away (grid rows 1fr → 0fr,
+240ms; instant with reduced motion). Nothing above them moves.
+
+**Black "Your order" panel** (every explanation, once): the tins with the
+free tin in the chosen flavor (tagged FREE); "5 tins · 3 Crispy Mint, 2 Black
+Cherry + 1 free Black Cherry"; "$42 today"; a 3-line how it works (TODAY 6
+tins · $42 (1 free) / EVERY 2 MO $42 · skip or cancel anytime / FOUNDING
+price locked while subscribed, the last only with `FOUNDING_PRICE_LOCK`);
+"Free shipping"; the email and the one solid-blue button; "Not for you? Full
+refund within 30 days."; and a 12px line "Renews at $42 every 2 months until
+you cancel. Cancel anytime from your account. Terms", where **Terms** opens
+the full `renewText()` paragraph. One time: "$50 one time" and "Free
+shipping" or "+ $4.99 shipping".
+
+**Button text.** `SALES_OPEN` false: "Reserve my box · $42" / "Reserve ·
+$50". True: "Subscribe · $42" / "Buy · $50". The mobile sticky bar shows
+"5 tins · $42 / 2 mo" and the same label. On builder pages the nav button is
+the outline style, so there is one solid-blue button.
+
+**URL.** `?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry`.
+Anything invalid falls back to the defaults (`plan=one` and `?flavor=` from
+old links still work; mint/cherry must add up to the pack, or one of them
+alone fills the other). The URL follows every change with
+`history.replaceState`, so a copied link reopens the same order.
 
 Every price, saving and hint is worked out in `main.js` 13c from
 `config.js`; change a price there and every number follows.
@@ -198,12 +212,13 @@ nothing is read back) into `launch_signups`:
 
 | Column | Example |
 |---|---|
-| `source` | `order:5:mint3-cherry2:sub:2` |
+| `source` | `order:5:mint3-cherry2:sub:2:bonus-cherry` |
 | `flavor` | the majority flavor (mint on a tie) |
 | `pack`, `plan`, `every_months` | `elite`, `sub`, `2` (null for once) |
 | `mint_qty`, `cherry_qty` | `3`, `2` |
+| `bonus_flavor` | `cherry` (the free tin; null for once) |
 | `page` | `/shop.html` |
-| `cart_url` | `https://www.takezelyte.com/shop.html?pack=5&plan=sub&every=2&mint=3&cherry=2` (pre-fills the builder) |
+| `cart_url` | `https://www.takezelyte.com/shop.html?pack=5&plan=sub&every=2&mint=3&cherry=2&bonus=cherry` (pre-fills the builder) |
 | `selected_at` | ISO timestamp |
 
 The columns come from `sql/launch_signups_order.sql`. Until it has run,
@@ -212,7 +227,7 @@ once with `email`, `flavor` and `source` only, so signups never break. A
 repeat address (23505) counts as success and keeps its first row. The
 confirmation is inline: "You're on the list. We'll email you when your box
 is ready." The Klaviyo sync passes the order on as `order_tins`,
-`order_plan`, `order_every_months`, `order_mint`, `order_cherry` and
+`order_plan`, `order_every_months`, `order_mint`, `order_cherry`, `order_bonus` and
 `cart_url` (https only), so the launch email can link `{{ person.cart_url }}`.
 
 **With `SALES_OPEN` true** the form gives way to the Subscribe / Buy button,
@@ -224,10 +239,10 @@ plan for that pack and frequency.
 or Vercel's `va` if the page has one, otherwise pushes to
 `window.dataLayer`; on localhost it also logs to the console. No analytics
 script is loaded today. Events: `pack_selected`, `plan_selected`,
-`frequency_selected`, `flavor_changed` (visitor actions only),
+`frequency_selected`, `flavor_changed`, `bonus_flavor_selected` (visitor actions only),
 `cta_clicked` (`where`: order, bar, packs, nav or the section id) and
 `email_submitted`. Builder events carry `{pack, tins, plan, every, mint,
-cherry, page}`. No event ever carries the email address.
+cherry, bonus, page}`. No event ever carries the email address.
 
 Nav and footer are duplicated into each page rather than injected by JS — no
 build step, and LCP and SEO stay intact without JavaScript. The nav is
