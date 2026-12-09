@@ -684,7 +684,8 @@ body.popup-open{overflow:hidden}
 .fold[hidden]{display:none}
 .fold__in{min-height:0;overflow:hidden}
 .fold__in>:first-child{margin-top:8px}
-.is-mode-one .fold{grid-template-rows:0fr;opacity:0}
+.fold.is-shut{grid-template-rows:0fr;opacity:0}
+.order:not(.is-live) .fold{transition:none}
 
 /* Segmented control: one card, equal segments, the chosen one asphalt. */
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:hidden}
@@ -782,9 +783,12 @@ body.popup-open{overflow:hidden}
 .sum__total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--hair-dark)}
 .sum__tk{font-family:var(--display);font-size:18px;line-height:24px;text-transform:uppercase;letter-spacing:-.01em}
 .sum__price{display:inline-block;font-family:var(--display);font-size:44px;line-height:44px;letter-spacing:-.045em}
-.sum__then,.sum__lock{margin:8px 0 0;font-size:16px;line-height:22px;color:var(--chalk)}
-.sum__lock{margin-top:2px;color:var(--frost)}
-.sum__then:empty,.sum__then[hidden],.sum__lock[hidden]{display:none}
+.sum__how{margin:8px 0 0;padding:0;list-style:none;font-size:16px;line-height:22px;color:var(--chalk)}
+.sum__how li+li{margin-top:2px}
+.sum__plus{margin:0 8px 0 12px;font-family:var(--display);font-size:18px;color:var(--frost)}
+.pack__was{font-family:var(--body);font-weight:500;font-size:18px;color:var(--iron)}
+.pack__was[hidden]{display:none}
+.nudge{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:0 var(--card-pad);background:none;border:1px dashed var(--voltage);border-radius:var(--card-r);color:var(--voltage);font:600 16px/20px var(--body);text-align:left;cursor:pointer}
 .sum__end{margin-top:auto;padding-top:16px}
 .order__sum .capture__form{margin:0;max-width:none;flex-direction:column;gap:8px}
 .order__sum .capture__form .btn,.order__sum .capture__input{width:100%;flex:0 0 auto;min-height:48px}

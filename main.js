@@ -1487,13 +1487,16 @@
   };
 
   /* THE OFFER, from config.js. Every subscription delivery costs the pack's
-     _SUB price at every frequency; the first box carries FIRST_BOX_BONUS_TINS
-     extra tins for free; FOUNDING_PRICE_LOCK adds the locked-price line.
-     Every subscription ships free, and so does a one-time 5-tin order: only
-     a one-time 3-tin order pays SHIP_3_ONE_TIME. The 13c sheet, the 13d
-     builder and the homepage packs all read these. */
+     _SUB price at every frequency. 5 tins ship free; every 3-tin order,
+     subscriptions included, pays SHIP_3. A 5-tin subscription gets
+     FREE_TINS extra tins in box FREE_TIN_BOX (the second delivery), in a
+     flavor the customer picks; nothing else gets a free tin.
+     FOUNDING_PRICE_LOCK adds the locked-price line. Savings are measured
+     against the 3-tin one-time price per tin ($33 / 3 = $11). The 13c
+     sheet, the 13d builder and the homepage packs all read these. */
   var POUCHES = (F && F.perTin) || 18;
-  var bonusTins = Math.max(0, parseInt(CFG.FIRST_BOX_BONUS_TINS, 10) || 0);
+  var FREE_TINS = Math.max(0, parseInt(CFG.FREE_TINS, 10) || 0);
+  var FREE_BOX = Math.max(1, parseInt(CFG.FREE_TIN_BOX, 10) || 2);
   var priceLock = CFG.FOUNDING_PRICE_LOCK === true;
   var FREQS = (Array.isArray(CFG.FREQUENCIES_MONTHS) ? CFG.FREQUENCIES_MONTHS : [])
     .map(function (n) { return parseInt(n, 10); })
@@ -1505,13 +1508,26 @@
     n = Math.round(n * 100) / 100;
     return '$' + (n % 1 ? n.toFixed(2) : String(n));
   }
-  function shipsFree(pack, mode) { return mode === 'sub' || pack === 'elite'; }
+  function cents(n) { return Math.round(n * 100) / 100; }
+  function shipsFree(pack) { return pack === 'elite'; }
+  function shipCost(pack) {
+    if (shipsFree(pack)) return 0;
+    var n = parseFloat(String(CFG.SHIP_3 || '').replace(/[^0-9.]/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+  function freeTins(pack, mode) { return pack === 'elite' && mode === 'sub' ? FREE_TINS : 0; }
+  function freeTinLabel(n) { return n + ' free tin' + (n > 1 ? 's' : ''); }
   function freqLabel(m) { return m === 1 ? 'every month' : 'every ' + m + ' months'; }
   function freqShort(m) { return m === 1 ? 'month' : m + ' months'; }   // "$42 / 2 months"
-  function firstBoxTins(pack) { return SHOP_PRICES[pack].tins + bonusTins; }
-  function subSave(pack) {
-    var p = SHOP_PRICES[pack];
-    return p.one > 0 && p.sub > 0 ? Math.round((p.one - p.sub) * 100) / 100 : 0;
+  function packPrice(pack, mode) { return SHOP_PRICES[pack][mode === 'sub' ? 'sub' : 'one']; }
+  /* What the customer pays for one delivery: the pack plus its shipping. */
+  function orderTotal(pack, mode) { return cents(packPrice(pack, mode) + shipCost(pack)); }
+  /* The savings basis: one tin at the 3-tin one-time price ($11). */
+  function tinBase() { var b = SHOP_PRICES.pro; return b.one > 0 ? b.one / b.tins : 0; }
+  function perTin(pack, mode) { return cents(packPrice(pack, mode) / SHOP_PRICES[pack].tins); }
+  function saveVsTin(pack, mode) {
+    var s = cents(SHOP_PRICES[pack].tins * tinBase() - packPrice(pack, mode));
+    return s > 0 ? s : 0;
   }
 
   /* How long a box lasts, as a usage hint: pouches per day at a frequency,
@@ -1538,35 +1554,43 @@
      checkout sheet). The short line next to the button says the same in
      one sentence. */
   function renewText(pack, every) {
-    var p = SHOP_PRICES[pack];
+    var p = SHOP_PRICES[pack], free = freeTins(pack, 'sub');
     every = every || FREQS[0];
-    var first = bonusTins
-      ? 'Your first box is ' + firstBoxTins(pack) + ' tins (' + p.tins + ' + ' + bonusTins + ' free) for ' + money(p.sub) + '. Then it renews '
-      : 'Renews ';
-    return first + freqLabel(every) + ' at ' + money(p.sub) + ' for ' + p.tins + ' tins, shipped free, plus any tax, until you cancel.' +
+    return 'Renews ' + freqLabel(every) + ' at ' + money(p.sub) + ' for ' + p.tins + ' tins, ' +
+      (shipsFree(pack) ? 'shipped free, plus any tax,' : 'plus ' + money(shipCost(pack)) + ' shipping and any tax,') + ' until you cancel.' +
+      (free ? ' Box ' + FREE_BOX + ' includes ' + freeTinLabel(free) + ' in the flavor you picked.' : '') +
       (priceLock ? ' Founding price: ' + money(p.sub) + ', locked while you stay subscribed.' : '') +
       ' Skip, swap or cancel any time from your account, before your next renewal date.';
   }
 
-  /* PACK CARDS (homepage and order builder). Subscribe shows the saving
-     against the same pack bought once: a "vs $50 one time" line
-     ([data-vs]) and a SAVE $X chip ([data-save]). One time shows neither.
-     The FREE SHIPPING chip ([data-freeship]) shows whenever that pack and
-     plan ship free. At most these two chips, never a struck-through price. */
+  /* PACK CARDS (homepage and order builder), all from config.js prices.
+     Subscribe strikes through the same pack's one-time price ([data-was]),
+     the only price struck anywhere: one someone can actually pay for the
+     same tins. A SAVE $X chip ([data-save]) shows the saving against $11 a
+     tin, and the per-tin line ([data-vs]) says so: "$8.40 a tin vs $11 in
+     the 3-pack". The FREE SHIPPING chip ([data-freeship]) is 5 tins only. */
   function paintPack(packEl, pack, mode) {
-    var p = SHOP_PRICES[pack], save = subSave(pack);
-    var sub = mode === 'sub' && save > 0;
-    var vs = $('[data-vs]', packEl), chip = $('[data-save]', packEl), ship = $('[data-freeship]', packEl);
-    /* The line keeps its space when hidden, so switching plans never moves
-       what is below the cards. */
+    var p = SHOP_PRICES[pack], sub = mode === 'sub';
+    var was = $('[data-was]', packEl), vs = $('[data-vs]', packEl), chip = $('[data-save]', packEl), ship = $('[data-freeship]', packEl);
+    var struck = sub && p.one > p.sub, save = saveVsTin(pack, mode);
+    if (was) {
+      was.hidden = !struck;
+      was.textContent = '';
+      if (struck) {
+        var sr = document.createElement('span');
+        sr.className = 'visually-hidden';
+        sr.textContent = 'One-time price ';
+        was.appendChild(sr);
+        was.appendChild(document.createTextNode(money(p.one)));
+      }
+    }
+    if (chip) { chip.hidden = !save; chip.textContent = save ? 'Save ' + money(save) : ''; }
     if (vs) {
       vs.hidden = false;
-      vs.textContent = 'vs ' + money(p.one) + ' one time';
-      vs.classList.toggle('is-off', !sub);
-      vs.setAttribute('aria-hidden', sub ? 'false' : 'true');
+      vs.textContent = money(perTin(pack, mode)) + ' a tin' +
+        (pack !== 'pro' && tinBase() ? ' vs ' + money(tinBase()) + ' in the ' + SHOP_PRICES.pro.tins + '-pack' : '');
     }
-    if (chip) { chip.hidden = !sub; chip.textContent = sub ? 'Save ' + money(save) : ''; }
-    if (ship) ship.hidden = !shipsFree(pack, mode);
+    if (ship) ship.hidden = !shipsFree(pack);
   }
 
   /* The homepage pack cards (#packs) always show the Subscribe price, and
@@ -1743,7 +1767,7 @@
         ui.go.disabled = !!activeCheckout;
         ui.go.setAttribute('aria-busy', activeCheckout ? 'true' : 'false');
         ui.price.textContent = money(p[state.mode]) + (sub ? ' / ' + freqShort(state.every) : '') +
-          (shipsFree(state.pack, state.mode) ? ' \u00b7 free shipping' : ' + ' + (CFG.SHIP_3_ONE_TIME || '') + ' shipping');
+          (shipsFree(state.pack) ? ' \u00b7 free shipping' : ' + ' + money(shipCost(state.pack)) + ' shipping');
         /* The auto-renewal disclosure sits next to the button that agrees to
            it, in plain words, before any payment — which is what the FTC's
            negative-option rule and the state auto-renewal laws ask for. */
@@ -2055,12 +2079,14 @@
       }
       function one(sel) { return $(sel, order); }
       var bonusBody = $('[data-bonus-body]', order);
+      var nudgeBody = $('[data-nudge-body]', order);
       var bonusIns = $$('input[name="o-bonus"]', order);
       var ui = {
         subPrice: one('[data-plan-price="sub"]'), oncePrice: one('[data-plan-price="once"]'),
         bonusTag: one('[data-bonus-tag]'), count: one('[data-mix-count]'),
         tins: one('[data-order-tins]'), rows: one('[data-order-rows]'), totalK: one('[data-order-total-k]'),
-        price: one('[data-order-price]'), then: one('[data-order-then]'), lock: one('[data-order-lock]'),
+        price: one('[data-order-price]'), how: one('[data-order-how]'),
+        bonusT: one('[data-bonus-t]'), nudge: one('[data-nudge]'), nudgeText: one('[data-nudge-text]'),
         btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
         tlink: one('.sum__tlink')
@@ -2131,6 +2157,7 @@
         });
       });
 
+      var via = null;   // 'nudge' while the nudge is switching the pack
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked || r.value === st.pack) return;
@@ -2141,9 +2168,23 @@
           st.cherry = tins - st.mint;
           if (!st.everyChosen) st.every = bestFit(tins);
           changed();
-          track('pack_selected', snap());
+          track('pack_selected', snap(via));
         });
       });
+      /* The nudge picks 5 tins, then hands focus to what it opened (the
+         free-tin flavor on Subscribe) or to the 5-tin card. */
+      if (ui.nudge) {
+        ui.nudge.addEventListener('click', function () {
+          var five = radios.filter(function (r) { return r.value === 'elite'; })[0];
+          if (!five) return;
+          via = 'nudge';
+          five.checked = true;
+          five.dispatchEvent(new Event('change', { bubbles: true }));
+          via = null;
+          var next = freeTins(st.pack, st.mode) && $('input[name="o-bonus"]:checked', order);
+          (next || five).focus({ preventScroll: true });
+        });
+      }
       planIns.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked) return;
@@ -2163,22 +2204,31 @@
       function query() {
         var tins = SHOP_PRICES[st.pack].tins, sub = st.mode === 'sub';
         return 'pack=' + tins + '&plan=' + (sub ? 'sub' : 'once') + (sub ? '&every=' + st.every : '') +
-          '&mint=' + st.mint + '&cherry=' + st.cherry + (sub && bonusTins ? '&bonus=' + st.bonus : '');
+          '&mint=' + st.mint + '&cherry=' + st.cherry + (freeTins(st.pack, st.mode) ? '&bonus=' + st.bonus : '');
       }
       function syncUrl() {
         if (!window.history || !history.replaceState) return;
         try { history.replaceState(history.state, '', location.pathname + '?' + query() + location.hash); } catch (e) {}
       }
+      /* The button and the bar carry what one delivery costs: the pack plus
+         its shipping ($4.99 on 3 tins). */
       function label() {
-        var p = SHOP_PRICES[st.pack], sub = st.mode === 'sub';
-        if (salesOpen) return sub ? 'Subscribe · ' + money(p.sub) : 'Buy · ' + money(p.one);
-        return sub ? 'Reserve my box · ' + money(p.sub) : 'Reserve · ' + money(p.one);
+        var sub = st.mode === 'sub', t = money(orderTotal(st.pack, st.mode));
+        if (salesOpen) return sub ? 'Subscribe · ' + t : 'Buy · ' + t;
+        return sub ? 'Reserve my box · ' + t : 'Reserve · ' + t;
       }
       function setInert(node, on) {
         if (!node) return;
         node.inert = on;
         if (on) node.setAttribute('inert', ''); else node.removeAttribute('inert');
         node.setAttribute('aria-hidden', on ? 'true' : 'false');
+      }
+      /* A fold (CSS 17e) closes to nothing and takes its controls out of
+         the tab order. */
+      function shut(node, on) {
+        if (!node) return;
+        node.classList.toggle('is-shut', on);
+        setInert(node, on);
       }
 
       /* Feedback after the first paint: a number that changes bumps, a tin
@@ -2209,12 +2259,14 @@
         /* Plan */
         planIns.forEach(function (r) { r.checked = (r.value === 'sub') === sub; });
         if (planEl) planEl.classList.toggle('is-once', !sub);
-        setInert(planBody, !sub);
+        shut(planBody, !sub);
         if (ui.subPrice) ui.subPrice.textContent = money(p.sub);
         if (ui.oncePrice) ui.oncePrice.textContent = money(p.one);
+        /* The free tin: 5-tin subscriptions only, in box FREE_TIN_BOX. */
+        var freeN = freeTins(st.pack, 'sub'), free = freeTins(st.pack, st.mode) > 0;
         if (ui.bonusTag) {
-          ui.bonusTag.hidden = !bonusTins;
-          ui.bonusTag.textContent = '+' + bonusTins + ' free tin' + (bonusTins > 1 ? 's' : '');
+          ui.bonusTag.hidden = !freeN;
+          ui.bonusTag.textContent = freeN ? '+' + freeTinLabel(freeN) : '';
         }
         var fit = bestFit(tins);
         segs.forEach(function (s) {
@@ -2232,12 +2284,19 @@
           rows[k].plus.disabled = st[other] === 0;
         });
         put(ui.count, (st.mint + st.cherry) + ' of ' + tins + ' picked');
-        if (bonusBody) { bonusBody.hidden = !bonusTins; setInert(bonusBody, !sub || !bonusTins); }
+        shut(bonusBody, !free);
+        if (ui.bonusT) ui.bonusT.textContent = 'Free tin in box ' + FREE_BOX;
+        /* 3 tins: a nudge to 5 (free shipping, and on Subscribe the free
+           tin). One time gets no free tin, so it does not promise one. */
+        shut(nudgeBody, st.pack !== 'pro');
+        if (ui.nudgeText) {
+          ui.nudgeText.textContent = 'Pick ' + SHOP_PRICES.elite.tins + ' tins for free shipping' +
+            (freeTins('elite', st.mode) ? ' + a free tin' : '') + '.';
+        }
         bonusIns.forEach(function (r) { r.checked = r.value === st.bonus; });
 
         /* Your order. The free tin is pictured in the flavor they chose; a
            tin just added drops in. */
-        var free = sub && bonusTins > 0;
         var was = live ? lastTins : null;
         lastTins = { mint: st.mint, cherry: st.cherry, bonus: free ? st.bonus : '' };
         if (ui.tins) {
@@ -2251,11 +2310,12 @@
             for (var i = 0; i < st[k]; i++) ui.tins.appendChild(tin(k, was && i >= was[k]));
           });
           if (free) {
-            for (var b = 0; b < bonusTins; b++) {
+            ui.tins.appendChild(el('span', 'sum__plus', '+'));
+            for (var b = 0; b < FREE_TINS; b++) {
               var wrap = el('span', 'sum__bonus' + (was && was.bonus !== st.bonus ? ' is-new' : ''));
               wrap.dataset.bonus = st.bonus;
               wrap.appendChild(tin(st.bonus));
-              wrap.appendChild(el('span', 'sum__free', 'Free'));
+              wrap.appendChild(el('span', 'sum__free', 'Box ' + FREE_BOX));
               ui.tins.appendChild(wrap);
             }
           }
@@ -2264,7 +2324,7 @@
            the free tin, shipping; then the total and what happens next. */
         var parts = [];
         ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
-        var shipFree = shipsFree(st.pack, st.mode);
+        var shipFree = shipsFree(st.pack), ship = shipCost(st.pack), total = orderTotal(st.pack, st.mode);
         if (ui.rows) {
           ui.rows.textContent = '';
           var row = function (cls, key, val, valCls) {
@@ -2281,34 +2341,41 @@
           row('', k1, sub && p.one > p.sub
             ? [el('s', '', money(p.one)), document.createTextNode(money(p.sub))]
             : money(sub ? p.sub : p.one));
-          if (free) {
-            row('is-free', el('span', 'sum__k', '+' + bonusTins + ' ' + NAMES[st.bonus] + (bonusTins > 1 ? ' tins' : ' tin')), 'Free', 'sum__v--free');
+          row('', el('span', 'sum__k', 'Shipping'), shipFree ? 'Free' : money(ship));
+        }
+        if (ui.totalK) ui.totalK.textContent = sub ? 'Today' : 'Total';
+        put(ui.price, money(total));
+        /* How it works: box 2's free tin, what each delivery costs after
+           today, the founding price. One time: one box. */
+        if (ui.how) {
+          var how = [];
+          if (sub) {
+            if (free) how.push('Box ' + FREE_BOX + ' adds ' + (FREE_TINS > 1 ? FREE_TINS + ' free ' + NAMES[st.bonus] + ' tins' : 'a free ' + NAMES[st.bonus] + ' tin') + '.');
+            how.push('Then ' + money(p.sub) + (shipFree ? ' ' + freqLabel(st.every) + ', shipping free.' : ' + ' + money(ship) + ' shipping ' + freqLabel(st.every) + '.'));
+            if (priceLock) how.push('Founding price, locked while you’re subscribed.');
+          } else {
+            how.push('One box. No subscription.');
           }
-          row('', el('span', 'sum__k', 'Shipping'), shipFree ? 'Free' : (CFG.SHIP_3_ONE_TIME || ''));
-        }
-        if (ui.totalK) ui.totalK.textContent = shipFree ? 'Today' : 'Subtotal';
-        put(ui.price, money(sub ? p.sub : p.one));
-        if (ui.then) {
-          ui.then.textContent = sub ? 'Then ' + money(p.sub) + ' ' + freqLabel(st.every) + '. Skip or cancel anytime.' : '';
-          ui.then.hidden = !sub;
-        }
-        if (ui.lock) {
-          ui.lock.textContent = 'Founding price, locked while you’re subscribed.';
-          ui.lock.hidden = !(sub && priceLock);
+          var key = how.join('|');
+          if (ui.how.dataset.key !== key) {
+            ui.how.dataset.key = key;
+            ui.how.textContent = '';
+            how.forEach(function (t) { ui.how.appendChild(el('li', '', t)); });
+          }
         }
         var text = label();
         if (ui.btn) ui.btn.textContent = text;
         if (go) go.textContent = text;
         if (ui.termsLine) ui.termsLine.hidden = !sub;
         if (ui.termsShort) {
-          ui.termsShort.textContent = 'Renews at ' + money(p.sub) + ' ' + freqLabel(st.every) +
-            ' until you cancel. Cancel anytime from your account.';
+          ui.termsShort.textContent = 'Renews at ' + money(p.sub) + (shipFree ? '' : ' + ' + money(ship) + ' shipping') + ' ' +
+            freqLabel(st.every) + ' until you cancel. Cancel anytime from your account.';
         }
         if (ui.terms) {
           ui.terms.textContent = renewText(st.pack, st.every);
           if (!sub) { ui.terms.hidden = true; if (ui.tlink) ui.tlink.setAttribute('aria-expanded', 'false'); }
         }
-        if (barText) barText.textContent = tins + ' tins · ' + (sub ? money(p.sub) + ' / ' + freqShort(st.every) : money(p.one));
+        if (barText) barText.textContent = tins + ' tins · ' + money(total) + (sub ? ' / ' + freqShort(st.every) : '');
         if (barBtn) barBtn.textContent = text;
       }
 
@@ -2325,7 +2392,7 @@
         return {
           pack: st.pack, plan: st.mode === 'sub' ? 'sub' : 'once', every: st.mode === 'sub' ? st.every : null,
           mint: st.mint, cherry: st.cherry, flavor: st.mint >= st.cherry ? 'crispy-mint' : 'black-cherry',
-          bonus: st.mode === 'sub' && bonusTins ? st.bonus : null,
+          bonus: freeTins(st.pack, st.mode) ? st.bonus : null,
           url: siteOrigin() + '/shop.html?' + query()
         };
       };
@@ -2333,7 +2400,8 @@
       function snap(where) {
         var c = orderChoice(), d = {
           pack: c.pack, tins: SHOP_PRICES[c.pack].tins, plan: c.plan, every: c.every,
-          mint: c.mint, cherry: c.cherry, bonus: c.bonus, page: location.pathname
+          mint: c.mint, cherry: c.cherry, bonus: c.bonus,
+          shipping: shipCost(c.pack), total: orderTotal(c.pack, st.mode), page: location.pathname
         };
         if (where) d.where = where;
         return d;
@@ -2370,6 +2438,9 @@
       }
 
       paint();
+      /* The first paint lands without motion: styles settle (folds shut
+         instantly) before .is-live turns transitions and feedback on. */
+      void order.offsetWidth;
       live = true;
       order.classList.add('is-live');
       if (hadParams) syncUrl();
@@ -2497,7 +2568,7 @@
       '. ZELYTE is one pouch.'));
     var left = [];
     C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
-    notes.appendChild(node('li', "We left out our first-box bonus tin and every brand's first-order promos" +
+    notes.appendChild(node('li', 'We left out our free tin (box ' + FREE_BOX + " of a 5-tin subscription) and every brand's first-order promos" +
       (left.length ? ' (' + left.join('; ') + ')' : '') + '.'));
     C.order.forEach(function (id) {
       var s = C.brands[id].subscribe || {};

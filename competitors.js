@@ -12,7 +12,7 @@
      - Price per pouch = best regular pack price / pouches in that pack.
      - "Subscribe" uses the ongoing subscription price; "Buy once" the
        one-time price. Never a first-order promo (ZALT's 30% off the first
-       order, our own first-box bonus tin): those go in `leftOut`.
+       order, our own box-2 free tin): those go in `leftOut`.
      - When unsure, use the competitor's LOWER price.
      - Money is rounded to 2 decimals once, at the end (main.js 13e).
    Ultra's subscribe price is its current holiday offer (50% off at 4+ cans),

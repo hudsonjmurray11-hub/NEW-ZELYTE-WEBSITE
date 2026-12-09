@@ -90,12 +90,12 @@
                 <label class="pack" for="o-pack-3">
                   <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro" aria-labelledby="o-pack-3-n">
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins</span> <span class="pack__row"><span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
+                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins</span> <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
                 </label>
                 <label class="pack is-picked" for="o-pack-5">
                   <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" aria-labelledby="o-pack-5-n" checked>
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins</span> <span class="pack__row"><span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
+                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins</span> <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
                 </label>
               </div>
             </fieldset>
@@ -148,17 +148,25 @@
                   </span>
                 </div>
               </div>
-              <!-- Subscribe only: the first box's free tin, in the flavor they
-                   pick (main.js 13d: the one with fewer tins until they choose). -->
+              <!-- 5 tins on Subscribe only: the free tin in box 2, in the flavor
+                   they pick (main.js 13d: the one with fewer tins until they
+                   choose). -->
               <div class="fold" data-bonus-body>
                 <div class="fold__in">
                   <div class="mix__row bonus" role="radiogroup" aria-labelledby="bonus-k">
-                    <span class="bonus__k" id="bonus-k"><span class="bonus__t">Your free tin</span> <span class="bonus__s">First box</span></span>
+                    <span class="bonus__k" id="bonus-k"><span class="bonus__t" data-bonus-t>Free tin in box 2</span> <span class="bonus__s">Pick its flavor</span></span>
                     <div class="seg seg--bonus">
                       <label class="seg__opt" for="o-bonus-mint"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-mint" value="mint"><img class="seg__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Crispy Mint</span></label>
                       <label class="seg__opt" for="o-bonus-cherry"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-cherry" value="cherry"><img class="seg__tin" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span>Black Cherry</span></label>
                     </div>
                   </div>
+                </div>
+              </div>
+              <!-- 3 tins: a nudge to 5 (main.js 13d writes the line; on One
+                   time it leaves out the free tin). -->
+              <div class="fold is-shut" data-nudge-body>
+                <div class="fold__in">
+                  <button class="nudge" type="button" data-nudge><span data-nudge-text>Pick 5 tins for free shipping + a free tin.</span><span class="nudge__go" aria-hidden="true">&#8594;</span></button>
                 </div>
               </div>
             </fieldset>
@@ -168,12 +176,12 @@
             <div class="sum__top">
               <p class="order__k" id="sum-h">Your order</p>
               <div class="sum__tins" data-order-tins aria-hidden="true"></div>
-              <!-- A receipt: the tins and their price, the free tin, shipping,
-                   then the total and (Subscribe) what happens next. -->
+              <!-- A receipt: the tins and their price, shipping, the total;
+                   then how it works (box 2's free tin, what each delivery
+                   costs, the founding price). -->
               <div class="sum__rows" data-order-rows></div>
               <p class="sum__total"><span class="sum__tk" data-order-total-k>Today</span> <span class="sum__price" data-order-price></span></p>
-              <p class="sum__then" data-order-then></p>
-              <p class="sum__lock" data-order-lock hidden></p>
+              <ul class="sum__how" data-order-how></ul>
             </div>
             <!-- Checkout is closed (SALES_OPEN false), so the order is
                  reserved with an email: sections 13 and 13d save the address

@@ -14,8 +14,9 @@
 --   every_months  1, 2 or 3; null for a one-time order
 --   mint_qty      Crispy Mint tins
 --   cherry_qty    Black Cherry tins
---   bonus_flavor  the first box's free tin: 'mint' or 'cherry'; null for a
---                 one-time order (also in source as :bonus-mint / :bonus-cherry)
+--   bonus_flavor  the flavor of the free tin in box 2: 'mint' or 'cherry';
+--                 5-tin subscriptions only, null otherwise (also in source as
+--                 :bonus-mint / :bonus-cherry)
 --   page          the page they reserved from (/shop.html, /crispy-mint.html…)
 --   cart_url      the link that rebuilds this exact order on shop.html; the
 --                 launch email links to it (Klaviyo profile property cart_url)

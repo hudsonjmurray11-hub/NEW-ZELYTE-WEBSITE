@@ -13,7 +13,7 @@
    Klaviyo key of any kind.
 
    An order-builder signup also carries the reserved order (including the
-   first box's free-tin flavor, order_bonus) and cart_url
+   flavor of a 5-tin subscription's box-2 free tin, order_bonus) and cart_url
    (see sql/launch_signups_order.sql) onto the Klaviyo profile.
 
    An account signup only subscribes if its profile kept marketing_opt_in.

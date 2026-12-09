@@ -47,23 +47,31 @@
 window.ZELYTE_CONFIG = {
   CTA_LABEL: 'Get early access',   // later becomes 'Preorder'
   CTA_HREF: '/shop.html',          // the order page: pack, purchase option and flavor mix
-  /* PRICES AND THE OFFER. Shopify selling plans must match these numbers:
-     the site only displays them, Shopify charges them. Every subscription
-     delivery costs PRICE_3_SUB / PRICE_5_SUB, at every frequency.
-     FIRST_BOX_BONUS_TINS: extra free tins in a subscriber's FIRST box only
-       (1 = 5-tin plan gets 6 tins, 3-tin plan gets 4); 0 turns it off.
+  /* PRICES AND THE OFFER. The site only displays these; Shopify charges
+     them, so its selling plans, shipping rates and fulfilment must match.
+     Every subscription delivery costs PRICE_3_SUB / PRICE_5_SUB, at every
+     frequency.
+     SAVINGS are measured against the 3-tin one-time price per tin
+       (PRICE_3 / 3 = $11): 3 tins on subscription save $4, 5 tins one time
+       $5, 5 tins on subscription $13. A struck-through price is only ever
+       the one-time price of the same pack (Subscribe mode), a price someone
+       can actually pay.
+     SHIPPING: free on every 5-tin order. Every 3-tin order pays SHIP_3,
+       subscriptions included (each delivery).
+     FREE_TINS: extra free tins for 5-tin subscriptions only, delivered in
+       box FREE_TIN_BOX (the second delivery, not the first). The customer
+       picks the flavor. 0 turns it off.
      FOUNDING_PRICE_LOCK: show "Founding price: $42, locked while you stay
        subscribed." Only true if no automatic increase will ever hit them.
-     FREQUENCIES_MONTHS: the delivery choices, in months, at most 3.
-     Shipping is free on 5 tins and on every subscription; only a one-time
-     3-tin order pays SHIP_3_ONE_TIME. */
+     FREQUENCIES_MONTHS: the delivery choices, in months, at most 3. */
   PRICE_3: '$33', PRICE_3_SUB: '$29',
   PRICE_5: '$50', PRICE_5_SUB: '$42',
-  FIRST_BOX_BONUS_TINS: 1,
+  FREE_TINS: 1,
+  FREE_TIN_BOX: 2,
   FOUNDING_PRICE_LOCK: true,
   FREQUENCIES_MONTHS: [1, 2, 3],
-  SHIP_3_ONE_TIME: '$4.99',
-  SHIPPING_LINE: '',   // written from SHIP_3_ONE_TIME below
+  SHIP_3: '$4.99',
+  SHIPPING_LINE: '',   // written from SHIP_3 below
   SHIP_DATE: 'January 2027',
 
   SUPABASE_URL: 'https://yyutliqftvhmkvxgwpxz.supabase.co',
@@ -86,5 +94,5 @@ window.ZELYTE_CONFIG = {
   },
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5dXRsaXFmdHZobWt2eGd3cHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4NjgzNDgsImV4cCI6MjEwMTQ0NDM0OH0.9ZAxg-CEoR1h9SKeHbyPJY6F9CNil4rdhK3BeHmGETw'
 };
-window.ZELYTE_CONFIG.SHIPPING_LINE = 'Free US shipping on 5 tins and on every subscription. A one-time order of 3 tins ships for ' +
-  window.ZELYTE_CONFIG.SHIP_3_ONE_TIME + '.';
+window.ZELYTE_CONFIG.SHIPPING_LINE = 'Free US shipping on every 5-tin order. 3-tin orders ship for ' +
+  window.ZELYTE_CONFIG.SHIP_3 + ', subscriptions included.';

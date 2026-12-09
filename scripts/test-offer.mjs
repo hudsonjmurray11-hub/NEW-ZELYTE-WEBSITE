@@ -1,6 +1,6 @@
 // The subscription offer helpers in main.js (section 13c) on the real
-// config.js and formula.js: usage hints, best-fit frequency, savings, the
-// first box and the renewal text.
+// config.js and formula.js: usage hints, best-fit frequency, savings against
+// $11 a tin, shipping, the box-2 free tin and the renewal text.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
@@ -25,7 +25,8 @@ function load(overrides = {}) {
       elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
     };
   ` + main.slice(a, b) + `
-    globalThis.api = { usageHint, bestFit, subSave, firstBoxTins, renewText, freqLabel, freqShort, shipsFree, FREQS };`, ctx);
+    globalThis.api = { usageHint, bestFit, saveVsTin, perTin, tinBase, orderTotal, shipCost, freeTins, money,
+      renewText, freqLabel, freqShort, shipsFree, FREQS };`, ctx);
   return ctx.api;
 }
 
@@ -43,26 +44,40 @@ test('best fit is the frequency closest to 1.5 a day', () => {
   assert.equal(load({ FREQUENCIES_MONTHS: [2, 3] }).bestFit(3), 2);
 });
 
-test('savings, first box and shipping come from config.js', () => {
+test('savings against $11 a tin, from config.js', () => {
   const o = load();
-  assert.equal(o.subSave('elite'), 8);
-  assert.equal(o.subSave('pro'), 4);
-  assert.equal(o.firstBoxTins('elite'), 6);
-  assert.equal(o.firstBoxTins('pro'), 4);
-  assert.equal(load({ FIRST_BOX_BONUS_TINS: 0 }).firstBoxTins('elite'), 5);
-  assert.deepEqual([o.shipsFree('pro', 'one'), o.shipsFree('pro', 'sub'), o.shipsFree('elite', 'one')], [false, true, true]);
+  assert.equal(o.tinBase(), 11);
+  assert.deepEqual([o.saveVsTin('pro', 'one'), o.saveVsTin('pro', 'sub'), o.saveVsTin('elite', 'one'), o.saveVsTin('elite', 'sub')], [0, 4, 5, 13]);
+  assert.deepEqual(['pro', 'elite'].flatMap(p => ['one', 'sub'].map(m => o.money(o.perTin(p, m)))), ['$11', '$9.67', '$10', '$8.40']);
+});
+
+test('shipping: free on 5 tins, $4.99 on every 3-tin order, subscriptions included', () => {
+  const o = load();
+  assert.deepEqual([o.shipsFree('pro'), o.shipsFree('elite')], [false, true]);
+  assert.deepEqual([o.shipCost('pro'), o.shipCost('elite')], [4.99, 0]);
+  assert.deepEqual(['pro', 'elite'].flatMap(p => ['one', 'sub'].map(m => o.money(o.orderTotal(p, m)))), ['$37.99', '$33.99', '$50', '$42']);
+  assert.equal(load({ SHIP_3: '$5.50' }).shipCost('pro'), 5.5);
+});
+
+test('free tin: 5-tin subscriptions only', () => {
+  const o = load();
+  assert.deepEqual([o.freeTins('pro', 'sub'), o.freeTins('pro', 'one'), o.freeTins('elite', 'one'), o.freeTins('elite', 'sub')], [0, 0, 0, 1]);
+  assert.equal(load({ FREE_TINS: 0 }).freeTins('elite', 'sub'), 0);
   assert.deepEqual([...o.FREQS], [1, 2, 3]);
   assert.deepEqual([o.freqLabel(1), o.freqLabel(2), o.freqShort(1), o.freqShort(3)], ['every month', 'every 2 months', 'month', '3 months']);
 });
 
-test('renewal text: bonus tin, frequency, founding lock; no first-box price or free-tin delivery', () => {
+test('renewal text: frequency, shipping, box-2 free tin, founding lock', () => {
   const o = load();
   const t = o.renewText('elite', 2);
-  assert.match(t, /^Your first box is 6 tins \(5 \+ 1 free\) for \$42\. Then it renews every 2 months at \$42 for 5 tins, shipped free/);
+  assert.match(t, /^Renews every 2 months at \$42 for 5 tins, shipped free, plus any tax, until you cancel\. Box 2 includes 1 free tin in the flavor you picked\./);
   assert.match(t, /Founding price: \$42, locked while you stay subscribed\./);
   assert.match(t, /Skip, swap or cancel any time from your account/);
-  assert.ok(!/\$36|3rd/.test(t));
-  const plain = load({ FIRST_BOX_BONUS_TINS: 0, FOUNDING_PRICE_LOCK: false }).renewText('pro', 1);
-  assert.match(plain, /^Renews every month at \$29 for 3 tins/);
-  assert.ok(!/Founding/.test(plain));
+  const three = o.renewText('pro', 1);
+  assert.match(three, /^Renews every month at \$29 for 3 tins, plus \$4\.99 shipping and any tax, until you cancel\. Founding price: \$29/);
+  assert.ok(!/free tin|Box 2/.test(three));
+  for (const x of [t, three]) assert.ok(!/first.box/i.test(x));
+  const plain = load({ FREE_TINS: 0, FOUNDING_PRICE_LOCK: false }).renewText('elite', 3);
+  assert.match(plain, /^Renews every 3 months at \$42 for 5 tins, shipped free/);
+  assert.ok(!/Founding|free tin/.test(plain));
 });
