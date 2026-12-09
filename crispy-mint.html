@@ -102,70 +102,57 @@
       <div class="order" data-order data-flavor="crispy-mint">
         <h2 class="display order__h" id="order-h">Build your order.</h2>
         <p class="lede">Split it however you like. Same formula in both.</p>
+        <!-- Three steps on the left, the order panel on the right (one screen
+             on a laptop: styles.css 17e). Every price, tag and line comes
+             from config.js; main.js 13d fills them. -->
         <div class="order__grid">
           <div class="order__steps">
             <fieldset class="order__set">
-              <legend class="order__k">Pack</legend>
+              <legend class="order__k"><span class="order__n">1</span> Pack</legend>
               <div class="packs order__packs">
                 <label class="pack" for="o-pack-3">
-                  <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro" aria-labelledby="o-pack-3-n o-save-3 o-tag-3">
+                  <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro" aria-labelledby="o-pack-3-n">
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></span>
-                  <span class="pack__chips"><span class="pack__save" id="o-save-3" data-save hidden></span><span class="pack__tag" id="o-tag-3" data-freeship>Free shipping</span></span>
+                  <span class="pack__n" id="o-pack-3-n"><span class="pack__k">3 tins</span> <span class="pack__row"><span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
                 </label>
                 <label class="pack is-picked" for="o-pack-5">
-                  <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" aria-labelledby="o-pack-5-n o-save-5 o-tag-5" checked>
+                  <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" aria-labelledby="o-pack-5-n" checked>
                   <span class="pack__dot" aria-hidden="true"></span>
-                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins:</span> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></span>
-                  <span class="pack__chips"><span class="pack__save" id="o-save-5" data-save hidden></span><span class="pack__tag" id="o-tag-5" data-freeship>Free shipping</span></span>
+                  <span class="pack__n" id="o-pack-5-n"><span class="pack__k">5 tins</span> <span class="pack__row"><span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__save" data-save hidden></span></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches<span class="pack__vs" data-vs hidden></span></span></span>
                 </label>
               </div>
             </fieldset>
-            <!-- PLAN: one big Subscribe card (open by default) above a one-line
-                 One time row. Choosing One time folds the Subscribe details
-                 away. Prices, the bonus tin, the frequencies and the founding
-                 price lock all come from config.js; main.js 13d fills them. -->
             <fieldset class="order__set plan" data-plan>
-              <legend class="order__k">Plan</legend>
-              <div class="plan__sub">
-                <label class="plan__head" for="o-plan-sub">
+              <legend class="order__k"><span class="order__n">2</span> Plan</legend>
+              <div class="plan__opts">
+                <label class="plan__opt" for="o-plan-sub">
                   <input class="plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub" checked>
                   <span class="plan__dot" aria-hidden="true"></span>
                   <span class="plan__name">Subscribe</span>
-                  <span class="plan__tag" data-bonus-tag hidden></span>
-                  <span class="plan__price"><span data-plan-price="sub"></span><span class="plan__per" data-plan-per></span></span>
+                  <span class="plan__meta"><span class="plan__price" data-plan-price="sub"></span> <span class="plan__tag" data-bonus-tag hidden></span></span>
                 </label>
-                <div class="plan__body" data-plan-body>
-                  <div class="plan__inner">
-                    <ol class="tl" aria-label="What you pay">
-                      <li class="tl__n is-on"><span class="tl__i" aria-hidden="true">01</span><span class="tl__k">Today</span><span class="tl__v"><span data-tl-today></span> <span class="tl__tag" data-tl-free hidden></span></span></li>
-                      <li class="tl__n"><span class="tl__i" aria-hidden="true">02</span><span class="tl__k" data-tl-every></span><span class="tl__v" data-tl-then></span></li>
-                      <li class="tl__n" data-tl-lock hidden><span class="tl__i" aria-hidden="true">03</span><span class="tl__k">Founding price</span><span class="tl__v">Locked</span></li>
-                    </ol>
-                    <p class="plan__lock" data-lock-line hidden></p>
-                    <fieldset class="freq">
-                      <legend class="order__k">Deliver every</legend>
-                      <div class="freq__tiles" data-freq></div>
-                    </fieldset>
-                    <ul class="perks">
-                      <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 5h10v8H2zM12 8h3.5L18 11v2h-6z"/><circle cx="5.5" cy="14.5" r="1.6"/><circle cx="14.5" cy="14.5" r="1.6"/></svg>Free shipping</li>
-                      <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 7h11l-3-3M17 13H6l3 3"/></svg>Skip or swap</li>
-                      <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg>Cancel anytime</li>
-                    </ul>
+                <label class="plan__opt" for="o-plan-one">
+                  <input class="plan__in" type="radio" name="o-plan" id="o-plan-one" value="once">
+                  <span class="plan__dot" aria-hidden="true"></span>
+                  <span class="plan__name">One time</span>
+                  <span class="plan__meta"><span class="plan__price" data-plan-price="once"></span></span>
+                </label>
+              </div>
+              <!-- Subscribe only: how often. Folds away for One time. -->
+              <div class="fold" data-plan-body>
+                <div class="fold__in">
+                  <div class="freq" role="radiogroup" aria-labelledby="freq-k">
+                    <span class="freq__k" id="freq-k">Every</span>
+                    <div class="seg" data-freq></div>
                   </div>
+                  <p class="freq__hint" data-freq-hint></p>
                 </div>
               </div>
-              <label class="plan__one" for="o-plan-one">
-                <input class="plan__in" type="radio" name="o-plan" id="o-plan-one" value="once">
-                <span class="plan__dot" aria-hidden="true"></span>
-                <span class="plan__name">One time</span>
-                <span class="plan__price"><span data-plan-price="once"></span></span>
-              </label>
             </fieldset>
-            <fieldset class="order__set">
-              <legend class="order__k">Flavors</legend>
+            <fieldset class="order__set mixset">
+              <legend class="order__k"><span class="order__n">3</span> Flavors <span class="mix__count" data-mix-count></span></legend>
               <div class="mix">
-                <div class="mix__row sku--mint" data-mix="mint">
+                <div class="mix__row" data-mix="mint">
                   <img class="mix__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
                   <span class="mix__name" id="mix-mint">Crispy Mint</span>
                   <span class="mix__ctl">
@@ -174,7 +161,7 @@
                     <button class="mix__btn" type="button" data-step="1" aria-label="One more Crispy Mint">+</button>
                   </span>
                 </div>
-                <div class="mix__row sku--cherry" data-mix="cherry">
+                <div class="mix__row" data-mix="cherry">
                   <img class="mix__tin" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
                   <span class="mix__name" id="mix-cherry">Black Cherry</span>
                   <span class="mix__ctl">
@@ -184,33 +171,50 @@
                   </span>
                 </div>
               </div>
+              <!-- Subscribe only: the first box's free tin, in the flavor they
+                   pick (main.js 13d: the one with fewer tins until they choose). -->
+              <div class="fold" data-bonus-body>
+                <div class="fold__in">
+                  <div class="mix__row bonus" role="radiogroup" aria-labelledby="bonus-k">
+                    <span class="bonus__k" id="bonus-k">Free tin · first box</span>
+                    <div class="seg seg--bonus">
+                      <label class="seg__opt" for="o-bonus-mint"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-mint" value="mint"><span>Crispy Mint</span></label>
+                      <label class="seg__opt" for="o-bonus-cherry"><input class="seg__in" type="radio" name="o-bonus" id="o-bonus-cherry" value="cherry"><span>Black Cherry</span></label>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </fieldset>
           </div>
 
           <aside class="order__sum is-dark" aria-labelledby="sum-h">
-            <p class="order__k" id="sum-h">Your order</p>
-            <div class="sum__tins" data-order-tins aria-hidden="true"></div>
-            <p class="sum__line" data-order-line>5 tins · 3 Crispy Mint, 2 Black Cherry</p>
-            <p class="sum__price"><span data-order-price></span><span class="sum__per" data-order-per></span></p>
-            <p class="sum__next" data-order-next></p>
-            <ul class="sum__checks" data-order-checks></ul>
+            <div class="sum__top">
+              <p class="order__k" id="sum-h">Your order</p>
+              <div class="sum__tins" data-order-tins aria-hidden="true"></div>
+              <p class="sum__line" data-order-line>5 tins · 3 Crispy Mint, 2 Black Cherry</p>
+              <p class="sum__price"><span data-order-price></span><span class="sum__per" data-order-per></span></p>
+              <dl class="sum__how" data-order-how></dl>
+              <p class="sum__ship" data-order-ship></p>
+            </div>
             <!-- Checkout is closed (SALES_OPEN false), so the order is
                  reserved with an email: sections 13 and 13d save the address
-                 with the exact choice (pack, plan, frequency, flavors) and a
-                 link that rebuilds it. With SALES_OPEN true this form gives
-                 way to the Subscribe / Buy button. -->
-            <form class="capture__form order__form" data-signup="order-status" data-source="order" novalidate>
-              <label class="visually-hidden" for="order-email">Email address</label>
-              <input class="capture__input" id="order-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
-              <button class="btn" type="submit" data-cta-label data-order-btn></button>
-            </form>
-            <button class="btn order__go" type="button" data-order-go hidden></button>
-            <p class="capture__micro" id="order-status" role="status" aria-live="polite"></p>
-            <p class="sum__refund">Not for you? Full refund within 30 days.</p>
-            <!-- The auto-renewal terms stay next to the button in one short
-                 line; "Terms" opens the full text (main.js renewText). -->
-            <p class="sum__terms" data-order-terms-line><span data-order-terms-short></span> <button class="sum__tlink" type="button" aria-expanded="false" aria-controls="order-terms">Terms</button></p>
-            <p class="sum__full" id="order-terms" data-order-terms hidden></p>
+                 with the exact choice (pack, plan, frequency, flavors, free
+                 tin) and a link that rebuilds it. With SALES_OPEN true this
+                 form gives way to the Subscribe / Buy button. -->
+            <div class="sum__end">
+              <form class="capture__form order__form" data-signup="order-status" data-source="order" novalidate>
+                <label class="visually-hidden" for="order-email">Email address</label>
+                <input class="capture__input" id="order-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
+                <button class="btn" type="submit" data-cta-label data-order-btn></button>
+              </form>
+              <button class="btn order__go" type="button" data-order-go hidden></button>
+              <p class="capture__micro" id="order-status" role="status" aria-live="polite"></p>
+              <p class="sum__refund">Not for you? Full refund within 30 days.</p>
+              <!-- The auto-renewal terms stay next to the button in one short
+                   line; "Terms" opens the full text (main.js renewText). -->
+              <p class="sum__terms" data-order-terms-line><span data-order-terms-short></span> <button class="sum__tlink" type="button" aria-expanded="false" aria-controls="order-terms">Terms</button></p>
+              <p class="sum__full" id="order-terms" data-order-terms hidden></p>
+            </div>
           </aside>
         </div>
       </div>

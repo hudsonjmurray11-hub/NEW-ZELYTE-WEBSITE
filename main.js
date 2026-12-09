@@ -1183,9 +1183,10 @@
       if (isOrder) {
         var c = orderChoice();
         flavor = c.flavor;
-        source = 'order:' + SHOP_PRICES[c.pack].tins + ':mint' + c.mint + '-cherry' + c.cherry + ':' + c.plan + (c.every ? ':' + c.every : '');
+        source = 'order:' + SHOP_PRICES[c.pack].tins + ':mint' + c.mint + '-cherry' + c.cherry + ':' + c.plan + (c.every ? ':' + c.every : '') +
+          (c.bonus ? ':bonus-' + c.bonus : '');
         extra = {
-          pack: c.pack, plan: c.plan, every_months: c.every, mint_qty: c.mint, cherry_qty: c.cherry,
+          pack: c.pack, plan: c.plan, every_months: c.every, mint_qty: c.mint, cherry_qty: c.cherry, bonus_flavor: c.bonus,
           page: location.pathname, cart_url: c.url, selected_at: new Date().toISOString()
         };
       }
@@ -1979,16 +1980,18 @@
      the offer helpers in 13c.
 
      Starting state, from the URL (the homepage pack buttons and the launch
-     email link here): ?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N.
+     email link here):
+     ?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry.
      plan=one (older links) means once, and ?flavor=crispy-mint|black-cherry
      still works. Anything missing or invalid falls back to the default:
      Subscribe, 5 tins, the best-fit frequency (every 2 months for 5 tins),
-     and the page's flavor (data-flavor) or a 3/2 split. Every change after
-     that is written back with history.replaceState, so the address always
-     rebuilds this exact order.
+     the page's flavor (data-flavor) or a 3/2 split, and the free tin in
+     the flavor with fewer tins (Black Cherry on a tie), so they try both.
+     Every change after that is written back with history.replaceState, so
+     the address always rebuilds this exact order.
 
-     The best-fit frequency follows the pack until the visitor picks a
-     frequency themselves (or the link named one).
+     The best-fit frequency follows the pack, and the free tin follows the
+     mix, until the visitor picks one themselves (or the link named one).
 
      Checkout is closed (SALES_OPEN false), so the summary ends in the email
      form and section 13 saves the choice with the address (orderChoice).
@@ -2009,14 +2012,18 @@
       });
       var NAMES = { mint: 'Crispy Mint', cherry: 'Black Cherry' };
       var IMG = { mint: 'assets/img/tin-crispy-mint.webp', cherry: 'assets/img/tin-black-cherry.webp' };
-      var hadParams = ['pack', 'plan', 'every', 'mint', 'cherry', 'flavor'].some(function (k) { return k in q; });
+      var hadParams = ['pack', 'plan', 'every', 'mint', 'cherry', 'flavor', 'bonus'].some(function (k) { return k in q; });
       function count(v) { return /^\d{1,2}$/.test(String(v)) ? parseInt(v, 10) : null; }
 
       var st = {
         pack: q.pack === '3' ? 'pro' : 'elite',
         mode: q.plan === 'once' || q.plan === 'one' ? 'one' : 'sub',
-        every: 0, mint: 0, cherry: 0, everyChosen: false
+        every: 0, mint: 0, cherry: 0, everyChosen: false, bonus: 'cherry', bonusChosen: false
       };
+      if (q.bonus === 'mint' || q.bonus === 'cherry') { st.bonus = q.bonus; st.bonusChosen = true; }
+      /* The free tin, until they pick: the flavor with fewer tins, so they
+         try both; Black Cherry on a tie. */
+      function fitBonus() { if (!st.bonusChosen) st.bonus = st.mint < st.cherry ? 'mint' : 'cherry'; }
       var linkEvery = parseInt(q.every, 10);
       if (FREQS.indexOf(linkEvery) > -1 && String(linkEvery) === q.every) { st.every = linkEvery; st.everyChosen = true; }
       else st.every = bestFit(SHOP_PRICES[st.pack].tins);
@@ -2034,6 +2041,7 @@
         else if (c !== null && m === null && !('mint' in q) && c <= tins) { st.cherry = c; st.mint = tins - c; }
         else fill(tins);
       })();
+      fitBonus();
 
       var radios = $$('input[name="o-pack"]', order);
       var planEl = $('[data-plan]', order);
@@ -2046,12 +2054,13 @@
         return n;
       }
       function one(sel) { return $(sel, order); }
+      var bonusBody = $('[data-bonus-body]', order);
+      var bonusIns = $$('input[name="o-bonus"]', order);
       var ui = {
-        subPrice: one('[data-plan-price="sub"]'), subPer: one('[data-plan-per]'), oncePrice: one('[data-plan-price="once"]'),
-        bonusTag: one('[data-bonus-tag]'), today: one('[data-tl-today]'), todayFree: one('[data-tl-free]'),
-        every: one('[data-tl-every]'), then: one('[data-tl-then]'), lock: one('[data-tl-lock]'), lockLine: one('[data-lock-line]'),
+        subPrice: one('[data-plan-price="sub"]'), oncePrice: one('[data-plan-price="once"]'),
+        bonusTag: one('[data-bonus-tag]'), hint: one('[data-freq-hint]'), count: one('[data-mix-count]'),
         tins: one('[data-order-tins]'), line: one('[data-order-line]'), price: one('[data-order-price]'), per: one('[data-order-per]'),
-        next: one('[data-order-next]'), checks: one('[data-order-checks]'), btn: one('[data-order-btn]'),
+        how: one('[data-order-how]'), ship: one('[data-order-ship]'), btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
         tlink: one('.sum__tlink')
       };
@@ -2081,21 +2090,17 @@
         });
       });
 
-      /* Delivery frequency tiles, one per FREQUENCIES_MONTHS entry. */
-      var tiles = [];
+      /* EVERY: one segment per FREQUENCIES_MONTHS entry ("1 mo", "2 mo"). */
+      var segs = [];
       var freqBox = $('[data-freq]', order);
       if (freqBox) {
         FREQS.forEach(function (m) {
-          var lab = el('label', 'freq__tile');
-          var input = el('input', 'freq__in');
+          var lab = el('label', 'seg__opt');
+          var input = el('input', 'seg__in');
           input.type = 'radio'; input.name = 'o-every'; input.value = String(m); input.id = 'o-every-' + m;
           lab.htmlFor = input.id;
-          var hint = el('span', 'freq__hint');
-          var best = el('span', 'freq__best', 'Best fit if you take 1–2 a day');
           lab.appendChild(input);
-          lab.appendChild(el('span', 'freq__n', m === 1 ? 'Month' : m + ' months'));
-          lab.appendChild(hint);
-          lab.appendChild(best);
+          lab.appendChild(el('span', '', m + ' mo'));
           freqBox.appendChild(lab);
           input.addEventListener('change', function () {
             if (!input.checked) return;
@@ -2103,9 +2108,19 @@
             changed();
             track('frequency_selected', snap());
           });
-          tiles.push({ m: m, lab: lab, input: input, hint: hint, best: best });
+          segs.push({ m: m, input: input });
         });
       }
+
+      /* The free tin's flavor. */
+      bonusIns.forEach(function (r) {
+        r.addEventListener('change', function () {
+          if (!r.checked) return;
+          st.bonus = r.value === 'mint' ? 'mint' : 'cherry'; st.bonusChosen = true;
+          changed();
+          track('bonus_flavor_selected', snap());
+        });
+      });
 
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
@@ -2139,7 +2154,7 @@
       function query() {
         var tins = SHOP_PRICES[st.pack].tins, sub = st.mode === 'sub';
         return 'pack=' + tins + '&plan=' + (sub ? 'sub' : 'once') + (sub ? '&every=' + st.every : '') +
-          '&mint=' + st.mint + '&cherry=' + st.cherry;
+          '&mint=' + st.mint + '&cherry=' + st.cherry + (sub && bonusTins ? '&bonus=' + st.bonus : '');
       }
       function syncUrl() {
         if (!window.history || !history.replaceState) return;
@@ -2148,7 +2163,7 @@
       function label() {
         var p = SHOP_PRICES[st.pack], sub = st.mode === 'sub';
         if (salesOpen) return sub ? 'Subscribe · ' + money(p.sub) : 'Buy · ' + money(p.one);
-        return 'Reserve ' + p.tins + ' tins · ' + (sub ? freqLabel(st.every) : 'one time');
+        return sub ? 'Reserve my box · ' + money(p.sub) : 'Reserve · ' + money(p.one);
       }
       function setInert(node, on) {
         if (!node) return;
@@ -2175,29 +2190,17 @@
         if (planEl) planEl.classList.toggle('is-once', !sub);
         setInert(planBody, !sub);
         if (ui.subPrice) ui.subPrice.textContent = money(p.sub);
-        if (ui.subPer) ui.subPer.textContent = ' / ' + freqShort(st.every);
         if (ui.oncePrice) ui.oncePrice.textContent = money(p.one);
         if (ui.bonusTag) {
           ui.bonusTag.hidden = !bonusTins;
-          ui.bonusTag.textContent = 'First box: +' + bonusTins + ' free tin' + (bonusTins > 1 ? 's' : '');
-        }
-        if (ui.today) ui.today.textContent = firstBoxTins(st.pack) + ' tins · ' + money(p.sub);
-        if (ui.todayFree) { ui.todayFree.hidden = !bonusTins; ui.todayFree.textContent = '+' + bonusTins + ' free'; }
-        if (ui.every) { var fl = freqLabel(st.every); ui.every.textContent = fl.charAt(0).toUpperCase() + fl.slice(1); }
-        if (ui.then) ui.then.textContent = money(p.sub);
-        if (ui.lock) ui.lock.hidden = !priceLock;
-        if (ui.lockLine) {
-          ui.lockLine.hidden = !priceLock;
-          ui.lockLine.textContent = 'Founding price: ' + money(p.sub) + ', locked while you stay subscribed.';
+          ui.bonusTag.textContent = '+' + bonusTins + ' free tin' + (bonusTins > 1 ? 's' : '');
         }
         var fit = bestFit(tins);
-        tiles.forEach(function (t) {
-          var on = t.m === st.every;
-          t.input.checked = on;
-          t.lab.classList.toggle('is-on', on);
-          t.hint.textContent = usageHint(tins, t.m);
-          t.best.hidden = t.m !== fit;
-        });
+        segs.forEach(function (s) { s.input.checked = s.m === st.every; });
+        if (ui.hint) {
+          ui.hint.textContent = usageHint(tins, st.every);
+          if (st.every === fit) ui.hint.appendChild(el('span', 'freq__best', ' · best fit'));
+        }
 
         /* Flavors */
         ['mint', 'cherry'].forEach(function (k) {
@@ -2207,10 +2210,12 @@
           rows[k].minus.disabled = st[k] === 0;
           rows[k].plus.disabled = st[other] === 0;
         });
+        if (ui.count) ui.count.textContent = (st.mint + st.cherry) + ' of ' + tins + ' picked';
+        if (bonusBody) { bonusBody.hidden = !bonusTins; setInert(bonusBody, !sub || !bonusTins); }
+        bonusIns.forEach(function (r) { r.checked = r.value === st.bonus; });
 
-        /* Your order. The bonus tin is pictured in the flavor they picked
-           more of (Crispy Mint on a tie); Shopify / the subscription app
-           decides the real one. */
+        /* Your order. The free tin is pictured in the flavor they chose. */
+        var free = sub && bonusTins > 0;
         if (ui.tins) {
           ui.tins.textContent = '';
           var tin = function (k) {
@@ -2221,10 +2226,11 @@
           ['mint', 'cherry'].forEach(function (k) {
             for (var i = 0; i < st[k]; i++) ui.tins.appendChild(tin(k));
           });
-          if (sub) {
+          if (free) {
             for (var b = 0; b < bonusTins; b++) {
               var wrap = el('span', 'sum__bonus');
-              wrap.appendChild(tin(st.mint >= st.cherry ? 'mint' : 'cherry'));
+              wrap.dataset.bonus = st.bonus;
+              wrap.appendChild(tin(st.bonus));
               wrap.appendChild(el('span', 'sum__free', 'Free'));
               ui.tins.appendChild(wrap);
             }
@@ -2232,21 +2238,28 @@
         }
         var parts = [];
         ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
-        if (ui.line) ui.line.textContent = tins + ' tins · ' + parts.join(', ');
+        if (ui.line) {
+          ui.line.textContent = tins + ' tins · ' + parts.join(', ') +
+            (free ? ' + ' + bonusTins + ' free ' + NAMES[st.bonus] : '');
+        }
         if (ui.price) ui.price.textContent = money(sub ? p.sub : p.one);
         if (ui.per) ui.per.textContent = sub ? ' today' : ' one time';
-        if (ui.next) {
-          ui.next.textContent = sub
-            ? 'then ' + money(p.sub) + ' ' + freqLabel(st.every)
-            : shipsFree(st.pack, 'one') ? 'Free shipping' : '+ ' + (CFG.SHIP_3_ONE_TIME || '') + ' shipping';
+        /* How it works, once, in the panel (Subscribe only). */
+        if (ui.how) {
+          ui.how.textContent = '';
+          var how = sub ? [
+            ['Today', firstBoxTins(st.pack) + ' tins · ' + money(p.sub) + (bonusTins ? ' (' + bonusTins + ' free)' : '')],
+            ['Every ' + st.every + ' mo', money(p.sub) + ' · skip or cancel anytime']
+          ].concat(priceLock ? [['Founding', 'price locked while subscribed']] : []) : [];
+          how.forEach(function (h) {
+            ui.how.appendChild(el('dt', '', h[0]));
+            ui.how.appendChild(el('dd', '', h[1]));
+          });
+          ui.how.hidden = !how.length;
         }
-        if (ui.checks) {
-          ui.checks.textContent = '';
-          var checks = sub
-            ? ['Free shipping'].concat(bonusTins ? ['+' + bonusTins + ' free tin' + (bonusTins > 1 ? 's' : '') + ' in your first box'] : [], ['Skip, swap or cancel anytime'])
-            : [];
-          checks.slice(0, 3).forEach(function (t) { ui.checks.appendChild(el('li', '', t)); });
-          ui.checks.hidden = !checks.length;
+        if (ui.ship) {
+          ui.ship.textContent = shipsFree(st.pack, st.mode) ? 'Free shipping'
+            : '+ ' + (CFG.SHIP_3_ONE_TIME || '') + ' shipping';
         }
         var text = label();
         if (ui.btn) ui.btn.textContent = text;
@@ -2264,7 +2277,7 @@
         if (barBtn) barBtn.textContent = text;
       }
 
-      function changed() { paint(); syncUrl(); }
+      function changed() { fitBonus(); paint(); syncUrl(); }
 
       /* The launch email links to the live site, so the saved link uses the
          page's canonical https origin, not a preview or local host. */
@@ -2277,6 +2290,7 @@
         return {
           pack: st.pack, plan: st.mode === 'sub' ? 'sub' : 'once', every: st.mode === 'sub' ? st.every : null,
           mint: st.mint, cherry: st.cherry, flavor: st.mint >= st.cherry ? 'crispy-mint' : 'black-cherry',
+          bonus: st.mode === 'sub' && bonusTins ? st.bonus : null,
           url: siteOrigin() + '/shop.html?' + query()
         };
       };
@@ -2284,7 +2298,7 @@
       function snap(where) {
         var c = orderChoice(), d = {
           pack: c.pack, tins: SHOP_PRICES[c.pack].tins, plan: c.plan, every: c.every,
-          mint: c.mint, cherry: c.cherry, page: location.pathname
+          mint: c.mint, cherry: c.cherry, bonus: c.bonus, page: location.pathname
         };
         if (where) d.where = where;
         return d;
