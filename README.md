@@ -545,6 +545,24 @@ products and subscription settings are saved.
   No real charge, scheduled renewal, fulfillment or live discount redemption
   has been tested.
 
+### Shopify settings that match the offer (December 11, 2026)
+
+- **Selling plans** (Shopify Subscriptions app): Pro Pack $4 off ($29) and
+  Elite Pack $8 off ($42), each every 1, 2 or 3 months. All six IDs are in
+  `config.js` `SHOP.SELLING_PLAN`.
+- **Shipping** (Markets > United States > Standard): $4.99, free from $35.
+  Every 3-tin order is at most $33 and every 5-tin order at least $37.80 (with
+  a 10% launch code), so 3 tins pay $4.99 and 5 tins ship free. Two 3-tin packs
+  in one order also ship free. Express stays $15.
+- **Free tin in box 2.** On a 5-tin subscription the checkout line carries a
+  hidden property `_free_tin_flavor` ("Crispy Mint" / "Black Cherry"). The
+  Shopify Flow workflow "Tag ZELYTE Elite Pack orders and customers" (Order
+  created) gives the customer the tag `free-tin-pending-mint|cherry` on the
+  first order. On their next Elite Pack order (box 2) it tags the order
+  `FREE TIN - Crispy Mint|Black Cherry`, swaps the customer tag for
+  `free-tin-sent`, and the packer adds one tin of that flavor. One free tin per
+  customer, ever.
+
 ### Configuration and ownership
 
 `config.js` contains the Shopify API domain, ten mix-to-variant mappings, and

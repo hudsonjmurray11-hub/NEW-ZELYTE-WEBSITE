@@ -83,13 +83,13 @@ window.ZELYTE_CONFIG = {
       pro:   { '3-0': '67686179602799', '2-1': '67686179635567', '1-2': '67686179668335', '0-3': '67686179701103' },
       elite: { '5-0': '67686181732719', '4-1': '67686181765487', '3-2': '67686181798255', '2-3': '67686181831023', '1-4': '67686182486383', '0-5': '67686182519151' }
     },
-    /* One Shopify selling plan per pack per frequency (months). The two
-       existing plans are monthly. TODO: create the 2- and 3-month plans in
-       Shopify and paste their IDs; an empty slot means that frequency
-       cannot check out yet. */
+    /* One Shopify selling plan per pack per frequency (months), all in the
+       Shopify Subscriptions app: Pro $4 off ($29), Elite $8 off ($42), the
+       same price every 1, 2 or 3 months. An empty slot means that frequency
+       cannot check out. */
     SELLING_PLAN: {
-      pro:   { 1: '708485579119', 2: '', 3: '' },
-      elite: { 1: '708485611887', 2: '', 3: '' }
+      pro:   { 1: '708485579119', 2: '708773544303', 3: '708773577071' },
+      elite: { 1: '708485611887', 2: '708773478767', 3: '708773511535' }
     }
   },
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5dXRsaXFmdHZobWt2eGd3cHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4NjgzNDgsImV4cCI6MjEwMTQ0NDM0OH0.9ZAxg-CEoR1h9SKeHbyPJY6F9CNil4rdhK3BeHmGETw'

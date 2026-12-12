@@ -1619,7 +1619,7 @@
   if (bundles && salesOpen) {
     (function () {
       var sheet = null, panel = null, lastFocus = null;
-      var state = { pack: 'pro', mode: 'one', every: FREQS[0], mint: 0, cherry: 0 };
+      var state = { pack: 'pro', mode: 'one', every: FREQS[0], mint: 0, cherry: 0, bonus: null };
       var ui = {};
       var activeCheckout = null;
 
@@ -1632,7 +1632,7 @@
 
       document.addEventListener('zelyte:checkout', function (e) {
         var d = e.detail || {};
-        open(d.pack, d.mode, e.target && e.target.focus ? e.target : null, { mint: d.mint, cherry: d.cherry }, d.every);
+        open(d.pack, d.mode, e.target && e.target.focus ? e.target : null, { mint: d.mint, cherry: d.cherry }, d.every, d.bonus);
       });
 
       function split(tins) {
@@ -1777,7 +1777,7 @@
         ui.go.textContent = sub ? 'Subscribe' : 'Checkout';
       }
 
-      function open(pack, mode, from, mix, every) {
+      function open(pack, mode, from, mix, every, bonus) {
         if (!SHOP_PRICES[pack]) return;
         document.dispatchEvent(new Event('zelyte:open-pack'));
         if (!sheet) build();
@@ -1788,7 +1788,8 @@
         /* A mix from the order builder is used as is, if it adds up. */
         var tins = SHOP_PRICES[pack].tins;
         var s = mix && mix.mint >= 0 && mix.cherry >= 0 && mix.mint + mix.cherry === tins ? mix : split(tins);
-        state = { pack: pack, mode: mode, every: every, mint: s.mint, cherry: s.cherry };
+        state = { pack: pack, mode: mode, every: every, mint: s.mint, cherry: s.cherry,
+          bonus: bonus === 'mint' || bonus === 'cherry' ? bonus : null };
         paint();
         say(requestedSubscription && mode === 'one'
           ? (function (f) { return f.charAt(0).toUpperCase() + f.slice(1); })(freqLabel(every)) + ' is not available yet. You can order this pack once.'
@@ -1914,6 +1915,14 @@
         }
         var line = { merchandiseId: variant, quantity: 1 };
         if (plan) line.sellingPlanId = plan;
+        /* The free tin in box FREE_BOX (5-tin subscriptions only) rides on
+           the line as a hidden property (the leading underscore hides it
+           from the customer). A Shopify Flow reads it and tags box 2 for the
+           packer. No pick in the builder: the flavor they have fewer of. */
+        if (plan && freeTins(state.pack, state.mode)) {
+          var bonus = state.bonus || (state.mint < state.cherry ? 'mint' : 'cherry');
+          line.attributes = [{ key: '_free_tin_flavor', value: bonus === 'mint' ? 'Crispy Mint' : 'Black Cherry' }];
+        }
         try {
           var response = await fetch('https://' + domain + '/api/2026-07/graphql.json', {
             method: 'POST',
@@ -2423,7 +2432,8 @@
         if (form) form.hidden = true;
         go.hidden = false;
         go.addEventListener('click', function () {
-          var detail = { pack: st.pack, mode: st.mode, every: st.every, mint: st.mint, cherry: st.cherry };
+          var detail = { pack: st.pack, mode: st.mode, every: st.every, mint: st.mint, cherry: st.cherry,
+            bonus: freeTins(st.pack, st.mode) ? st.bonus : null };
           var ev;
           try { ev = new CustomEvent('zelyte:checkout', { bubbles: true, detail: detail }); }
           catch (err) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('zelyte:checkout', true, false, detail); }

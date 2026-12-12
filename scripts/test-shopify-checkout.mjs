@@ -50,6 +50,7 @@ function setup({ config = shop(), fetchImpl, salesOpen = true } = {}) {
   let timerId = 0;
   const context = {
     CFG: { SALES_OPEN: salesOpen, SHOP: config }, SHOP_PRICES: prices, SHOP_SHIP: { standard: 5, express: 15 },
+    freeTins: (pack, mode) => pack === 'elite' && mode === 'sub' ? 1 : 0,
     shipsFree: pack => pack === 'elite', shipCost: pack => pack === 'elite' ? 0 : 4.99, renewText: (pack, every) => 'Renews: ' + pack + ' ' + every,
     FREQS: [1, 2, 3], money: n => '$' + n, freqShort: m => m === 1 ? 'month' : m + ' months',
     freqLabel: m => m === 1 ? 'every month' : 'every ' + m + ' months',
@@ -286,4 +287,24 @@ test('SALES_OPEN false: checkout never creates a cart or redirects', async () =>
   await env.api.checkout();
   assert.equal(env.calls.length, 0);
   assert.equal(env.redirects.length, 0);
+});
+
+test('a 5-tin subscription carries the free-tin flavor as a hidden line property; nothing else does', async () => {
+  const env = setup();
+  const lineFor = async (pack, mode, mix, bonus) => {
+    env.api.open(pack, mode, null, mix, 2, bonus);
+    await env.api.checkout();
+    return env.calls.at(-1).body.variables.input.lines[0];
+  };
+  assert.deepEqual((await lineFor('elite', 'sub', { mint: 3, cherry: 2 }, 'mint')).attributes,
+    [{ key: '_free_tin_flavor', value: 'Crispy Mint' }]);
+  assert.deepEqual((await lineFor('elite', 'sub', { mint: 3, cherry: 2 }, 'cherry')).attributes,
+    [{ key: '_free_tin_flavor', value: 'Black Cherry' }]);
+  // no pick (e.g. the sheet switched to Subscribe): the flavor they have fewer of
+  assert.deepEqual((await lineFor('elite', 'sub', { mint: 1, cherry: 4 })).attributes,
+    [{ key: '_free_tin_flavor', value: 'Crispy Mint' }]);
+  assert.deepEqual((await lineFor('elite', 'sub', { mint: 4, cherry: 1 }, 'bogus')).attributes,
+    [{ key: '_free_tin_flavor', value: 'Black Cherry' }]);
+  assert.equal((await lineFor('elite', 'one', { mint: 3, cherry: 2 }, 'mint')).attributes, undefined);
+  assert.equal((await lineFor('pro', 'sub', { mint: 2, cherry: 1 }, 'mint')).attributes, undefined);
 });
