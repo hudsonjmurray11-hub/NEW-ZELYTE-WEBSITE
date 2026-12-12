@@ -25,7 +25,7 @@ function load(overrides = {}) {
       elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
     };
   ` + main.slice(a, b) + `
-    globalThis.api = { usageHint, bestFit, saveVsTin, perTin, tinBase, orderTotal, shipCost, freeTins, money,
+    globalThis.api = { usageHint, bestFit, saveVsTin, perTin, perPouch, tinBase, orderTotal, shipCost, freeTins, money,
       renewText, freqLabel, freqShort, shipsFree, FREQS };`, ctx);
   return ctx.api;
 }
@@ -49,6 +49,13 @@ test('savings against $11 a tin, from config.js', () => {
   assert.equal(o.tinBase(), 11);
   assert.deepEqual([o.saveVsTin('pro', 'one'), o.saveVsTin('pro', 'sub'), o.saveVsTin('elite', 'one'), o.saveVsTin('elite', 'sub')], [0, 4, 5, 13]);
   assert.deepEqual(['pro', 'elite'].flatMap(p => ['one', 'sub'].map(m => o.money(o.perTin(p, m)))), ['$11', '$9.67', '$10', '$8.40']);
+});
+
+test('price per pouch: pack price / (tins x 18), shipping aside', () => {
+  const o = load();
+  // The product page authors these four; main.js 13d rewrites them from here.
+  assert.deepEqual(['pro', 'elite'].flatMap(p => ['one', 'sub'].map(m => o.money(o.perPouch(p, m)))), ['$0.61', '$0.54', '$0.56', '$0.47']);
+  assert.equal(o.money(load({ PRICE_5_SUB: '$45' }).perPouch('elite', 'sub')), '$0.50');
 });
 
 test('shipping: free on 5 tins, $4.99 on every 3-tin order, subscriptions included', () => {
