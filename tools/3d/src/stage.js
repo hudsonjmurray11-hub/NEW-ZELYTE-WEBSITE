@@ -199,17 +199,20 @@ export async function mount(stage, opts = {}) {
       {s: compact ? 1.62 : 1.42, x: 0, y: .01},
       {fit: 39 * (compact ? 4.2 : 3.4), x: Math.max(.18, aspect / 2 - (compact ? .23 : .27)), y: compact ? -.29 : -.26},
       box(aspect),
-      {fit: compact ? 250 : 232, x: 0, y: compact ? -.15 : 0}
+      {fit: compact ? 225 : 205, x: 0, y: compact ? -.15 : 0}
     ];
   }
-  // Your box: the stack (and the free tin to its right) in the stage's left
-  // 56%, beside the words' panel (styles.css 17h). The five-tin stack with
-  // its free tin is about 150 x 145 mm on screen, centred 35 mm right of
-  // and 58 mm above the stack's foot; the foot stays put, so a three-tin
-  // stack stands lower in the same frame.
+  // Your box: the stack and the free tin to its right, centred and about
+  // three quarters of the stage's shorter side, raised so the caption
+  // (styles.css 17h) has the foot. The five-tin stack with its free tin is
+  // about 150 x 145 mm on screen, centred 35 mm right of and 58 mm above
+  // the stack's foot; the foot stays put, so a three-tin stack stands lower
+  // in the same frame. A stage as wide as it is tall or wider has less
+  // room under it: the stack sits higher and a little right of the words.
   function box(aspect) {
-    const fit = Math.max((vw.w < 520 ? 325 : 300) / aspect, 180);
-    return {fit, x: -.22 * aspect - 35 / fit, y: 58 / fit};
+    const tall = aspect < .95;
+    const fit = tall ? 198 : vw.w < 520 ? 226 : 222;
+    return {fit, x: -35 / fit + (tall ? 0 : .05), y: 58 / fit - (tall ? .05 : .075)};
   }
   // The camera at c: {fit, x, y}. kitFit is the kit's fit at the hero's k.
   function framing(c, aspect, kitFit) {

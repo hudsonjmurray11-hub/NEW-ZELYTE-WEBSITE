@@ -266,115 +266,102 @@
         </div>
 
         <!-- THE BUY BOX (main.js 13d, styles.css 17f). Flavor, pack, plan,
-             button. Authored in its default state (5 tins of Crispy Mint on
-             Subscribe, every 2 months) with every price, date and label in
-             the markup, so it reads right without JS; main.js overwrites
-             each value from config.js and formula.js. -->
+             button: one line each, nothing said twice. Authored in its
+             default state (5 tins of Crispy Mint on Subscribe, every 2
+             months) with every price, date and label in the markup, so it
+             reads right without JS; main.js overwrites each value from
+             config.js and formula.js. -->
         <div class="buy order" id="order" data-order data-buybox>
-          <p class="buy__eyebrow">First batch ships <span data-cfg="SHIP_DATE">January 2027</span></p>
           <h1 class="display buy__h" id="buy-h">Electrolytes and caffeine in one pouch.</h1>
-          <p class="buy__lede">Put one under your top lip before you train and leave it in for up to 25 minutes. Nothing to drink, nothing to carry.</p>
+          <p class="buy__lede">One under your top lip before you train, for up to 25 minutes.</p>
           <ul class="buy__facts">
             <li><b data-formula="caffeine.mg" data-fmt="compact">40mg</b> caffeine</li>
             <li><b data-formula="sodium.mg" data-fmt="compact">55mg</b> sodium</li>
-            <li><b data-formula="perTin">18</b> pouches a tin</li>
-            <li><b>0</b> nicotine, <b>0</b> sugar</li>
+            <li><b>0</b> nicotine</li>
+            <li><b>0</b> sugar</li>
           </ul>
 
-          <!-- 1 FLAVOR. Tap a flavor for every tin in it; the steppers split
-               the pack. One more of one is one fewer of the other, so the
-               counts always add up to the pack. -->
+          <!-- FLAVOR. A tile puts every tin in that flavor. "Mix flavors"
+               opens a stepper under each tile; one more of one is one fewer
+               of the other, so the counts always add up to the pack. -->
           <fieldset class="buy__step">
-            <legend class="buy__k"><span class="buy__n">1</span><span class="buy__t">Flavor</span><span class="buy__aside">Same formula in both</span></legend>
+            <legend class="buy__k">Flavor</legend>
+            <button class="buy__more" type="button" data-mix-toggle aria-expanded="false">Mix flavors</button>
             <div class="fls">
               <div class="fl is-lead is-in" data-mix="mint">
                 <button class="fl__pick" type="button" data-pick="mint" aria-pressed="true">
                   <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" decoding="async"></span>
-                  <span class="fl__txt"><span class="fl__name" id="mix-mint">Crispy Mint</span><span class="fl__note">Cool and clean<span class="visually-hidden">. Choose for every tin.</span></span></span>
+                  <span class="fl__name" id="mix-mint">Crispy Mint<span class="visually-hidden">. Choose for every tin.</span></span>
                 </button>
-                <span class="fl__ctl">
-                  <button class="fl__btn" type="button" data-step="-1" aria-label="One less Crispy Mint">&#8722;</button>
-                  <output class="fl__n" aria-labelledby="mix-mint" aria-live="polite">5</output>
-                  <button class="fl__btn" type="button" data-step="1" aria-label="One more Crispy Mint" disabled>+</button>
-                </span>
+                <div class="fold is-shut" data-mix-body inert aria-hidden="true"><div class="fold__in">
+                  <span class="fl__ctl">
+                    <button class="fl__btn" type="button" data-step="-1" aria-label="One less Crispy Mint">&#8722;</button>
+                    <output class="fl__n" aria-labelledby="mix-mint" aria-live="polite">5</output>
+                    <button class="fl__btn" type="button" data-step="1" aria-label="One more Crispy Mint" disabled>+</button>
+                  </span>
+                </div></div>
               </div>
               <div class="fl" data-mix="cherry">
                 <button class="fl__pick" type="button" data-pick="cherry" aria-pressed="false">
                   <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" decoding="async"></span>
-                  <span class="fl__txt"><span class="fl__name" id="mix-cherry">Black Cherry</span><span class="fl__note">Dark and tart<span class="visually-hidden">. Choose for every tin.</span></span></span>
+                  <span class="fl__name" id="mix-cherry">Black Cherry<span class="visually-hidden">. Choose for every tin.</span></span>
                 </button>
-                <span class="fl__ctl">
-                  <button class="fl__btn" type="button" data-step="-1" aria-label="One less Black Cherry" disabled>&#8722;</button>
-                  <output class="fl__n" aria-labelledby="mix-cherry" aria-live="polite">0</output>
-                  <button class="fl__btn" type="button" data-step="1" aria-label="One more Black Cherry">+</button>
-                </span>
+                <div class="fold is-shut" data-mix-body inert aria-hidden="true"><div class="fold__in">
+                  <span class="fl__ctl">
+                    <button class="fl__btn" type="button" data-step="-1" aria-label="One less Black Cherry" disabled>&#8722;</button>
+                    <output class="fl__n" aria-labelledby="mix-cherry" aria-live="polite">0</output>
+                    <button class="fl__btn" type="button" data-step="1" aria-label="One more Black Cherry">+</button>
+                  </span>
+                </div></div>
               </div>
-            </div>
-            <div class="meter" aria-hidden="true">
-              <span class="meter__bar" data-meter><i class="is-mint"></i><i class="is-mint"></i><i class="is-mint"></i><i class="is-mint"></i><i class="is-mint"></i></span>
-              <span class="meter__k" data-mix-line>All 5 tins Crispy Mint</span>
             </div>
           </fieldset>
 
-          <!-- 2 PACK. paintPack (main.js 13c) strikes the one-time price on
-               Subscribe and writes the SAVE pill; both price sets are in the
-               markup and the card's mode class shows one. -->
+          <!-- PACK. paintPack (main.js 13c) strikes the same pack's one-time
+               price on Subscribe; both price sets are in the markup and the
+               card's mode class shows one. -->
           <fieldset class="buy__step">
-            <legend class="buy__k"><span class="buy__n">2</span><span class="buy__t">Pack</span><span class="buy__aside">5 tins ship free</span></legend>
+            <legend class="buy__k">Pack</legend>
             <div class="packs buy__packs">
               <label class="pack" for="o-pack-3">
                 <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro">
-                <span class="pack__dot" aria-hidden="true"></span>
-                <span class="pack__k">3 tins <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches</span></span>
-                <span class="pack__row"><s class="pack__was" data-was><span class="visually-hidden">One-time price </span>$33</s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_3_SUB">$29</span><span class="m-one" data-cfg="PRICE_3">$33</span></span><span class="pack__save" data-save>Save $4</span></span>
-                <span class="pack__pp"><span class="m-sub" data-pp="pro:sub">$0.54</span><span class="m-one" data-pp="pro:one">$0.61</span> a pouch · + <span data-cfg="SHIP_3">$4.99</span> shipping</span>
+                <span class="pack__k">3 tins</span>
+                <span class="pack__ship">+ <span data-cfg="SHIP_3">$4.99</span> shipping</span>
+                <span class="pack__row"><s class="pack__was" data-was><span class="visually-hidden">One-time price </span>$33</s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_3_SUB">$29</span><span class="m-one" data-cfg="PRICE_3">$33</span></span></span>
               </label>
               <label class="pack is-picked" for="o-pack-5">
                 <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" checked>
-                <span class="pack__dot" aria-hidden="true"></span>
-                <span class="pack__k">5 tins <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches</span></span>
-                <span class="pack__row"><s class="pack__was" data-was><span class="visually-hidden">One-time price </span>$50</s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_5_SUB">$42</span><span class="m-one" data-cfg="PRICE_5">$50</span></span><span class="pack__save" data-save>Save $13</span></span>
-                <span class="pack__pp"><span class="m-sub" data-pp="elite:sub">$0.47</span><span class="m-one" data-pp="elite:one">$0.56</span> a pouch · <b>Free shipping</b></span>
+                <span class="pack__k">5 tins</span>
+                <span class="pack__ship">Free shipping</span>
+                <span class="pack__row"><s class="pack__was" data-was><span class="visually-hidden">One-time price </span>$50</s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_5_SUB">$42</span><span class="m-one" data-cfg="PRICE_5">$50</span></span></span>
               </label>
             </div>
           </fieldset>
 
-          <!-- 3 PLAN. Subscribe carries how often (one select, best fit
-               first) and, on 5 tins, the free tin in box 2: one tap swaps
-               its flavor. One time is a single row. -->
+          <!-- PLAN. Subscribe or One time. Subscribe opens how often (best
+               fit first) and, on 5 tins, the free tin in box 2: one tap
+               swaps its flavor. -->
           <fieldset class="buy__step plan" data-plan>
-            <legend class="buy__k"><span class="buy__n">3</span><span class="buy__t">Plan</span><span class="buy__aside">Cancel anytime</span></legend>
-            <div class="plan__opt">
-              <label class="plan__row" for="o-plan-sub">
-                <input class="plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub" checked>
-                <span class="plan__dot" aria-hidden="true"></span>
-                <span class="plan__name">Subscribe</span>
-                <span class="plan__price" data-plan-price="sub">$42</span>
-              </label>
-              <div class="fold" data-plan-body>
-                <div class="fold__in">
-                  <div class="plan__more">
-                    <label class="plan__line" for="o-every">Ships every
-                      <span class="plan__sel"><select id="o-every" data-every>
-                        <option value="1">month (~3 a day)</option>
-                        <option value="2" selected>2 months (~1–2 a day)</option>
-                        <option value="3">3 months (~1 a day)</option>
-                      </select></span>
-                    </label>
-                    <p class="plan__line" data-bonus-line>+1 free tin in box 2:
-                      <button class="plan__swap" type="button" data-bonus-swap aria-label="Free tin flavor: Black Cherry. Switch to Crispy Mint."><span data-bonus-name>Black Cherry</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5"/></svg></button>
-                    </p>
-                    <p class="plan__line plan__fine">Skip, swap flavors or cancel from your account.</p>
+            <legend class="buy__k">Plan</legend>
+            <div class="seg">
+              <label class="seg__opt" for="o-plan-sub"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub" checked><span>Subscribe</span></label>
+              <label class="seg__opt" for="o-plan-one"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-one" value="once"><span>One time</span></label>
+            </div>
+            <div class="fold" data-plan-body>
+              <div class="fold__in">
+                <div class="plan__more">
+                  <div class="seg seg--sm" data-every role="radiogroup" aria-label="Ships every">
+                    <label class="seg__opt"><input class="seg__in" type="radio" name="o-every" value="1"><span>1 month</span></label>
+                    <label class="seg__opt"><input class="seg__in" type="radio" name="o-every" value="2" checked><span>2 months</span></label>
+                    <label class="seg__opt"><input class="seg__in" type="radio" name="o-every" value="3"><span>3 months</span></label>
                   </div>
+                  <p class="plan__line" data-every-hint>About 1–2 pouches a day.</p>
+                  <p class="plan__line" data-bonus-line><span data-bonus-pre>Box 2 includes a free</span>
+                    <button class="plan__swap" type="button" data-bonus-swap aria-label="Free tin flavor: Black Cherry. Switch to Crispy Mint."><span data-bonus-name>Black Cherry</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5"/></svg></button>
+                    <span data-bonus-post>tin.</span></p>
                 </div>
               </div>
             </div>
-            <label class="plan__opt plan__row" for="o-plan-one">
-              <input class="plan__in" type="radio" name="o-plan" id="o-plan-one" value="once">
-              <span class="plan__dot" aria-hidden="true"></span>
-              <span class="plan__name">One time</span>
-              <span class="plan__price" data-plan-price="once">$50</span>
-            </label>
           </fieldset>
 
           <!-- THE BUTTON. Checkout is closed (SALES_OPEN false), so the email
@@ -383,7 +370,6 @@
                way to the Subscribe / Buy button, which hands the order to the
                13c checkout sheet. The renewal terms stay next to it. -->
           <div class="buy__go">
-            <p class="buy__sum" data-order-sum>5 Crispy Mint, every 2 months. Free shipping. Box 2 adds a free Black Cherry tin.</p>
             <form class="capture__form order__form" data-signup="order-status" data-source="order" novalidate>
               <label class="visually-hidden" for="order-email">Email address</label>
               <input class="capture__input" id="order-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
@@ -391,15 +377,14 @@
             </form>
             <button class="btn buy__btn order__go" type="button" data-order-go hidden></button>
             <p class="capture__micro" id="order-status" role="status" aria-live="polite"></p>
-            <p class="buy__note" data-sales="closed">No payment today. When ordering opens, we email you a link to this exact box.</p>
+            <p class="buy__note" data-sales="closed">No payment today. We email you this box when ordering opens.</p>
             <p class="buy__note" data-sales="open" hidden>Secure checkout by Shopify. Launch codes go in on the next page.</p>
-            <p class="sum__terms" data-order-terms-line><span data-order-terms-short>Renews at $42 every 2 months until you cancel. Cancel anytime from your account.</span> <button class="sum__tlink" type="button" aria-expanded="false" aria-controls="order-terms">Terms</button></p>
+            <p class="sum__terms" data-order-terms-line><span data-order-terms-short>Renews at $42 every 2 months until you cancel.</span> <button class="sum__tlink" type="button" aria-expanded="false" aria-controls="order-terms">Terms</button></p>
             <p class="sum__full" id="order-terms" data-order-terms hidden></p>
           </div>
 
           <ul class="trust">
             <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Ships <span data-cfg="SHIP_DATE">January 2027</span></span></li>
-            <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 5h10v9H2zM12 8h3.5l2.5 3v3h-6"/><circle cx="5.5" cy="15" r="1.5"/><circle cx="14.5" cy="15" r="1.5"/></svg><span>Free shipping on 5 tins</span></li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 8a6 6 0 1 1 1 6M4 3.5V8h4.5"/></svg><a href="shipping.html#returns">30-day refund</a></li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="M7.5 7.5l5 5M12.5 7.5l-5 5"/></svg><span>Cancel anytime</span></li>
           </ul>

@@ -153,9 +153,15 @@ flavor pages (December 12, 2026); `/crispy-mint.html` and
 and competitor comparison stay on the homepage. There is no loader on this
 page (it would cost 1.1s before anything shows) and no waitlist popup.
 
-**Layout.** One chalk card: the gallery on the left (7fr, sticky under the
-nav from 900px) and the buy box on the right (5fr); on a phone the gallery
-comes first, then the buy box. Below it a dark card, "Good to know" (`#know`:
+**Layout.** One chalk card: the gallery on the left (3fr, sticky under the
+nav from 900px) and the buy box on the right (2fr); on a phone the gallery
+comes first, then the buy box. From 900px the stage is as tall as the buy
+box beside it, less the ruler, so the two columns end on one line: main.js
+13f measures the buy box on load, when the fonts land and when the width
+changes (`--stage-h`), never when a fold in it opens, so the 3D canvas
+holds still while someone chooses. It is capped by the screen (at
+1440×900 the buy box runs on below a 712px stage). Under 900px the stage is
+square on a phone and 5:4 from 600px. Below it a dark card, "Good to know" (`#know`:
 the 25-minute timer and steps, what's in one pouch, link to the facts
 panel), and the questions (`#faq`, twelve answers: the homepage's eight
 plus am I charged today, how long a box lasts, mixing and swapping flavors,
@@ -180,39 +186,45 @@ that flavor, and a lazy image hidden that way never loads, so a visitor
 never downloads the other flavor's photos.
 
 **The buy box** (`.buy.order[data-order][data-buybox]`, main.js 13d,
-styles.css 17f). Eyebrow "First batch ships January 2027", the heading
-"Electrolytes and caffeine in one pouch.", one line, four fact chips (40 mg
-caffeine, 55 mg sodium, 18 pouches a tin, 0 nicotine 0 sugar), then:
+styles.css 17f). Each thing is said once. One rhythm: a small mono label
+10px over its control, 24px between steps, 8px between cards. The heading
+"Electrolytes and caffeine in one pouch.", one line on how to use it, four
+numbers between hairlines (40mg caffeine, 55mg sodium, 0 nicotine, 0
+sugar), then:
 
-1. **Flavor.** Two tiles (tin, name, taste note), each with a visible
-   [− n +] stepper. Tapping a tile puts every tin in that flavor. The
-   steppers are linked: one more of one is one fewer of the other, so the
-   counts always add up to the pack and there is nothing to get wrong (a +
-   at the full pack and a − at 0 are disabled). A 3- or 5-segment meter
-   under the tiles shows the split ("All 5 tins Crispy Mint" / "3 Crispy
-   Mint + 2 Black Cherry").
-2. **Pack.** The shared pack cards (`paintPack()`, styles.css 17e): "5 TINS
-   90 POUCHES", the price for the plan with the one-time price struck on
-   Subscribe and a SAVE pill, then the **price per pouch** and shipping
-   ("$0.47 a pouch · Free shipping"; "$0.54 a pouch · + $4.99 shipping").
-   Changing the pack keeps the split's shape (5 → 3 keeps the majority).
-3. **Plan.** Subscribe (default) or One time, each with its price. Frequency
-   is no longer a step: Subscribe opens one line, "Ships every [2 months
-   (~1–2 a day) ▾]", a native `<select>` built from `FREQUENCIES_MONTHS`
-   with the usage hints, defaulting to the best fit. On 5 tins a second
-   line, "+1 free tin in box 2: [Black Cherry ⇄]", is one swap button. It
-   defaults to the flavor with fewer tins and follows the mix until tapped,
-   so terms §05's "the flavor you pick" stays true.
+1. **Flavor.** Two tiles, the tin and its name. A tile puts every tin in
+   that flavor, and its tin turns. "Mix flavors" (the label row's one text
+   button) opens a [− n +] stepper under each tile and splits the pack
+   toward the lead flavor (5 is 3 + 2, 3 is 2 + 1). The steppers are
+   linked: one more of one is one fewer of the other, so the counts always
+   add up to the pack. "One flavor" puts every tin back in the lead flavor,
+   and a tile pick closes the steppers too. A mixed link opens with them
+   open. Tracked as `flavor_changed` with `where: mix`.
+2. **Pack.** The shared pack cards (`paintPack()`, styles.css 17e), cut to
+   two rows: "3 TINS" over "+ $4.99 shipping" / "5 TINS" over "Free
+   shipping", the price on the right with the same pack's one-time price
+   struck over it on Subscribe. The card's edge is the choice; the radio is
+   invisible over it. Changing the pack keeps the split's shape (5 → 3
+   keeps the majority).
+3. **Plan.** A segmented control, Subscribe | One time, its white thumb
+   sliding to the choice (`.seg`; 13d sets `--i`, `:has()` does it without
+   JS). Subscribe opens a second one, 1 month | 2 months | 3 months (radios
+   `o-every`, built from `FREQUENCIES_MONTHS`, the best fit picked), with
+   what that comes to under it ("About 1–2 pouches a day."). On 5 tins one
+   more line, "Box 2 includes a free [Black Cherry ⇄] tin.": one swap
+   button. It defaults to the flavor with fewer tins and follows the mix
+   until tapped, so terms §05's "the flavor you pick" stays true.
 
-Then one summary line ("5 Crispy Mint, every 2 months. Free shipping. Box 2
-adds a free Black Cherry tin."), the email form and the button, the
-"No payment today" note (`[data-sales]`), the renewal line with **Terms**
-(the full `renewText()`), and a trust row: ships January 2027, free shipping
-on 5 tins, 30-day refund (links shipping.html#returns), cancel anytime.
+Then the email form and the button, one line on payment (`[data-sales]`:
+"No payment today. We email you this box when ordering opens."), the
+renewal line with **Terms** (the full `renewText()`), and a trust row:
+ships January 2027, 30-day refund (links shipping.html#returns), cancel
+anytime. The buy box no longer shows pouches per pack, the price per pouch
+or the SAVE pill (the compare table and the Your box strip frame still
+have the per-pouch price).
 
 Defaults: 5 tins of Crispy Mint, Subscribe, every 2 months, the free tin in
-Black Cherry. Every price, per-pouch price, the button text and the ship
-date are authored in the HTML in that state, and without JS `:has()` still
+Black Cherry. Every price, the button text and the ship date are authored in the HTML in that state, and without JS `:has()` still
 swaps the shown prices when One time is picked.
 
 **Button text** (the total, shipping included). `SALES_OPEN` false: "Reserve
@@ -267,7 +279,7 @@ faded by the playhead. Space on the stage, time on the ruler:
 | 05:00 | the lid lifts off 18 pouches (`Open_Lid`), the hero pouch starts to rise | the caption strip |
 | 10:00 | the one pouch, close up (`Lift_Pouch`) | the four callouts, their leaders ending on the pouch and following it as it turns |
 | 15:00 | the pouch goes small to the top right; the stage fades to asphalt | the clock and the steps |
-| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid | a chalk panel: frequency, the order line, pouches, a pouch, shipping |
+| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid, centred and about three quarters of the stage | a caption where the flavor name sits: "Every 2 months · Free shipping", then "5 Crispy Mint + 1 free Black Cherry" |
 | 25:00 | the stack lifts away; a mint and a cherry tin turn on the split mint \| cherry stage | names and Pick buttons |
 
 - **The ruler is time.** Between marks the scene is in between: at 02:30
@@ -439,7 +451,7 @@ once a page), `gallery_turn` (`{slide}`, the first turn of the tin),
 packs, nav or the section id) and `email_submitted`. Buy box events carry
 `{pack, tins, plan, every, mint, cherry, bonus, shipping, total, page}`;
 `bonus` is null unless 5 tins + Subscribe, and `flavor_changed` says where
-it came from (`via`: stepper, tile or gallery).
+it came from (`where`: stepper, tile, mix or gallery).
 No event ever carries the email address.
 
 Nav and footer are duplicated into each page rather than injected by JS — no

@@ -2144,10 +2144,10 @@
       var planBody = one('[data-plan-body]');
       var every = one('[data-every]');
       var ui = {
-        subPrice: one('[data-plan-price="sub"]'), oncePrice: one('[data-plan-price="once"]'),
-        meter: one('[data-meter]'), mixLine: one('[data-mix-line]'),
+        mixToggle: one('[data-mix-toggle]'), mixBodies: $$('[data-mix-body]', order), hint: one('[data-every-hint]'),
         bonusLine: one('[data-bonus-line]'), bonusSwap: one('[data-bonus-swap]'), bonusName: one('[data-bonus-name]'),
-        sum: one('[data-order-sum]'), btn: one('[data-order-btn]'),
+        bonusPre: one('[data-bonus-pre]'), bonusPost: one('[data-bonus-post]'),
+        btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
         tlink: one('.sum__tlink')
       };
@@ -2182,11 +2182,31 @@
         var b = e.target.closest && e.target.closest('[data-pick]');
         if (!b) return;
         var k = flavorOf(b.dataset.pick), tins = SHOP_PRICES[st.pack].tins;
-        if (!k || st[k] === tins) return;
+        if (!k) return;
+        var wasMix = mixOpen;
+        mixOpen = false;   // a flavor for every tin: the steppers fold away
+        if (st[k] === tins) { if (wasMix) paint(); return; }
         st[k] = tins; st[otherOf(k)] = 0;
         changed();
         track('flavor_changed', snap(order.contains(b) ? 'tile' : 'gallery'));
       });
+      /* Mix flavors: the steppers open under the tiles, the pack split
+         toward the lead flavor (5 is 3 + 2). "One flavor" puts every tin
+         back in the lead flavor. Open on arrival when the link is mixed. */
+      var mixOpen = st.mint > 0 && st.cherry > 0;
+      if (ui.mixToggle) {
+        ui.mixToggle.addEventListener('click', function () {
+          var tins = SHOP_PRICES[st.pack].tins, k = lead();
+          mixOpen = !mixOpen;
+          if (mixOpen && !(st.mint && st.cherry) && tins > 1) {
+            st[k] = Math.ceil(tins / 2); st[otherOf(k)] = tins - st[k];
+          } else if (!mixOpen) {
+            st[k] = tins; st[otherOf(k)] = 0;
+          }
+          changed();
+          track('flavor_changed', snap('mix'));
+        });
+      }
 
       /* 2. Pack. A change keeps the split's shape. */
       radios.forEach(function (r) {
@@ -2212,19 +2232,26 @@
           track('plan_selected', snap());
         });
       });
-      /* One option per FREQUENCIES_MONTHS entry, its usage hint beside it
-         ("2 months (~1–2 a day)"); paint() rewrites the hints per pack. */
+      /* How often: one segment per FREQUENCIES_MONTHS entry ("2 months"),
+         and under them one line with the usage hint for the pack ("about
+         1–2 pouches a day"); paint() rewrites it per pack. */
       var opts = [];
       if (every) {
+        var seg0 = $('.seg__opt', every);
         every.textContent = '';
+        every.style.setProperty('--n', FREQS.length);
         FREQS.forEach(function (m) {
-          var o = el('option', '', freqShort(m));
-          o.value = String(m);
+          var o = seg0 ? seg0.cloneNode(true) : el('label', 'seg__opt');
+          var r = $('input', o) || o.appendChild(el('input', 'seg__in'));
+          var t = $('span', o) || o.appendChild(el('span'));
+          r.type = 'radio'; r.name = 'o-every'; r.value = String(m); r.checked = false;
+          r.removeAttribute('checked');
+          t.textContent = freqShort(m).replace(/^month$/, '1 month');
           every.appendChild(o);
-          opts.push({ m: m, o: o });
+          opts.push({ m: m, r: r });
         });
-        every.addEventListener('change', function () {
-          var m = parseInt(every.value, 10);
+        every.addEventListener('change', function (e) {
+          var m = parseInt(e.target.value, 10);
           if (FREQS.indexOf(m) < 0 || m === st.every) return;
           st.every = m; st.everyChosen = true;
           changed();
@@ -2262,12 +2289,6 @@
         if (salesOpen) return (sub ? 'Subscribe · ' : 'Buy · ') + t;
         return (short ? 'Reserve · ' : 'Reserve my box · ') + t;
       }
-      /* "5 Crispy Mint" or "3 Crispy Mint + 2 Black Cherry". */
-      function mixText() {
-        var parts = [];
-        ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
-        return parts.join(' + ');
-      }
       function setInert(node, on) {
         if (!node) return;
         node.inert = on;
@@ -2280,6 +2301,17 @@
         if (!node) return;
         node.classList.toggle('is-shut', on);
         setInert(node, on);
+      }
+      /* A segmented control's thumb (CSS 17f .seg) slides to segment i. */
+      function seg(node, i) {
+        var s = node && (node.classList.contains('seg') ? node : $('.seg', node));
+        if (s) s.style.setProperty('--i', i);
+      }
+      /* "~1–2 a day" as a sentence's end: "1–2 pouches a day". */
+      function hintLong(tins, m) {
+        return usageHint(tins, m).replace(/^~/, '').replace(/^(\S+) a /, function (_, n) {
+          return n + (n === '1' ? ' pouch a ' : ' pouches a ');
+        });
       }
 
       /* Feedback after the first paint: a number that changes bumps (CSS
@@ -2332,13 +2364,14 @@
         planIns.forEach(function (r) { r.checked = (r.value === 'sub') === sub; });
         if (planEl) planEl.classList.toggle('is-once', !sub);
         shut(planBody, !sub);
-        if (ui.subPrice) ui.subPrice.textContent = money(p.sub);
-        if (ui.oncePrice) ui.oncePrice.textContent = money(p.one);
-        opts.forEach(function (x) { x.o.textContent = freqShort(x.m) + ' (' + usageHint(tins, x.m) + ')'; });
-        if (every) every.value = String(st.every);
+        seg(planEl, sub ? 0 : 1);
+        opts.forEach(function (x, i) { x.r.checked = x.m === st.every; if (x.r.checked) seg(every, i); });
+        if (ui.hint) ui.hint.textContent = 'About ' + hintLong(tins, st.every) + '.';
         /* The free tin: 5-tin subscriptions only, in box FREE_TIN_BOX. */
-        var freeN = freeTins(st.pack, 'sub'), free = freeTins(st.pack, st.mode) > 0;
+        var freeN = freeTins(st.pack, 'sub');
         if (ui.bonusLine) ui.bonusLine.hidden = !freeN;
+        if (ui.bonusPre) ui.bonusPre.textContent = 'Box ' + FREE_BOX + ' includes ' + (freeN > 1 ? freeN + ' free' : 'a free');
+        if (ui.bonusPost) ui.bonusPost.textContent = freeN > 1 ? 'tins.' : 'tin.';
         put(ui.bonusName, NAMES[st.bonus]);
         if (ui.bonusSwap) {
           ui.bonusSwap.setAttribute('aria-label', 'Free tin flavor: ' + NAMES[st.bonus] + '. Switch to ' + NAMES[otherOf(st.bonus)] + '.');
@@ -2357,33 +2390,22 @@
         picks.forEach(function (b) {
           b.setAttribute('aria-pressed', st[flavorOf(b.dataset.pick)] === tins ? 'true' : 'false');
         });
-        /* The meter: one segment a tin, mint first. */
-        if (ui.meter) {
-          var segs = $$('i', ui.meter);
-          while (segs.length < tins) { var s = el('i'); ui.meter.appendChild(s); segs.push(s); }
-          while (segs.length > tins) ui.meter.removeChild(segs.pop());
-          segs.forEach(function (s, i) {
-            s.className = i < st.mint ? 'is-mint' : 'is-cherry';
-          });
-        }
-        if (ui.mixLine) {
-          ui.mixLine.textContent = st.mint && st.cherry ? mixText() : 'All ' + tins + ' tins ' + NAMES[k0];
+        /* Mix mode: the steppers under the tiles, and the toggle's words. */
+        order.classList.toggle('is-mix', mixOpen);
+        ui.mixBodies.forEach(function (n) { shut(n, !mixOpen); });
+        if (ui.mixToggle) {
+          ui.mixToggle.textContent = mixOpen ? 'One flavor' : 'Mix flavors';
+          ui.mixToggle.setAttribute('aria-expanded', mixOpen ? 'true' : 'false');
         }
 
-        /* The line over the button: what, how often, shipping, box 2. */
         var shipFree = shipsFree(st.pack), ship = shipCost(st.pack);
-        if (ui.sum) {
-          ui.sum.textContent = mixText() + ', ' + (sub ? freqLabel(st.every) : 'one time') + '. ' +
-            (shipFree ? 'Free shipping.' : money(sub ? p.sub : p.one) + ' + ' + money(ship) + ' shipping.') +
-            (free ? ' Box ' + FREE_BOX + ' adds ' + (FREE_TINS > 1 ? FREE_TINS + ' free ' + NAMES[st.bonus] + ' tins.' : 'a free ' + NAMES[st.bonus] + ' tin.') : '');
-        }
         var text = label();
         put(ui.btn, text);
         if (go) go.textContent = text;
         if (ui.termsLine) ui.termsLine.hidden = !sub;
         if (ui.termsShort) {
           ui.termsShort.textContent = 'Renews at ' + money(p.sub) + (shipFree ? '' : ' + ' + money(ship) + ' shipping') + ' ' +
-            freqLabel(st.every) + ' until you cancel. Cancel anytime from your account.';
+            freqLabel(st.every) + ' until you cancel.';
         }
         if (ui.terms) {
           ui.terms.textContent = renewText(st.pack, st.every);
@@ -3046,15 +3068,20 @@
             }
           }
         }
+        /* "5 Crispy Mint + 1 free Black Cherry": the chip over the free tin
+           says which box it comes in. */
         var parts = [];
         ['mint', 'cherry'].forEach(function (k) { if (d[k]) parts.push(d[k] + ' ' + d.names[k]); });
         if (box.line) {
           box.line.textContent = parts.join(' + ') +
-            (d.bonus ? ' + ' + (d.free > 1 ? d.free + ' free ' : '1 free ') + d.names[d.bonus] + ' in box ' + FREE_BOX : '');
+            (d.bonus ? ' + ' + (d.free > 1 ? d.free + ' free ' : '1 free ') + d.names[d.bonus] : '');
         }
         if (box.n) box.n.textContent = 'Box ' + FREE_BOX + ' · ';
         if (box.free) box.free.textContent = d.free > 1 ? d.free + ' free' : 'free';
-        if (box.when) box.when.textContent = d.every ? (d.every === 1 ? 'Every month' : 'Every ' + d.every + ' months') : 'One time';
+        if (box.when) {
+          box.when.textContent = (d.every ? (d.every === 1 ? 'Every month' : 'Every ' + d.every + ' months') : 'One time') +
+            ' · ' + (d.ship === 'Free' ? 'Free shipping' : '+ ' + d.ship + ' shipping');
+        }
         if (box.pouches) box.pouches.textContent = String(d.pouches);
         if (box.pp) box.pp.textContent = d.perPouch;
         if (box.ship) box.ship.textContent = d.ship;
@@ -3207,6 +3234,23 @@
         }
         warm();
       }
+
+      /* The stage's height from 900px (CSS 17g --stage-h): the gallery
+         ends level with the buy box as it first stands, and never taller
+         than the screen leaves room for. Measured on load, when the fonts
+         land and when the window changes size; not when a fold in the buy
+         box opens, so the stage holds still while someone chooses. */
+      var buyBox = $('[data-buybox]');
+      function fitStage() {
+        if (!buyBox || !window.matchMedia('(min-width:900px)').matches) { gal.style.removeProperty('--stage-h'); return; }
+        var rest = gal.offsetHeight - stage.offsetHeight;   // the ruler under it
+        var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 54;
+        var most = window.innerHeight - navH - 22 - rest - 16;
+        gal.style.setProperty('--stage-h', Math.round(Math.max(440, Math.min(buyBox.offsetHeight - rest, most))) + 'px');
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage, { passive: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitStage(); });
 
       paint();
       settled = cur;
