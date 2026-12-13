@@ -706,7 +706,8 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .fl__pick:focus-visible{outline-offset:-4px}
 .fl__sw{display:grid;place-items:center;width:48px;height:48px;border-radius:calc(var(--r-ui) - 2px);background:var(--mint);transition:transform 220ms var(--ease)}
 .fl[data-mix="cherry"] .fl__sw{background:var(--cherry)}
-.fl__sw img{width:36px;height:auto;transform:rotate(-8deg)}
+/* The posters (assets/3d): the tin already turned, 84% of the square. */
+.fl__sw img{width:46px;height:auto}
 .fl__pick:hover .fl__sw{transform:rotate(-4deg) scale(1.05)}
 .fl__pick:active .fl__sw{transform:scale(.94);transition-duration:60ms}
 .fl__txt{min-width:0}
@@ -842,7 +843,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .cta-bar--buy{padding:6px;gap:10px;transform:translateY(calc(100% + 40px));transition:transform 320ms var(--ease),visibility 0s linear 320ms}
 .cta-bar--buy.is-on{transform:none;transition:transform 320ms var(--ease),visibility 0s}
 .cta-bar__tin{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:calc(var(--r-ui) - 2px);background:var(--sku)}
-.cta-bar__tin img{width:34px;height:auto;transform:rotate(-8deg)}
+.cta-bar__tin img{width:44px;height:auto}
 .cta-bar--buy .cta-bar__text{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:18px}
 .cta-bar--buy .cta-bar__text b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .cta-bar--buy .cta-bar__text span{font-size:14px;line-height:17px;font-weight:500;color:var(--iron);overflow:hidden;text-overflow:ellipsis}
@@ -953,12 +954,33 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
 
 /* 1 THE TIN, straight on the flavor fill. The two tins share the spot and
    trade places when the flavor changes: the old one lifts and turns away,
-   the new one settles in. */
+   the new one settles in.
+
+   The tins are the posters, the 3D stage's own first frame (tools/3d
+   posters.mjs: a square, the kit's hero framing at --g3-fit 1). They are
+   placed by the camera's rule: the stage's shorter side shows the kit's
+   framing times --g3-fit, and the tin's centre sits --g3-x / --g3-y of
+   that side from the stage's centre (+ right, + down). The 3D stage reads
+   the same three numbers (stage.js readFrame), so it takes over on the
+   same pixels. Under the tin, the floor shadow the stage draws (stage.js
+   shadow): 0.9 of the tin's 84 mm width, on a floor 42.7 mm under its
+   centre, in a framing of 88 mm. */
 .gal__slide--tin{padding:0}
-.gal__tins{position:absolute;inset:8% 12% 25%}
-@media (min-width:600px){.gal__tins{inset:13% 12% 21%}}
+.gal__tins{
+  --g3-fit:1.22;--g3-x:.04;--g3-y:-.05;
+  --g3-w:calc(100cqmin / var(--g3-fit));
+  position:absolute;width:var(--g3-w);height:var(--g3-w);
+  left:calc(50cqw + var(--g3-x) * 100cqmin - var(--g3-w) / 2);
+  top:calc(50cqh + var(--g3-y) * 100cqmin - var(--g3-w) / 2);
+}
+@container (max-height:320px){.gal__tins{--g3-fit:1.34;--g3-y:-.06}}
+.gal__tins::before{
+  content:'';position:absolute;pointer-events:none;
+  left:7.05%;top:89.9%;width:85.9%;height:17.2%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.41),rgba(0,0,0,.165) 45%,rgba(0,0,0,0));
+}
 .gal__tin{
-  position:absolute;inset:0;margin:auto;width:auto;height:100%;max-width:100%;object-fit:contain;
+  position:absolute;inset:0;width:100%;height:100%;
   transition:opacity 380ms var(--ease),transform 620ms var(--ease);
 }
 body[data-sku="mint"] .gal__tin--cherry,body[data-sku="cherry"] .gal__tin--mint{opacity:0;transform:translateY(-6%) rotate(-12deg) scale(.88)}
@@ -1014,9 +1036,13 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
 /* 5 YOUR BOX: the visitor's own tins, from the buy box. */
 .gal__card--white{background:var(--white);color:var(--asphalt)}
 .gal__box{display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,10cqh,72px) clamp(16px,5cqw,36px) clamp(14px,5cqh,32px)}
+.gal__panel{display:contents}
+.gal__box .gal__k{order:-1}
 .gal__k{margin:0;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--sku-btn)}
-.gal__boxtins{display:flex;align-items:flex-end;min-height:clamp(64px,26cqh,170px);margin:clamp(10px,3cqh,22px) 0 0;padding-left:clamp(10px,2.6cqw,22px)}
-.gal__boxtins img{width:clamp(48px,16.5cqw,128px);height:auto;margin-left:calc(clamp(10px,2.6cqw,22px) * -1)}
+.gal__boxtins{display:flex;align-items:flex-end;min-height:clamp(64px,26cqh,170px);margin:clamp(10px,3cqh,22px) 0 0;padding-left:clamp(12px,3.1cqw,24px)}
+/* The tins are the posters: square, the tin 84% of their width, so each
+   is drawn 1/.84 as wide and overlaps by its own margins as well. */
+.gal__boxtins img{width:clamp(57px,19.6cqw,152px);height:auto;margin-left:calc(clamp(19px,5.7cqw,46px) * -1)}
 .gal__plus{align-self:center;margin:0 clamp(8px,2cqw,16px) 0 clamp(14px,3cqw,24px);font-family:var(--display);font-size:clamp(20px,4cqw,32px);line-height:1;color:var(--iron)}
 .gal__bonus{position:relative;display:inline-block}
 .gal__boxtins .gal__bonus img{margin-left:0}
@@ -1034,7 +1060,7 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
 
 @container (max-height:300px){
   .gal__boxtins{min-height:0;margin-top:8px}
-  .gal__boxtins img{width:clamp(40px,14cqw,96px)}
+  .gal__boxtins img{width:clamp(48px,16.7cqw,114px);margin-left:calc(clamp(16px,4.8cqw,34px) * -1)}
   .gal__boxline{margin-top:14px;font-size:14px}
   .gal__nums{margin-top:10px}
   .gal__nums div{padding-top:6px}
@@ -1070,6 +1096,9 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
   padding:0 12px;line-height:30px;border-radius:999px;background:var(--chalk);color:var(--asphalt);
   font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
 }
+/* From 600px the timecode pill sits on the stage's top left: on a stage
+   too narrow for both, this one drops under it. */
+@media (min-width:600px){@container (max-width:600px){.gal__same{top:52px}}}
 @container (max-width:420px){
   .gal__same{top:10px}
   .gal__half{gap:8px;padding:12px}
@@ -1120,6 +1149,109 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
 @media (max-width:479px){
   .tl__n{display:none}
   .tl__marks{height:34px}
+}
+
+/* 17h THE 3D STAGE ==========================================================
+   shop.html; main.js 13f; tools/3d. Where WebGL2 runs, 13f mounts the real
+   tin in .gal__gl and sets .is-3d once its first frame is drawn. Then:
+
+   - Layers, back to front: the flavor fill (the stage), .gal__bg (asphalt
+     at 15:00 by --dk, mint | cherry opening from the middle at 25:00 by
+     --sp), the canvas (transparent, so the page owns the color), and the
+     track, whose frames are now the words over the tin: stacked in place,
+     each at --o by its distance from the playhead, hidden when 0.
+   - The frames lose their cards and pictures; the tin is the picture. The
+     track lets the pointer through to the canvas (drag turns the tin, a tap
+     moves on) except on its buttons.
+   - A cut (13f) dips the canvas and the words to 0 for 160ms.
+   - Words on the fill: asphalt on mint (5.73:1), chalk on cherry.
+   Without .is-3d none of this applies and 17g is the whole gallery.
+   ========================================================================== */
+.gal__bg{display:none;position:absolute;inset:0;pointer-events:none}
+.gal__dark,.gal__split{position:absolute;inset:0}
+.gal__dark{background:var(--asphalt);opacity:var(--dk,0)}
+.gal__split{background:linear-gradient(90deg,var(--mint) 50%,var(--cherry) 50%);clip-path:inset(0 calc(50% - var(--sp,0) * 50%))}
+.gal__gl{position:absolute;inset:0;visibility:hidden}
+.gal__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.gal__ride,.gal__leads{display:none}
+
+.gal.is-3d{--call-ink:var(--asphalt);--call-mark:var(--white)}
+body[data-sku="cherry"] .gal.is-3d{--call-ink:var(--chalk);--call-mark:var(--chalk)}
+.gal.is-3d .gal__bg{display:block;z-index:0}
+.gal.is-3d .gal__gl{visibility:visible;z-index:1}
+.gal.is-3d .gal__track{position:relative;z-index:2;overflow:hidden;scroll-snap-type:none;pointer-events:none;cursor:auto}
+.gal.is-3d .gal__gl,.gal.is-3d .gal__track{transition:opacity 280ms var(--ease)}
+.gal.is-dip .gal__gl,.gal.is-dip .gal__track{opacity:0;transition:opacity 160ms linear}
+@media (pointer:fine){
+  .gal.is-3d .gal__canvas{cursor:grab}
+  .gal.is-3d .gal__stage.is-turning .gal__canvas{cursor:grabbing}
+}
+.gal.is-3d .gal__slide{position:absolute;inset:0;padding:0;opacity:var(--o,0);visibility:hidden}
+.gal.is-3d .gal__slide.is-near{visibility:visible}
+.gal.is-3d .gal__card{background:transparent;color:inherit;border-radius:0;overflow:visible;transition:background-color 280ms linear}
+.gal.is-3d .gal__photo,.gal.is-3d .gal__run,.gal.is-3d .gal__lines,
+.gal.is-3d .gal__tins{opacity:0;transition:opacity 320ms linear 40ms}
+.gal.is-3d .gal__boxtins,.gal.is-3d .gal__half img{display:none}
+.gal.is-3d button,.gal.is-3d a{pointer-events:auto}
+
+/* 2 OPEN IT: the caption strip stays at the foot. */
+/* 3 ONE POUCH: the callouts on the stage's own box; their leaders end on
+   the lifted pouch (drawn by the stage, in stage pixels). */
+.gal.is-3d .gal__sq{left:0;top:0;width:100%;height:100%}
+.gal.is-3d .gal__leads{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.gal__leads path{fill:none;stroke:var(--call-mark);stroke-width:1.25;stroke-linejoin:round}
+.gal__leads circle{fill:var(--call-mark)}
+.gal.is-3d .gal__card--pouch{--call-ink:inherit;--call-mark:inherit}
+.gal.is-3d .gal__calls{color:var(--call-ink)}
+
+/* 4 UNDER YOUR LIP: on the asphalt layer, the pouch small at the top right,
+   so the clock leaves it the right third. */
+.gal.is-3d .gal__clock{font-size:clamp(3rem,20cqw,9rem)}
+/* 5 YOUR BOX: the real stack in the left 56% (stage.js box), the words in
+   a chalk panel on the right, and the free tin's chip riding over its lid. */
+.gal.is-3d .gal__box{display:block;padding:0}
+.gal.is-3d .gal__panel{
+  display:flex;flex-direction:column;position:absolute;z-index:1;
+  right:clamp(10px,2.4cqw,16px);top:50%;transform:translateY(-50%);
+  width:42%;max-width:330px;padding:clamp(12px,3cqw,20px);
+  background:var(--chalk);color:var(--asphalt);border-radius:var(--r-ui);
+}
+.gal.is-3d .gal__boxline{margin:8px 0 0;font-size:clamp(14px,3cqw,1.35rem);line-height:1.1}
+.gal.is-3d .gal__nums{grid-template-columns:1fr;margin:clamp(10px,2.4cqh,16px) 0 0;border-top:0}
+.gal.is-3d .gal__nums div,.gal.is-3d .gal__nums div+div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:clamp(6px,1.4cqh,9px) 0;border-left:0;border-top:1px solid var(--hair-light)}
+.gal.is-3d .gal__nums div:last-child{padding-bottom:0}
+.gal.is-3d .gal__nums dd{margin:0;font-size:clamp(15px,3.2cqw,1.5rem)}
+.gal.is-3d .gal__ride{display:block;position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity 200ms linear}
+.gal.is-3d .gal__ride.is-on{opacity:1}
+.gal__ride .gal__chip{left:0;bottom:4px}
+/* A narrow stage: the panel keeps the numbers (the stack and its chip say
+   the rest, and the buy box under it says it in full). */
+@container (max-width:519.98px){
+  .gal.is-3d .gal__panel{width:41%;padding:12px}
+  .gal.is-3d .gal__box .gal__k{font-size:12px;letter-spacing:.03em}
+  .gal.is-3d .gal__boxline{display:none}
+  .gal.is-3d .gal__nums{margin-top:6px}
+  .gal.is-3d .gal__nums dt{font-size:12px;letter-spacing:.03em}
+  .gal__ride .gal__chip{font-size:12px;line-height:20px;padding:0 7px}
+  .gal__chip-k{display:none}
+}
+
+/* 6 TWO FLAVORS: the halves are the split layer; the tins are the pair. */
+.gal.is-3d .gal__half{background:transparent}
+
+/* Once a session (13f): how to turn it. */
+.gal__hint{
+  position:absolute;z-index:3;left:10px;top:10px;margin:0;display:flex;align-items:center;gap:6px;pointer-events:none;
+  height:30px;padding:0 12px 0 10px;border-radius:999px;background:var(--chalk);color:var(--asphalt);
+  font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
+  opacity:0;transform:translateY(-4px);transition:opacity 260ms var(--ease),transform 420ms var(--ease);
+}
+.gal__hint svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:600px){.gal__hint{left:auto;right:14px;top:14px}}
+.gal.is-hint .gal__hint{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  .gal__hint{transform:none}
 }
 
 

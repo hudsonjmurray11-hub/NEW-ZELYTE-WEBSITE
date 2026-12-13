@@ -53,6 +53,14 @@ assets/img/   two tins (cut from CRISPYMINT.png / BLACKCHERRY.png), two
 assets/scroll/ frames cut from zelyte-scroll.mp4 and crispymint-scroll.mp4
               (kept in the repo, never deployed): the gallery's open-tin
               run and its pouch photo (last.jpg)
+assets/3d/    the product page's 3D stage, built by tools/3d: zelyte-3d.js
+              (the module), tin.glb (the tin), each flavor's printed maps
+              ({mint,cherry}-{lid,wrap,bottom}.webp), the two posters
+              (poster-{mint,cherry}.webp, also the tin everywhere else on
+              shop.html) and THREE-LICENSE.txt
+tools/3d/     build-time only (in .vercelignore): the 3D kit's two source
+              GLBs (kit/), the stage's source (src/), and the scripts that
+              pack, check, bundle and photograph it — see The 3D stage
 sql/          launch_signups.sql, profiles.sql, launch_signups_flavor.sql,
               launch_signups_order.sql
 api/          the Klaviyo sync — see Commerce
@@ -243,6 +251,97 @@ move between them.
   play (the still and 25:00 show).
 - Each settled frame reports `gallery_slide` `{slide, name, via}`.
 
+That strip is the gallery with no JS, no WebGL2, Save-Data, a 2g
+connection, a software-only GPU or `?no3d`, and until the 3D stage is ready.
+
+### The 3D stage
+
+Where a real GPU runs WebGL2, the frames' pictures become the real tin, from
+the 3D kit's own geometry and motion (main.js 13f, styles.css 17h,
+tools/3d/src). The frames stay as the words over it, stacked in place and
+faded by the playhead. Space on the stage, time on the ruler:
+
+| Mark | The tin does | Over it |
+|---|---|---|
+| 00:00 | the kit's hero angle, a slow sway | the flavor name |
+| 05:00 | the lid lifts off 18 pouches (`Open_Lid`), the hero pouch starts to rise | the caption strip |
+| 10:00 | the one pouch, close up (`Lift_Pouch`) | the four callouts, their leaders ending on the pouch and following it as it turns |
+| 15:00 | the pouch goes small to the top right; the stage fades to asphalt | the clock and the steps |
+| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid | a chalk panel: frequency, the order line, pouches, a pouch, shipping |
+| 25:00 | the stack lifts away; a mint and a cherry tin turn on the split mint \| cherry stage | names and Pick buttons |
+
+- **The ruler is time.** Between marks the scene is in between: at 02:30
+  the lid is half up. Neighbours and anything inside 00:00-10:00 play
+  through; longer jumps cut (the stage dips for 160ms, lands 1:30 short and
+  eases in, while the ruler travels the whole way).
+- **The stage is space.** Drag the tin to turn it (inertia, then it eases
+  back after 2.4s); on a touch screen only sideways drags turn it, so a
+  vertical swipe still scrolls the page. A tap moves on a frame.
+- **The buy box.** A flavor pick (tile or Pick) spins the tin 360°,
+  swapping the print half way round. A change of mix, pack, plan or free
+  tin glides to Your box, where the stack shows it: tins drop on or lift
+  off, one turns to its new flavor, the free tin slides in or out. Pick on
+  25:00 makes its tin hop. The frequency changes only the words.
+- **Once a session:** a peek (the knob runs to 02:00 and back, so the lid
+  cracks open) and a "Drag to turn" pill.
+- **Loading.** Nothing 3D loads before the page's `load` event and an idle
+  moment. Then 13f checks for a real GPU (a WebGL2 context without a major
+  performance caveat) and adds `assets/3d/zelyte-3d.js` as a
+  `<script type="module">` (main.js stays ES5). The stage draws its first
+  frame with only the lead flavor's lid and band; the bottom label and the
+  other flavor follow on idle. Until then, and if anything fails, the strip
+  is the gallery; a lost WebGL context puts the strip back on the same
+  frame.
+- **The hand-over.** Frame 1's poster is the stage's own first frame
+  (posters.mjs), placed by the camera's rule (`--g3-fit`, `--g3-x`,
+  `--g3-y` on `.gal__tins`, read by the stage too), so 3D takes over on the
+  same pixels (checked by a pixel diff at 1440×900 and 390×844, both
+  flavors). The poster stays the LCP image.
+- **Cost.** Drawn only while something moves (a tween, a drag, the sway);
+  the sway stops off screen and in a hidden tab, so an idle stage draws
+  nothing. Device pixel ratio at most 2 (1.5 on a 4-core phone). Mount
+  costs two main-thread tasks of about 65-80ms.
+- **Reduced motion:** no sway, peek or spin; jumps are instant.
+
+Over the wire (brotli), measured from `assets/3d`:
+
+| File | Raw | Brotli | When |
+|---|---|---|---|
+| zelyte-3d.js (three r187, GLTFLoader, meshopt decoder) | 654 KB | 139 KB | after load + idle |
+| tin.glb (shared geometry, both clips) | 441 KB | 249 KB | then |
+| lead flavor's lid + wrap | 94 KB | 91 KB | then (first frame) |
+| its bottom label, the other flavor | 282 KB | 282 KB | on idle after the first frame |
+| poster-mint / poster-cherry | 70 / 72 KB | | with the page (shop.html's tins) |
+
+**Rebuilding.** Node 22+, from `tools/3d` (no network needed: `node_modules`
+was filled from the local npm cache and is git-ignored; on a new machine
+`npm install` there; every version is pinned).
+
+```
+node pack.mjs      kit/*.glb -> assets/3d/tin.glb + the six printed maps
+node check.mjs     the packed tin: 70 x 25 mm, 18 pouches, both clips, the
+                   lid at the kit's frame 108, scrubbing back = forward,
+                   frame occupancy <= .96
+node build.mjs     src/ -> assets/3d/zelyte-3d.js
+node posters.mjs   assets/3d/poster-*.webp (needs the site served on :8090
+                   and Google Chrome)
+```
+`dev.html` is the bench (http://127.0.0.1:8090/tools/3d/dev.html: `?p=`,
+`?f=cherry`, `?reduced`, `?w=&h=`). Re-run the posters after any change to
+the hero pose, lights or materials, or the hand-over shows a jump.
+
+**The kit.** The masters (the two .blend files, the full-size print maps,
+the kit's own viewer and README) stay in
+`~/Documents/Codex/2026-12-12/new-chat-2/Zelyte-3D`; `tools/3d/kit` keeps
+the two GLBs this site is built from, the kit's README, `motion.js` (the
+timeline `src/rig.js` copies) and its licence.
+
+**Decisions.** The 3D tin follows the OEM print proof (the kit's labels),
+so shop.html shows that label everywhere through the posters; the homepage
+still uses `assets/img/tin-*.webp`. The packed animation keys are meshopt-
+filtered, off by up to 0.02 mm from the kit's (a 25% smaller file; check.mjs
+allows it).
+
 **URL.** `?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry`.
 `?flavor=crispy-mint|black-cherry` (also `mint|cherry`) puts every tin in
 that flavor when no counts are given. Anything invalid falls back to the
@@ -333,7 +432,10 @@ or Vercel's `va` if the page has one, otherwise pushes to
 `window.dataLayer`; on localhost it also logs to the console. No analytics
 script is loaded today. Events: `pack_selected`, `plan_selected`,
 `frequency_selected`, `flavor_changed`, `bonus_flavor_selected` (visitor actions only),
-`gallery_slide` (`{slide, name, via}`), `cta_clicked` (`where`: order, bar,
+`gallery_slide` (`{slide, name, via}`; `via`: scroll, mark, key, scrub,
+drag, tap or order), `gallery_3d` (`{status: ready|fallback|lost|off, ms}`,
+once a page), `gallery_turn` (`{slide}`, the first turn of the tin),
+`cta_clicked` (`where`: order, bar,
 packs, nav or the section id) and `email_submitted`. Buy box events carry
 `{pack, tins, plan, every, mint, cherry, bonus, shipping, total, page}`;
 `bonus` is null unless 5 tins + Subscribe, and `flavor_changed` says where

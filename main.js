@@ -2615,48 +2615,77 @@
   })();
 
   /* 13f. THE GALLERY ======================================================
-     shop.html (markup: .gal[data-gal], styles.css 17g). Six frames on the
-     brand's 25-minute window: the ruler under the stage runs 00:00 to 25:00
-     and each frame sits on a five-minute mark.
+     shop.html (markup: .gal[data-gal], styles.css 17g and 17h). Six frames
+     on the brand's 25-minute window: the ruler under the stage runs 00:00
+     to 25:00 and each frame sits on a five-minute mark. One playhead, two
+     ways to show it.
 
-     The strip is a native scroll-snap scroller, so it swipes with momentum
-     on a phone and works with no JS at all (the marks are plain #links).
-     This makes the ruler a scrubber: the playhead, its fill and the
-     timecode follow the strip's scroll position, so a swipe runs the clock
-     (12:30 halfway between frames 3 and 4). On the ruler: click a mark to
-     jump, press and drag to scrub (snap off while held, then it settles on
-     the nearest frame), hover with a mouse for a ghost playhead. A mouse
-     can also drag the strip itself. Keys: ←/→, Home, End on the strip and
-     on the marks. Reduced motion: every jump is instant.
-
-     Frame 2 (05:00, the open tin) plays a short run from the scroll
-     footage (f046 to f056: the lid lifts, a pouch rises) each time it is
-     reached, over a still of its first frame; with reduced motion, no
-     AVIF or no canvas the still is all there is. Frame 5 (20:00) is the
+     THE STRIP (no JS, no WebGL2, Save-Data, a 2g connection, ?no3d, or
+     until the 3D stage is ready). A native scroll-snap scroller, so it
+     swipes with momentum on a phone and works with no JS at all (the marks
+     are plain #links). The ruler is a scrubber: the playhead, its fill and
+     the timecode follow the strip's scroll position, so a swipe runs the
+     clock (12:30 halfway between frames 3 and 4). On the ruler: click a
+     mark to jump, press and drag to scrub (snap off while held, then it
+     settles on the nearest frame), hover with a mouse for a ghost
+     playhead. A mouse can also drag the strip. Keys: ←/→, Home, End on the
+     strip and on the marks. Frame 2 plays a short run of the scroll
+     footage (f046 to f056) each time it is reached; frame 5 is the
      visitor's own box, redrawn from the buy box's `zelyte:order` (13d).
 
-     Each settled frame reports `gallery_slide` { slide, name, via }.
+     THE 3D STAGE (.is-3d). After `load` and an idle moment, the module
+     assets/3d/zelyte-3d.js (tools/3d) is added as a <script type="module">,
+     so this file stays ES5 and an old browser never parses it. It mounts
+     the real tin under the frames, and the frames become the words over
+     it, stacked and faded by the playhead. P, the playhead, is the truth:
+     the ruler, the marks, the keys, a tap on the stage and the buy box move
+     it. The stage shows V, which is P except during a cut.
+       - Neighbours, and anything from 00:00 to 10:00, play through: the lid
+         really lifts as the knob passes 02:30. Longer jumps cut: the stage
+         dips for 160ms, lands 1:30 short and eases in, while the ruler
+         travels the whole way and the colors cross-fade.
+       - Drag on the tin turns it (on a touch screen only sideways, so the
+         page still scrolls). A tap moves on a frame.
+       - The buy box: a flavor pick spins the tin round to the new flavor; a
+         change of mix, pack, plan or free tin glides to Your box, where the
+         stack shows the change. Frequency changes only the words.
+       - Once a session: a peek (the knob runs to 02:00 and back, so the
+         lid cracks open) and a "Drag to turn" pill.
+     The poster on frame 1 is the 3D scene's own first frame, so the
+     hand-over happens on the same pixels. A failed load or a lost WebGL
+     context puts the strip back, on the same frame.
+
+     Reduced motion: no peek, no sway, no run; every jump is instant.
+     Analytics: `gallery_slide` { slide, name, via } for each frame settled
+     on (via: scroll, mark, key, scrub, drag, tap, order); `gallery_3d`
+     { status: ready | fallback | lost | off, ms since navigation } (off: no
+     WebGL2 or only a software one, Save-Data, 2g or ?no3d);
+     `gallery_turn` { slide } the first time the tin is turned.
      ====================================================================== */
   var gal = $('[data-gal]');
   if (gal) {
     (function () {
-      var strip = $('[data-gal-track]', gal);
+      var stage = $('.gal__stage', gal), strip = $('[data-gal-track]', gal);
       var slides = strip ? $$('.gal__slide', strip) : [];
       var N = slides.length;
       var tl = $('[data-gal-ruler]', gal), rule = $('[data-tl-bar]', gal);
-      if (N < 2 || !tl || !rule) return;
+      if (N < 2 || !tl || !rule || !stage) return;
       var marks = $$('.tl__mark', gal);
       var clock = $('[data-gal-clock]', gal), nameEl = $('[data-gal-name]', gal), ghostT = $('[data-tl-ghost]', gal);
       var SPAN = 25 * 60;   // the window, in seconds
+      var BOX = Math.max(0, slides.indexOf(document.getElementById('g-box')));
       var cur = -1, settled = 0, via = null, raf = 0, timer = 0, held = false;
+      var mode = 'strip', view = null, want3d = false;
+      var P = 0, V = 0, aim = 0;   // 3D: the playhead, what the stage shows, the frame it is going to
 
       function mmss(sec) {
         sec = Math.round(sec);
         var m = Math.floor(sec / 60), s = sec % 60;
         return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
       }
+      function smooth(t) { return t * t * (3 - 2 * t); }
       function room() { return Math.max(1, strip.scrollWidth - strip.clientWidth); }
-      function at() { return clamp(strip.scrollLeft / room(), 0, 1); }
+      function at() { return mode === 'strip' ? clamp(strip.scrollLeft / room(), 0, 1) : P; }
       function show(i) {
         if (i === cur) return;
         cur = i;
@@ -2668,45 +2697,74 @@
         slides.forEach(function (s, j) { s.classList.toggle('is-on', j === i); });
         if (nameEl) nameEl.textContent = slides[i].dataset.name || '';
       }
-      function paint() {
-        raf = 0;
+      /* The colors behind the 3D stage at v: asphalt round 15:00, then
+         mint | cherry opening from the middle into 25:00. */
+      function bgAt(v) {
+        var c = v * (N - 1);
+        return { dk: Math.max(0, 1 - Math.abs(c - 3) * 1.6), sp: clamp((c - 4.3) / .7, 0, 1) };
+      }
+      /* Each frame's words are full within 0:36 of their mark and gone by
+         2:24, and hidden (out of the tab order) once gone. */
+      function stageAt(v, bg) {
+        var c = v * (N - 1);
+        slides.forEach(function (s, i) {
+          var o = 1 - smooth(clamp((Math.abs(c - i) - .12) / .36, 0, 1));
+          s.style.setProperty('--o', o.toFixed(3));
+          s.classList.toggle('is-near', o > 0);
+        });
+        bg = bg || bgAt(v);
+        stage.style.setProperty('--dk', bg.dk.toFixed(3));
+        stage.style.setProperty('--sp', bg.sp.toFixed(3));
+        if (view) view.setP(v);
+      }
+      function draw(bg) {
         var p = at();
         tl.style.setProperty('--p', p.toFixed(4));
         if (clock) clock.textContent = mmss(p * SPAN);
         show(Math.round(p * (N - 1)));
+        if (mode === '3d') stageAt(V, bg);
       }
-      /* A frame counts once the strip comes to rest on it. */
-      function settle() {
-        clearTimeout(timer); timer = 0;
-        if (held) return;
-        gal.classList.remove('is-scrub');
-        paint();
+      function paint() { raf = 0; draw(null); }
+      function later() { if (!raf) raf = requestAnimationFrame(paint); }
+
+      /* A frame counts once the gallery comes to rest on it. */
+      function arrive() {
         if (cur !== settled) {
           settled = cur;
           track('gallery_slide', { slide: cur + 1, name: slides[cur].dataset.name || '', via: via || 'scroll' });
-          if (slides[cur].id === 'g-open') run.play();
+          if (slides[cur].id === 'g-open' && mode === 'strip') run.play();
           if (slides[cur].id === 'g-use') countUp();
         }
         via = null;
       }
+      function settle() {
+        clearTimeout(timer); timer = 0;
+        if (held || mode !== 'strip') return;
+        gal.classList.remove('is-scrub');
+        paint();
+        arrive();
+      }
       strip.addEventListener('scroll', function () {
-        if (!raf) raf = requestAnimationFrame(paint);
+        if (mode !== 'strip') return;
+        later();
         clearTimeout(timer);
         timer = setTimeout(settle, 160);
       }, { passive: true });
       if ('onscrollend' in window) strip.addEventListener('scrollend', settle);
-      if (window.ResizeObserver) new ResizeObserver(function () { if (!raf) raf = requestAnimationFrame(paint); }).observe(strip);
+      if (window.ResizeObserver) new ResizeObserver(later).observe(strip);
 
       function go(i, how) {
         i = clamp(i, 0, N - 1);
+        if (mode !== 'strip') { glide(i / (N - 1), how); return; }
         via = how;
         var left = i / (N - 1) * room();
         if (Math.abs(strip.scrollLeft - left) < 1) { settle(); return; }
         strip.scrollTo({ left: left, behavior: reduced ? 'auto' : 'smooth' });
       }
+      function here() { return mode === 'strip' ? cur : aim; }
 
-      /* The marks: plain links to each frame, taken over to slide the strip
-         rather than scroll the page. */
+      /* The marks: plain links to each frame, taken over to move the
+         gallery rather than scroll the page. */
       marks.forEach(function (m) {
         var j = slides.indexOf(document.getElementById((m.hash || '').slice(1)));
         if (j < 0) return;
@@ -2724,7 +2782,7 @@
       });
       strip.addEventListener('keydown', function (e) {
         if (e.target !== strip) return;
-        var i = { ArrowRight: cur + 1, ArrowLeft: cur - 1, Home: 0, End: N - 1 }[e.key];
+        var i = { ArrowRight: here() + 1, ArrowLeft: here() - 1, Home: 0, End: N - 1 }[e.key];
         if (i === undefined) return;
         e.preventDefault();
         go(i, 'key');
@@ -2735,18 +2793,24 @@
         var r = rule.getBoundingClientRect();
         return clamp((x - r.left) / r.width, 0, 1);
       }
+      function scrubTo(g) {
+        if (mode === 'strip') { strip.scrollLeft = g * room(); return; }
+        P = V = g;
+        later();
+      }
       rule.addEventListener('pointerdown', function (e) {
         if (e.button) return;
         e.preventDefault();
         held = true;
+        stop();
         gal.classList.add('is-scrub');
         tl.classList.remove('is-hover');
         try { rule.setPointerCapture(e.pointerId); } catch (err) {}
-        strip.scrollLeft = fromX(e.clientX) * room();
+        scrubTo(fromX(e.clientX));
       });
       rule.addEventListener('pointermove', function (e) {
         var g = fromX(e.clientX);
-        if (held) { strip.scrollLeft = g * room(); return; }
+        if (held) { scrubTo(g); return; }
         if (e.pointerType !== 'mouse' || !ghostT) return;
         tl.style.setProperty('--g', g.toFixed(4));
         ghostT.textContent = mmss(g * SPAN);
@@ -2755,18 +2819,20 @@
       function release() {
         if (!held) return;
         held = false;
+        if (mode !== 'strip') gal.classList.remove('is-scrub');
         go(Math.round(at() * (N - 1)), 'scrub');
       }
       rule.addEventListener('pointerup', release);
       rule.addEventListener('pointercancel', release);
       rule.addEventListener('pointerleave', function () { tl.classList.remove('is-hover'); });
 
-      /* A mouse can drag the strip like a finger. A drag past 12% of a
-         frame moves one frame that way; a click that ends a drag is eaten,
-         so the last frame's buttons only fire on a real click. */
+      /* In the strip, a mouse can drag it like a finger. A drag past 12% of
+         a frame moves one frame that way; a click that ends a drag is
+         eaten, so the last frame's buttons only fire on a real click. (On
+         the 3D stage a drag turns the tin instead: tools/3d stage.js.) */
       var drag = null, eat = false;
       strip.addEventListener('pointerdown', function (e) {
-        if (e.pointerType !== 'mouse' || e.button) return;
+        if (mode !== 'strip' || e.pointerType !== 'mouse' || e.button) return;
         drag = { x: e.clientX, left: strip.scrollLeft, i: cur, id: e.pointerId, on: false };
       });
       strip.addEventListener('pointermove', function (e) {
@@ -2800,7 +2866,70 @@
       }, true);
       strip.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
-      /* Frame 2: the run. */
+      /* The 3D playhead: a tween of P (and V) to a frame. A play-through
+         moves both together; a cut holds V while the stage dips, lands it
+         just short of the frame on the side it came from, and eases it in.
+         `quiet` moves (the peek) neither count a frame nor change `aim`. */
+      var tw = null, tick = 0, peekT = 0, DIP = 160, LAND = 640;
+      function inOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+      function outCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function stop() {
+        clearTimeout(peekT);
+        if (tick) cancelAnimationFrame(tick);
+        tick = 0;
+        if (tw) { tw = null; V = P; gal.classList.remove('is-dip'); }
+      }
+      function glide(to, how, quiet, then) {
+        to = clamp(to, 0, 1);
+        if (!quiet) {
+          if (tw && !tw.quiet && Math.abs(tw.to - to) < 1e-4) { via = how; return; }
+          via = how; aim = Math.round(to * (N - 1));
+          hint(false);
+        }
+        stop();
+        var from = P, d = Math.abs(to - from) * (N - 1);
+        if (reduced || d < 1e-3) {
+          P = V = to;
+          draw(null);
+          if (then) then();
+          if (!quiet) arrive();
+          return;
+        }
+        var cut = d > 1.001 && Math.max(from, to) > 2 / (N - 1) + 1e-4;
+        tw = {
+          from: from, to: to, vFrom: V, t0: 0, cut: cut, quiet: !!quiet, then: then, landed: false,
+          dur: cut ? DIP + LAND : 520 + 380 * Math.min(d, 2),
+          land: to - (to > from ? 1 : -1) * .06, bg0: bgAt(V)
+        };
+        if (cut) gal.classList.add('is-dip');
+        tick = requestAnimationFrame(step);
+      }
+      function step(now) {
+        tick = 0;
+        var t = tw;
+        if (!t) return;
+        if (!t.t0) t.t0 = now;
+        var el = now - t.t0, u = clamp(el / t.dur, 0, 1), e = inOut(u), bg = null;
+        P = t.from + (t.to - t.from) * e;
+        if (!t.cut) V = t.vFrom + (t.to - t.vFrom) * e;
+        else {
+          if (el < DIP) V = t.vFrom;
+          else {
+            if (!t.landed) { t.landed = true; gal.classList.remove('is-dip'); }
+            V = t.land + (t.to - t.land) * outCubic(clamp((el - DIP) / LAND, 0, 1));
+          }
+          var k = smooth(clamp(el / (DIP + 220), 0, 1)), b = bgAt(V);
+          bg = { dk: t.bg0.dk + (b.dk - t.bg0.dk) * k, sp: t.bg0.sp + (b.sp - t.bg0.sp) * k };
+        }
+        if (u < 1) { draw(bg); tick = requestAnimationFrame(step); return; }
+        tw = null;
+        P = V = t.to;
+        draw(null);
+        if (t.then) t.then();
+        if (!t.quiet) arrive();
+      }
+
+      /* Frame 2 in the strip: the run. */
       var run = (function () {
         var cvs = $('[data-gal-run]', gal);
         var FIRST = 46, LAST = 56, FPS = 14;
@@ -2855,9 +2984,9 @@
         function reset() { token++; cvs.classList.remove('is-on'); }
         return { play: play, reset: reset, load: load };
       })();
-      /* Fetch the run's eleven small frames once the page is in, not before. */
+      /* Fetch the run's eleven small frames once the page is in, not
+         before, and only for the strip: the 3D stage has no use for them. */
       function warm() { setTimeout(run.load, 600); }
-      if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm);
 
       /* Frame 4: on each arrival its clock runs 00:00 to 25:00 in a second
          and a half and its ruler fills, the homepage timer (6b) in small.
@@ -2876,17 +3005,20 @@
         });
       }
 
-      /* Frame 5: your box. */
-      var IMG = { mint: 'assets/img/tin-crispy-mint.webp', cherry: 'assets/img/tin-black-cherry.webp' };
+      /* Frame 5: your box. In the strip, the tins are drawn here (the
+         posters, one per tin); on the 3D stage they are the real stack and
+         these words sit under it. */
+      var IMG = { mint: 'assets/3d/poster-mint.webp', cherry: 'assets/3d/poster-cherry.webp' };
       var box = {
         tins: $('[data-gal-tins]', gal), line: $('[data-gal-line]', gal), pouches: $('[data-gal-pouches]', gal),
-        pp: $('[data-gal-pp]', gal), ship: $('[data-gal-ship]', gal), when: $('[data-gal-when]', gal)
+        pp: $('[data-gal-pp]', gal), ship: $('[data-gal-ship]', gal), when: $('[data-gal-when]', gal),
+        n: $('[data-gal-boxn]', gal), free: $('[data-gal-free]', gal)
       };
       var lastLead = null;
       function tinImg(k) {
         var img = document.createElement('img');
         img.loading = 'lazy'; img.decoding = 'async';
-        img.width = 900; img.height = 920; img.alt = '';
+        img.width = 1200; img.height = 1200; img.alt = '';
         img.src = IMG[k];
         return img;
       }
@@ -2920,22 +3052,178 @@
           box.line.textContent = parts.join(' + ') +
             (d.bonus ? ' + ' + (d.free > 1 ? d.free + ' free ' : '1 free ') + d.names[d.bonus] + ' in box ' + FREE_BOX : '');
         }
+        if (box.n) box.n.textContent = 'Box ' + FREE_BOX + ' · ';
+        if (box.free) box.free.textContent = d.free > 1 ? d.free + ' free' : 'free';
         if (box.when) box.when.textContent = d.every ? (d.every === 1 ? 'Every month' : 'Every ' + d.every + ' months') : 'One time';
         if (box.pouches) box.pouches.textContent = String(d.pouches);
         if (box.pp) box.pp.textContent = d.perPouch;
         if (box.ship) box.ship.textContent = d.ship;
         /* A new flavor: the run starts over from that flavor's still. */
-        if (lastLead && d.lead !== lastLead) { run.reset(); warm(); }
+        if (lastLead && d.lead !== lastLead) { run.reset(); if (!want3d) warm(); }
         lastLead = d.lead;
       }
-      document.addEventListener('zelyte:order', function (e) { drawBox(e.detail); });
-      if (typeof orderNow === 'function') drawBox(orderNow());
+
+      /* The buy box on the 3D stage. A pick of one flavor (the tiles, or
+         Pick on frame 6) spins the tin; any other change to what is in the
+         box glides to Your box, unless the visitor is holding the ruler. */
+      var was = null;
+      function order(d) {
+        if (!d) return;
+        drawBox(d);
+        var p0 = was;
+        was = { tins: d.tins, mint: d.mint, cherry: d.cherry, bonus: d.bonus, mode: d.mode, lead: d.lead };
+        if (!view) return;
+        view.setFlavor(d.lead);
+        view.setOrder(d);
+        if (!p0 || mode !== '3d' || held) return;
+        var pick = d.lead !== p0.lead && (!d.mint || !d.cherry) && d.tins === p0.tins;
+        var moved = d.tins !== p0.tins || d.mint !== p0.mint || d.cherry !== p0.cherry || d.bonus !== p0.bonus || d.mode !== p0.mode;
+        if (moved && !pick) go(BOX, 'order');
+      }
+      document.addEventListener('zelyte:order', function (e) { order(e.detail); });
+      if (typeof orderNow === 'function') order(orderNow());
+      gal.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.gal__pick');
+        if (b && view) view.hop(b.dataset.pick === 'cherry' ? 'cherry' : 'mint');
+      });
+
+      /* Once a session. */
+      function once(k) {
+        try {
+          if (sessionStorage.getItem('zelyte:gal:' + k)) return false;
+          sessionStorage.setItem('zelyte:gal:' + k, '1');
+        } catch (err) {}
+        return true;
+      }
+      var hintT = 0;
+      function hint(on) {
+        clearTimeout(hintT);
+        if (!on) { gal.classList.remove('is-hint'); return; }
+        if (mode !== '3d' || aim > 2 || !once('hint')) return;
+        gal.classList.add('is-hint');
+        hintT = setTimeout(function () { hint(false); }, 4200);
+      }
+
+      /* Loading the 3D stage. */
+      function can3d() {
+        if (N !== 6 || /[?&]no3d(&|=|$)/.test(location.search)) return false;
+        if (!window.WebGL2RenderingContext || !window.Promise || !('noModule' in document.createElement('script'))) return false;
+        var c = navigator.connection;
+        return !(c && (c.saveData || /2g$/.test(c.effectiveType || '')));
+      }
+      function ms() { return Math.round(window.performance && performance.now ? performance.now() : 0); }
+      var started = false, failed = false;
+      /* A real GPU, asked once before 650 KB is fetched: no WebGL2 context,
+         or only a software one, keeps the strip. */
+      function gpu() {
+        try {
+          var gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+          if (!gl) return false;
+          var x = gl.getExtension('WEBGL_lose_context');
+          if (x) x.loseContext();
+          return true;
+        } catch (err) { return false; }
+      }
+      function load3d() {
+        if (!gpu()) { fallback('off'); return; }
+        if (window.ZELYTE_3D) { start(); return; }
+        document.addEventListener('zelyte:3d', start);
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.src = 'assets/3d/zelyte-3d.js';
+        s.onerror = function () { fallback('fallback'); };
+        document.head.appendChild(s);
+      }
+      function start() {
+        if (started || failed || !window.ZELYTE_3D) return;
+        started = true;
+        var mount;
+        try {
+          mount = window.ZELYTE_3D.mount(stage, {
+            base: 'assets/3d/',
+            flavor: document.body.dataset.sku === 'cherry' ? 'cherry' : 'mint',
+            p: Math.round(at() * (N - 1)) / (N - 1),
+            order: typeof orderNow === 'function' ? orderNow() : null,
+            reduced: reduced,
+            slot: $('[data-gl]', gal),
+            frameEl: $('.gal__tins', gal),
+            leads: $('[data-gl-leads]', gal),
+            labels: $$('#g-pouch .gal__call'),
+            chip: $('[data-gl-chip]', gal),
+            onTap: function () { go(here() >= N - 1 ? 0 : here() + 1, 'tap'); },
+            onTurn: function () { hint(false); track('gallery_turn', { slide: cur + 1 }); },
+            onLost: function () { fallback('lost'); }
+          });
+        } catch (err) { fallback('fallback'); return; }
+        mount.then(function (v) {
+          if (!v) return;
+          if (failed) { v.destroy(); return; }
+          view = v;
+          calm(enter);
+        }, function () { fallback('fallback'); });
+      }
+      /* Hand over between gestures, never in the middle of a swipe. */
+      function calm(fn) {
+        if (held || drag || timer) { setTimeout(function () { calm(fn); }, 150); return; }
+        fn();
+      }
+      function enter() {
+        if (failed || !view) return;
+        var i = Math.round(at() * (N - 1));
+        mode = '3d';
+        P = V = i / (N - 1); aim = i;
+        gal.classList.remove('is-scrub', 'is-drag');
+        gal.classList.add('is-3d');
+        if (typeof orderNow === 'function') { var d = orderNow(); view.setFlavor(d.lead); view.setOrder(d); }
+        view.resize();   // the callouts moved: measure them where they are now
+        draw(null);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (view) view.resize(); });
+        track('gallery_3d', { status: 'ready', ms: ms() });
+        if (!reduced && i === 0 && once('peek')) {
+          peekT = setTimeout(function () {
+            glide(.08, null, true, function () {
+              peekT = setTimeout(function () { glide(0, null, true, function () { hint(true); }); }, 240);
+            });
+          }, 700);
+        } else hintT = setTimeout(function () { hint(true); }, 900);
+      }
+      function fallback(status) {
+        if (failed) return;
+        failed = true; want3d = false;
+        track('gallery_3d', { status: status, ms: ms() });
+        var i = mode === '3d' ? aim : cur;
+        stop(); hint(false);
+        if (view) { try { view.destroy(); } catch (err) {} view = null; }
+        var leads = $('[data-gl-leads]', gal), chip = $('[data-gl-chip]', gal);
+        if (leads) leads.textContent = '';
+        if (chip) chip.classList.remove('is-on');
+        if (mode === '3d') {
+          mode = 'strip';
+          gal.classList.add('is-scrub');
+          gal.classList.remove('is-3d', 'is-dip');
+          slides.forEach(function (s) { s.style.removeProperty('--o'); s.classList.remove('is-near'); });
+          strip.scrollLeft = i / (N - 1) * room();
+          requestAnimationFrame(function () { gal.classList.remove('is-scrub'); paint(); settled = cur; });
+        }
+        warm();
+      }
 
       paint();
       settled = cur;
       gal.classList.add('is-live');
+      want3d = can3d();
+      function whenIn(fn) {
+        if (document.readyState === 'complete') fn(); else window.addEventListener('load', fn);
+      }
+      if (want3d) {
+        whenIn(function () {
+          if (window.requestIdleCallback) requestIdleCallback(load3d, { timeout: 2000 }); else setTimeout(load3d, 200);
+        });
+      } else {
+        if (N === 6) track('gallery_3d', { status: 'off', ms: 0 });
+        whenIn(warm);
+      }
     })();
   }
-
 
 })();

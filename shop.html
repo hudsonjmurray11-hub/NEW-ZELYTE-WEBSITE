@@ -41,8 +41,8 @@
     "brand": { "@type": "Brand", "name": "ZELYTE" },
     "description": "Electrolytes and caffeine in one pouch. 40mg caffeine and 55mg sodium per pouch, 18 pouches a tin, no nicotine, zero sugar. Crispy Mint and Black Cherry.",
     "image": [
-      "https://www.takezelyte.com/assets/img/tin-crispy-mint.webp",
-      "https://www.takezelyte.com/assets/img/tin-black-cherry.webp",
+      "https://www.takezelyte.com/assets/3d/poster-mint.webp",
+      "https://www.takezelyte.com/assets/3d/poster-cherry.webp",
       "https://www.takezelyte.com/assets/img/og.png"
     ],
     "url": "https://www.takezelyte.com/shop.html",
@@ -98,7 +98,7 @@
      while the buy box (#order) and the footer are both off screen; 13d
      keeps its words, tin and button in step with the order. -->
 <div class="cta-bar cta-bar--buy" id="cta-bar">
-  <span class="cta-bar__tin" aria-hidden="true"><img data-only="mint" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><img data-only="cherry" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async"></span>
+  <span class="cta-bar__tin" aria-hidden="true"><img data-only="mint" src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img data-only="cherry" src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"></span>
   <span class="cta-bar__text"><b data-bar-k>5 tins · Crispy Mint</b><span data-bar-v>$42 / 2 months</span></span>
   <a class="btn" href="#order" data-bar-btn>Reserve · $42</a>
 </div>
@@ -127,12 +127,23 @@
              so a swipe scrubs the clock. -->
         <div class="gal" data-gal>
           <div class="gal__stage">
+            <!-- THE 3D STAGE (main.js 13f, styles.css 17h, tools/3d). Where
+                 WebGL2 runs, the real tin replaces the frames' pictures: the
+                 canvas mounts in [data-gl], over the stage color and two
+                 color layers (asphalt at 15:00, mint | cherry at 25:00). The
+                 frames stay as the words over it. Without it, this is the
+                 strip as it always was. -->
+            <div class="gal__bg" aria-hidden="true"><span class="gal__dark"></span><span class="gal__split"></span></div>
+            <div class="gal__gl" data-gl aria-hidden="true"></div>
             <div class="gal__track" data-gal-track tabindex="0" role="region" aria-roledescription="carousel" aria-label="ZELYTE in six frames. Use the timeline under it, or the arrow keys.">
 
               <figure class="gal__slide gal__slide--tin" id="g-tin" data-name="The tin" aria-roledescription="slide" aria-label="1 of 6: The tin">
+                <!-- The posters are the 3D scene's own first frame (tools/3d
+                     posters.mjs), placed by the same framing the camera
+                     uses, so the live tin takes over on the same pixels. -->
                 <div class="gal__tins">
-                  <img class="gal__tin gal__tin--mint" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE Crispy Mint tin, 18 pouches." fetchpriority="high" decoding="async">
-                  <img class="gal__tin gal__tin--cherry" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="A ZELYTE Black Cherry tin, 18 pouches." decoding="async">
+                  <img class="gal__tin gal__tin--mint" src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="A ZELYTE Crispy Mint tin, 18 pouches." fetchpriority="high" decoding="async">
+                  <img class="gal__tin gal__tin--cherry" src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="A ZELYTE Black Cherry tin, 18 pouches." decoding="async">
                 </div>
                 <figcaption class="gal__name"><span data-only="mint">Crispy Mint</span><span data-only="cherry">Black Cherry</span></figcaption>
               </figure>
@@ -168,6 +179,9 @@
                       <li class="gal__call gal__call--br"><span data-formula="magnesium.label">Magnesium</span> <b data-formula="magnesium.mg">12 mg</b></li>
                     </ul>
                   </div>
+                  <!-- With the 3D stage, the leaders end on the lifted pouch
+                       itself and follow it as it turns (drawn by the stage). -->
+                  <svg class="gal__leads" data-gl-leads aria-hidden="true" focusable="false"></svg>
                   <figcaption class="visually-hidden">In one pouch, plus <span data-formula="potassium.mg">13 mg</span> potassium. No sugar, no nicotine.</figcaption>
                 </div>
               </figure>
@@ -189,29 +203,34 @@
 
               <figure class="gal__slide" id="g-box" data-name="Your box" aria-roledescription="slide" aria-label="5 of 6: Your box">
                 <div class="gal__card gal__card--white gal__box">
-                  <p class="gal__k" data-gal-when>Every 2 months</p>
                   <!-- main.js 13f draws the visitor's own mix here. -->
                   <div class="gal__boxtins" data-gal-tins aria-hidden="true">
-                    <img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span class="gal__plus">+</span><span class="gal__bonus"><img src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async"><span class="gal__chip">Box 2</span></span>
+                    <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><span class="gal__plus">+</span><span class="gal__bonus"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><span class="gal__chip">Box 2</span></span>
                   </div>
-                  <p class="gal__boxline" data-gal-line>5 Crispy Mint + 1 free Black Cherry in box 2</p>
-                  <dl class="gal__nums">
-                    <div><dt>Pouches</dt><dd data-gal-pouches>90</dd></div>
-                    <div><dt>A pouch</dt><dd data-gal-pp>$0.47</dd></div>
-                    <div><dt>Shipping</dt><dd data-gal-ship>Free</dd></div>
-                  </dl>
+                  <span class="gal__ride" data-gl-chip aria-hidden="true"><span class="gal__chip"><span class="gal__chip-k" data-gal-boxn>Box 2 · </span><span data-gal-free>free</span></span></span>
+                  <!-- The words: in the card's own column in the strip
+                       (display:contents), a chalk panel beside the 3D stack. -->
+                  <div class="gal__panel">
+                    <p class="gal__k" data-gal-when>Every 2 months</p>
+                    <p class="gal__boxline" data-gal-line>5 Crispy Mint + 1 free Black Cherry in box 2</p>
+                    <dl class="gal__nums">
+                      <div><dt>Pouches</dt><dd data-gal-pouches>90</dd></div>
+                      <div><dt>A pouch</dt><dd data-gal-pp>$0.47</dd></div>
+                      <div><dt>Shipping</dt><dd data-gal-ship>Free</dd></div>
+                    </dl>
+                  </div>
                 </div>
               </figure>
 
               <figure class="gal__slide" id="g-both" data-name="Two flavors" aria-roledescription="slide" aria-label="6 of 6: Two flavors">
                 <div class="gal__card gal__both">
                   <div class="gal__half gal__half--mint">
-                    <img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
+                    <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
                     <p><b>Crispy Mint</b> Cool and clean.</p>
                     <button class="gal__pick" type="button" data-pick="mint">Pick<span class="gal__pick-n"> Crispy Mint</span></button>
                   </div>
                   <div class="gal__half gal__half--cherry">
-                    <img src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" loading="lazy" decoding="async">
+                    <img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
                     <p><b>Black Cherry</b> Dark and tart.</p>
                     <button class="gal__pick" type="button" data-pick="cherry">Pick<span class="gal__pick-n"> Black Cherry</span></button>
                   </div>
@@ -220,6 +239,7 @@
               </figure>
 
             </div>
+            <p class="gal__hint" data-gl-hint aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M6 6.5 2.5 10 6 13.5M14 6.5l3.5 3.5-3.5 3.5M3 10h14"/></svg>Drag to turn</p>
           </div>
           <!-- The timecode: on the stage's top left from 600px, a caption
                line under it on a phone. -->
@@ -269,7 +289,7 @@
             <div class="fls">
               <div class="fl is-lead is-in" data-mix="mint">
                 <button class="fl__pick" type="button" data-pick="mint" aria-pressed="true">
-                  <span class="fl__sw" aria-hidden="true"><img src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="" decoding="async"></span>
+                  <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" decoding="async"></span>
                   <span class="fl__txt"><span class="fl__name" id="mix-mint">Crispy Mint</span><span class="fl__note">Cool and clean<span class="visually-hidden">. Choose for every tin.</span></span></span>
                 </button>
                 <span class="fl__ctl">
@@ -280,7 +300,7 @@
               </div>
               <div class="fl" data-mix="cherry">
                 <button class="fl__pick" type="button" data-pick="cherry" aria-pressed="false">
-                  <span class="fl__sw" aria-hidden="true"><img src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="" decoding="async"></span>
+                  <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" decoding="async"></span>
                   <span class="fl__txt"><span class="fl__name" id="mix-cherry">Black Cherry</span><span class="fl__note">Dark and tart<span class="visually-hidden">. Choose for every tin.</span></span></span>
                 </button>
                 <span class="fl__ctl">
