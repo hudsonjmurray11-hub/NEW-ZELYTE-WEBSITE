@@ -3,3 +3,4 @@ shots/
 .env*
 .vercel
 launch-list*.csv
+tools/3d/node_modules/
