@@ -32,20 +32,27 @@
 
 /* 01 TOKENS =============================================================== */
 :root{
-  /* The palette. Nothing outside these seven values and the deep blue. */
+  /* The palette: these seven values and three blues. */
   --chalk:#E9EBEA;
   --asphalt:#0C0E10;
   --iron:#45494D;
   --frost:#C7CDD1;
   --white:#FFFFFF;
-  --mint:#4E8FD6;       /* the tin's printed blue; the site fills with the deep blue */
+  --mint:#4E8FD6;       /* tin blue, the tin's printed blue: the homepage timer
+                           and small links on black (5.71:1). Never small type
+                           on light (2.82:1 on chalk). */
   --cherry:#6E1B2E;
-  /* Crispy Mint's one deep blue (white on it 11.45:1, chalk 9.56:1):
-     --mint-panel for fills (the flavor card, the product stage and its
-     swatches), --mint-deep for the product page's buttons and small marks
-     (17f). One value, two jobs. */
-  --mint-panel:#173A66;
-  --mint-deep:#173A66;
+  /* Zelyte blue: the "Get early access" buttons and the 40mg tile. White
+     on it 4.90:1; chalk is only 4.09:1, so type on it is white. */
+  --blue:#1A6FD6;
+  /* Navy, the one deep blue (white on it 11.45:1, chalk 9.56:1): the
+     homepage's How to use it card and small links on light. As Crispy
+     Mint, --mint-panel for fills (the flavor card, the product stage and
+     its swatches), --mint-deep for the product page's buttons and small
+     marks (17f). One value, three names. */
+  --navy:#173A66;
+  --mint-panel:var(--navy);
+  --mint-deep:var(--navy);
 
   /* Hairlines: the same palette colors carried at alpha, not new colors. */
   --hair-light:rgba(69,73,77,.22);
@@ -143,14 +150,14 @@ h3{margin:0}
 .is-dark .lede{color:var(--frost)}
 p{max-width:68ch}
 /* Links inside prose. Without this the browser's default link blue is the one
-   color on the site outside the palette. Asphalt is 16.15:1 on chalk and
-   vanishes on asphalt, so dark surfaces carry chalk — same rule as .btn--ghost. */
+   color on the site outside the palette. On light they are navy and
+   underlined (9.56:1 on chalk); on black, tin blue (5.71:1). */
 /* Links are styled through a WHITELIST of parents, never a bare `a{}`. Any new
    prose container has to be added here or its links render browser-default
    blue — a ninth color, straight through the eight-color rule. */
-.lede a,.qa__a a,.uses p a,.legal a,.facts__foot a,.capture__micro a,.timeline p a{color:var(--asphalt);text-underline-offset:3px;text-decoration-thickness:1px}
+.lede a,.qa__a a,.uses p a,.legal a,.facts__foot a,.capture__micro a,.timeline p a{color:var(--navy);text-underline-offset:3px;text-decoration-thickness:1px}
 .uses__k a{color:inherit}
-.is-dark .lede a,.is-dark .qa__a a,.is-dark .uses p a,.is-dark .legal a,.is-dark .capture__micro a,.is-dark .timeline p a,.wlp .capture__micro a{color:var(--chalk)}
+.is-dark .lede a,.is-dark .qa__a a,.is-dark .uses p a,.is-dark .legal a,.is-dark .capture__micro a,.is-dark .timeline p a,.wlp .capture__micro a{color:var(--mint)}
 
 
 /* 04 BUTTONS ============================================================== */
@@ -173,6 +180,15 @@ p{max-width:68ch}
 .cta-bar .btn:hover{background:var(--iron);border-color:var(--iron);color:var(--chalk)}
 .btn--ghost{background:transparent;color:var(--asphalt);border-color:var(--hair-light)}
 .btn--ghost:hover{background:transparent;border-color:var(--asphalt);color:var(--asphalt)}
+/* "Get early access" in Zelyte blue: the navbar and hero buttons and their
+   phone stand-ins (the sticky bar and the menu). White on it 4.90:1; hover
+   deepens to navy (11.45:1). On the black phone menu hover turns over to
+   white with blue type. The product page keeps its outline nav button
+   (.has-order .nav__cta, later at the same weight) and its flavor-colored
+   buy bar (.cta-bar--buy, 17f). */
+.btn.nav__cta,.btn.hero__btn,.cta-bar:not(.cta-bar--buy) .btn,.menu .btn.menu__cta{background:var(--blue);border-color:var(--blue);color:var(--white)}
+.btn.nav__cta:hover,.btn.hero__btn:hover,.cta-bar:not(.cta-bar--buy) .btn:hover{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.menu .btn.menu__cta:hover{background:var(--white);border-color:var(--white);color:var(--blue)}
 .is-dark .btn--ghost{color:var(--chalk);border-color:var(--hair-dark)}
 .is-dark .btn--ghost:hover{border-color:var(--chalk)}
 
@@ -363,7 +379,7 @@ body.menu-open .cta-bar,body.popup-open .cta-bar{visibility:hidden}
 
    Inner pages wrap each card in a .stack__item and the card simply flows.
 
-   The homepage puts its seven cards straight inside .stack, so they share one
+   The homepage puts its eight cards straight inside .stack, so they share one
    parent, and earlier cards paint above later ones. From 768 up, a card with
    .is-pin sticks at bottom:0 underneath the card before it, which scrolls up
    and away and uncovers it from the bottom of the screen up: nothing ever
@@ -623,7 +639,7 @@ body.popup-open{overflow:hidden}
 /* On the product page the buy button is the one solid button on screen, so
    the nav CTA steps back to the outline style. */
 .has-order .nav__cta{background:transparent;color:var(--asphalt);border-color:var(--asphalt)}
-.has-order .nav__cta:hover{background:var(--asphalt);color:var(--chalk)}
+.has-order .nav__cta:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
 
 
 /* 17f THE PRODUCT PAGE: ACCENT + BUY BOX ===================================
@@ -1584,13 +1600,13 @@ body[data-sku="cherry"] .gal.is-3d{--call-ink:var(--chalk);--call-mark:var(--cha
 .footer__lockup{--cap:28px}
 .footer__cols{display:flex;flex-wrap:wrap;gap:clamp(28px,4vw,64px)}
 .footer__cols div{display:flex;flex-direction:column;gap:11px}
-.footer__cols a{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--chalk);text-decoration:none}
-.footer__cols a:hover{color:var(--frost)}
+.footer__cols a{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mint);text-decoration:none}
+.footer__cols a:hover{color:var(--chalk)}
 .footer__legal{margin-top:clamp(28px,3.4vw,42px);display:flex;flex-wrap:wrap;gap:14px clamp(20px,3.4vw,44px);align-items:flex-start}
 .footer__legal p{margin:0;font-family:var(--data);font-size:13px;line-height:1.6;letter-spacing:.05em;text-transform:uppercase;color:var(--frost)}
 .footer__legal p:last-of-type{max-width:60ch}
 .footer__legal nav{display:flex;gap:18px;margin-left:auto}
-.footer__legal a{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost);text-decoration:none}
+.footer__legal a{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mint);text-decoration:none}
 .footer__legal a:hover{color:var(--chalk)}
 
 
@@ -1652,7 +1668,9 @@ html.js .reveal.is-now{transition:none}
 @media (min-width:768px){.stack>.stack__card h2.display{font-size:clamp(2.2rem,6.4vw,5.25rem)}}
 
 .hero__btn{font-size:14px;padding:16px 28px}
-/* How to use it (dark). */
+/* How to use it: a navy card, not asphalt. Everything .is-dark still
+   applies (chalk type 9.56:1, frost ruler and notes 7.1:1, chalk focus). */
+#how.stack__card.is-dark{background:var(--navy)}
 .how{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;counter-reset:how}
 .how li{
   counter-increment:how;display:grid;grid-template-columns:clamp(48px,5vw,72px) 1fr;align-items:baseline;
@@ -1666,9 +1684,9 @@ html.js .reveal.is-now{transition:none}
 /* The timeline (dark card): heading with a mono clock beside it, one
    full-width 00:00-25:00 ruler, and the three steps along it. */
 .how__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 32px}
-.timer__clock{margin:0;max-width:none;font-family:var(--data);font-weight:500;font-size:clamp(2.4rem,5vw,4rem);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--chalk)}
+.timer__clock{margin:0;max-width:none;font-family:var(--data);font-weight:500;font-size:clamp(2.4rem,5vw,4rem);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--mint)}   /* tin blue on navy 3.39:1, large type only */
 .timer{margin-top:clamp(24px,3.6vw,44px)}
-.timer__track .split__fill{height:3px;bottom:-2px;background:var(--chalk)}
+.timer__track .split__fill{height:3px;bottom:-2px;background:var(--mint)}
 .split__label{flex:1;text-align:center}
 /* On a phone the label takes its own line under 00:00 and 25:00. */
 @media (max-width:767px){
@@ -1687,11 +1705,11 @@ html.js .reveal.is-now{transition:none}
 }
 .num dt{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
 .num dd{margin:0;font-family:var(--data);font-weight:500;font-size:clamp(2.3rem,5.4vw,4.5rem);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--asphalt)}
-.num--lead{grid-column:1/-1;background:var(--asphalt);border-color:var(--asphalt)}
-.num--lead dt,.num--lead dd{color:var(--chalk)}
+.num--lead{grid-column:1/-1;background:var(--blue);border-color:var(--blue)}
+.num--lead dt,.num--lead dd{color:var(--white)}   /* 4.90:1 */
 .inside__line{margin:clamp(20px,2.8vw,32px) 0 0;font-weight:600;font-size:clamp(18px,1.6vw,22px)}
 .inside__more{margin:4px 0 0}
-.inside__more a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt);text-underline-offset:4px}
+.inside__more a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--navy);text-underline-offset:4px}
 
 /* Why a pouch (dark): four tiles, each with a big mono index. */
 .why{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;gap:clamp(10px,1.4vw,16px)}
@@ -1857,7 +1875,8 @@ html.js .reveal.is-now{transition:none}
    table with ZELYTE as the single solid asphalt column, and a closed
    "How we priced this". Same card padding, wrap and h2 as every other home
    card; sized so the whole card fits a 1440x900 screen (and so pins, like
-   #how). "Price for both" is the last row and the loudest.
+   #how). "Price per pouch" is the last row and the loudest: each brand's
+   own pouch, never two brands added together.
 
    Both prices sit in one grid cell (.cmp__p / .cmp__v): the inactive one is
    hidden with visibility, not display, so the toggle never moves anything.
@@ -1907,8 +1926,6 @@ html.js .reveal.is-now{transition:none}
 .cmp__main .cmp__k{font-size:14px}
 .cmp__p{font-family:var(--display);font-size:clamp(24px,2.3vw,32px);line-height:1;letter-spacing:-.02em}
 .cmp__p .is-na{align-self:center;font-family:var(--body);font-weight:500;font-size:14px;letter-spacing:0;line-height:1.2;color:var(--iron)}
-.cmp__main small{display:block;margin-top:5px;font-size:13px;line-height:1.3;color:var(--iron)}
-.cmp__main .is-us small{color:rgba(255,255,255,.85)}
 
 .cmp__how{margin-top:clamp(8px,1vw,12px)}
 .cmp__how summary{
@@ -1952,20 +1969,17 @@ html.js .reveal.is-now{transition:none}
   .cmp__t td.is-us{line-height:24px}
   .cmp__t td.is-us::before{float:left;line-height:24px;color:var(--white)}
   .cmp__main td.is-us::before{line-height:34px}
-  .cmp__t td.is-us small{text-align:right}
-  /* Price for both: the loudest tile. */
+  /* Price per pouch: the loudest tile. */
   .cmp__main{border:2px solid var(--asphalt)!important;box-shadow:0 6px 18px rgba(12,14,16,.14)}
   .cmp__main .cmp__k{font-size:15px}
   .cmp__main td .cmp__p{font-size:22px}
   .cmp__main td.is-us .cmp__p{font-size:34px}
-  .cmp__main td small{margin-top:2px;font-size:13px}
 }
 /* Narrowest phones: the other three stack, one line each, so "Subscription
    only" never has to break. */
 @media (max-width:359px){
   .cmp__t tr{grid-template-columns:1fr}
   .cmp__t td{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
-  .cmp__t td small{flex-basis:100%;text-align:right}
 }
 
 

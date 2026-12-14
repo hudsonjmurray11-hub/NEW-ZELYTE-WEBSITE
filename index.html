@@ -117,7 +117,7 @@
 </div>
 
 <main id="main">
-<!-- Seven cards, all children of .stack so each one can stick and the next
+<!-- Eight cards, all children of .stack so each one can stick and the next
      slides over it. main.js section 7 adds .is-pin (position:sticky) only to
      a card that fits the viewport; a taller card scrolls normally, so nothing
      is ever hidden under the card after it. No spacer height anywhere. -->
@@ -140,62 +140,7 @@
     </div>
   </section>
 
-  <!-- ============ 2 HOW TO USE IT ============ -->
-  <section class="stack__card is-dark" id="how" aria-labelledby="how-h">
-    <div class="wrap reveal">
-      <div class="how__head">
-        <h2 class="display" id="how-h">How to use it</h2>
-        <p class="timer__clock" aria-hidden="true"><span id="timer-clock">25:00</span></p>
-      </div>
-      <!-- One pouch on a 00:00-25:00 ruler, with the three steps along it.
-           Authored at 25:00 with a full bar, which is what shows with JS off
-           or reduced motion; main.js section 6b counts it up once. -->
-      <div class="timer" id="timer">
-        <div class="split split--dark timer__track" aria-hidden="true">
-          <div class="split__rule"><span class="split__fill" id="timer-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="split__labels"><span>00:00</span><span class="split__label">Up to 25 minutes per pouch.</span><span>25:00</span></div>
-        </div>
-      </div>
-      <ol class="how how--line">
-        <li>Put one pouch under your top lip.</li>
-        <li>Leave it in for up to 25 minutes. Train as normal.</li>
-        <li>Take it out and throw it away. Don't chew or swallow it.</li>
-      </ol>
-      <p class="note">Start with one. Use up to three in a session and no more than six in a day.</p>
-    </div>
-  </section>
-
-  <!-- ============ 3 WHAT'S IN ONE POUCH ============ -->
-  <section class="stack__card" id="inside" aria-labelledby="form-h">
-    <div class="wrap reveal">
-        <h2 class="display" id="form-h">What's in one pouch</h2>
-        <p class="nums__k">Amount per pouch</p>
-        <dl class="nums">
-          <div class="num num--lead"><dt data-formula="caffeine.label">Caffeine</dt><dd data-formula="caffeine.mg" data-fmt="compact">40mg</dd></div>
-          <div class="num"><dt data-formula="sodium.label">Sodium</dt><dd data-formula="sodium.mg" data-fmt="compact">55mg</dd></div>
-          <div class="num"><dt data-formula="chloride.label">Chloride</dt><dd data-formula="chloride.mg" data-fmt="compact">85mg</dd></div>
-          <div class="num"><dt data-formula="potassium.label">Potassium</dt><dd data-formula="potassium.mg" data-fmt="compact">13mg</dd></div>
-          <div class="num"><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg" data-fmt="compact">12mg</dd></div>
-        </dl>
-        <p class="inside__line">No sugar. No nicotine. No tobacco.</p>
-        <p class="inside__more"><a href="science.html#facts">Full Supplement Facts</a></p>
-    </div>
-  </section>
-
-  <!-- ============ 4 WHY A POUCH ============ -->
-  <section class="stack__card is-dark" id="why" aria-labelledby="why-h">
-    <div class="wrap reveal">
-        <h2 class="display" id="why-h">Why a pouch instead of a drink</h2>
-        <ul class="why">
-          <li><span class="why__n" aria-hidden="true">01</span><span class="why__t">Nothing to carry.</span></li>
-          <li><span class="why__n" aria-hidden="true">02</span><span class="why__t">Your hands stay free.</span></li>
-          <li><span class="why__n" aria-hidden="true">03</span><span class="why__t">No sugar, and nothing sloshing in your stomach.</span></li>
-          <li><span class="why__n" aria-hidden="true">04</span><span class="why__t">You choose the dose: one, two or three.</span></li>
-        </ul>
-    </div>
-  </section>
-
-  <!-- ============ 5 FLAVORS AND PACKS ============
+  <!-- ============ 2 FLAVORS AND PACKS ============
        One buy box. The card carries the purchase option as a class
        (.is-mode-one / .is-mode-sub) and CSS shows the matching price, so
        with JavaScript off the one-time prices still show. -->
@@ -249,7 +194,62 @@
     </div>
   </section>
 
-  <!-- ============ 5b HOW ZELYTE COMPARES ============
+  <!-- ============ 3 HOW TO USE IT ============ -->
+  <section class="stack__card is-dark" id="how" aria-labelledby="how-h">
+    <div class="wrap reveal">
+      <div class="how__head">
+        <h2 class="display" id="how-h">How to use it</h2>
+        <p class="timer__clock" aria-hidden="true"><span id="timer-clock">25:00</span></p>
+      </div>
+      <!-- One pouch on a 00:00-25:00 ruler, with the three steps along it.
+           Authored at 25:00 with a full bar, which is what shows with JS off
+           or reduced motion; main.js section 6b counts it up once. -->
+      <div class="timer" id="timer">
+        <div class="split split--dark timer__track" aria-hidden="true">
+          <div class="split__rule"><span class="split__fill" id="timer-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="split__labels"><span>00:00</span><span class="split__label">Up to 25 minutes per pouch.</span><span>25:00</span></div>
+        </div>
+      </div>
+      <ol class="how how--line">
+        <li>Put one pouch under your top lip.</li>
+        <li>Leave it in for up to 25 minutes. Train as normal.</li>
+        <li>Take it out and throw it away. Don't chew or swallow it.</li>
+      </ol>
+      <p class="note">Start with one. Use up to three in a session and no more than six in a day.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4 WHAT'S IN ONE POUCH ============ -->
+  <section class="stack__card" id="inside" aria-labelledby="form-h">
+    <div class="wrap reveal">
+        <h2 class="display" id="form-h">What's in one pouch</h2>
+        <p class="nums__k">Amount per pouch</p>
+        <dl class="nums">
+          <div class="num num--lead"><dt data-formula="caffeine.label">Caffeine</dt><dd data-formula="caffeine.mg" data-fmt="compact">40mg</dd></div>
+          <div class="num"><dt data-formula="sodium.label">Sodium</dt><dd data-formula="sodium.mg" data-fmt="compact">55mg</dd></div>
+          <div class="num"><dt data-formula="chloride.label">Chloride</dt><dd data-formula="chloride.mg" data-fmt="compact">85mg</dd></div>
+          <div class="num"><dt data-formula="potassium.label">Potassium</dt><dd data-formula="potassium.mg" data-fmt="compact">13mg</dd></div>
+          <div class="num"><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg" data-fmt="compact">12mg</dd></div>
+        </dl>
+        <p class="inside__line">No sugar. No nicotine. No tobacco.</p>
+        <p class="inside__more"><a href="science.html#facts">Full Supplement Facts</a></p>
+    </div>
+  </section>
+
+  <!-- ============ 5 WHY A POUCH ============ -->
+  <section class="stack__card is-dark" id="why" aria-labelledby="why-h">
+    <div class="wrap reveal">
+        <h2 class="display" id="why-h">Why a pouch instead of a drink</h2>
+        <ul class="why">
+          <li><span class="why__n" aria-hidden="true">01</span><span class="why__t">Nothing to carry.</span></li>
+          <li><span class="why__n" aria-hidden="true">02</span><span class="why__t">Your hands stay free.</span></li>
+          <li><span class="why__n" aria-hidden="true">03</span><span class="why__t">No sugar, and nothing sloshing in your stomach.</span></li>
+          <li><span class="why__n" aria-hidden="true">04</span><span class="why__t">You choose the dose: one, two or three.</span></li>
+        </ul>
+    </div>
+  </section>
+
+  <!-- ============ 6 HOW ZELYTE COMPARES ============
        A scorecard against ZALT, Wip and Ultra. Every number is filled by
        main.js section 13e: competitors from competitors.js (sources and
        dates there and in README "Comparison"), ZELYTE from config.js and
@@ -311,11 +311,11 @@
                 <td data-brand="Ultra" data-cmp="ultra:perCan"></td>
               </tr>
               <tr class="cmp__main">
-                <th scope="row"><span class="cmp__k">Price for both</span><span class="cmp__cap">Per serving</span></th>
-                <td class="is-us" data-brand="ZELYTE"><span class="cmp__p"><span class="m-sub" data-cmp="us:both:sub"></span><span class="m-one" data-cmp="us:both:one"></span></span><small>One pouch</small></td>
-                <td data-brand="ZALT"><span class="cmp__p"><span class="m-sub" data-cmp="zalt:both:sub"></span><span class="m-one" data-cmp="zalt:both:one"></span></span><small data-cmp="zalt:pair"></small></td>
-                <td data-brand="Wip"><span class="cmp__p"><span class="m-sub" data-cmp="wip:both:sub"></span><span class="m-one" data-cmp="wip:both:one"></span></span><small data-cmp="wip:pair"></small></td>
-                <td data-brand="Ultra"><span class="cmp__p"><span class="m-sub" data-cmp="ultra:both:sub"></span><span class="m-one" data-cmp="ultra:both:one"></span></span><small data-cmp="ultra:pair"></small></td>
+                <th scope="row"><span class="cmp__k">Price per pouch</span><span class="cmp__cap">One pouch of each brand</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span class="cmp__p"><span class="m-sub" data-cmp="us:sub"></span><span class="m-one" data-cmp="us:one"></span></span></td>
+                <td data-brand="ZALT"><span class="cmp__p"><span class="m-sub" data-cmp="zalt:sub"></span><span class="m-one" data-cmp="zalt:one"></span></span></td>
+                <td data-brand="Wip"><span class="cmp__p"><span class="m-sub" data-cmp="wip:sub"></span><span class="m-one" data-cmp="wip:one"></span></span></td>
+                <td data-brand="Ultra"><span class="cmp__p"><span class="m-sub" data-cmp="ultra:sub"></span><span class="m-one" data-cmp="ultra:one"></span></span></td>
               </tr>
             </tbody>
           </table>
@@ -328,12 +328,12 @@
     </div>
   </section>
 
-  <!-- ============ 6 FOUNDER ============ -->
+  <!-- ============ 7 FOUNDER ============ -->
   <section class="stack__card is-dark" id="founder" aria-labelledby="founder-h">
     <div class="wrap reveal founder">
         <img class="founder__img" src="assets/img/founder-rowing.webp" width="1104" height="736" alt="Hudson Murray mid-stroke in a racing shell on open water." loading="lazy" decoding="async">
         <div>
-        <h2 class="display" id="founder-h">Started by a college athlete</h2>
+        <h2 class="display" id="founder-h">Started by a high school athlete</h2>
         <figure class="founder__quote">
           <blockquote><p>&#8220;I rowed in high school. Halfway through a race your mouth is dry and there's nothing you can do about it, because you can't put the oars down to drink. I wanted something I could put in before the start and forget about. Nobody made it, so I did.&#8221;</p></blockquote>
           <figcaption>Hudson Murray, founder</figcaption>
@@ -343,7 +343,7 @@
       </div>
   </section>
 
-  <!-- ============ 7 QUESTIONS + FINAL SIGN-UP ============ -->
+  <!-- ============ 8 QUESTIONS + FINAL SIGN-UP ============ -->
   <section class="stack__card" id="faq" aria-labelledby="faq-h">
     <div class="wrap reveal">
         <h2 class="display" id="faq-h">Questions</h2>

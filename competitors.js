@@ -15,6 +15,8 @@
        order, our own box-2 free tin): those go in `leftOut`.
      - When unsure, use the competitor's LOWER price.
      - Money is rounded to 2 decimals once, at the end (main.js 13e).
+     - Each brand is priced on its own, one pouch each. No brand is ever
+       added to another to make up what it lacks.
    Ultra's subscribe price is its current holiday offer (50% off at 4+ cans),
    which is lower than its $16 list price, so by the rule above it is used and
    the comparison's notes call it a promo.
@@ -44,8 +46,7 @@ window.ZELYTE_COMPETITORS = {
       ],
       oneTime: true,
       subscribe: { pct: 15 },
-      leftOut: '30% off the first subscription order; we use the ongoing 15%',
-      pair: 'wip'                       // gets caffeine from a Wip pouch
+      leftOut: '30% off the first subscription order; we use the ongoing 15%'
     },
 
     wip: {
@@ -61,8 +62,7 @@ window.ZELYTE_COMPETITORS = {
       ],
       oneTime: true,
       subscribe: { pct: 15 },
-      leftOut: null,
-      pair: 'zalt'                      // gets electrolytes from a ZALT pouch
+      leftOut: null
     },
 
     ultra: {
@@ -75,8 +75,7 @@ window.ZELYTE_COMPETITORS = {
       packs: [],                        // sold by subscription only
       oneTime: false,
       subscribe: { listPerCan: 16, promoPct: 50, promoMinCans: 4, promo: 'current holiday offer' },
-      leftOut: null,
-      pair: 'zalt'
+      leftOut: null
     }
   }
 };

@@ -2508,11 +2508,10 @@
 
      Same basis for every brand. Price per pouch is the best pack price
      divided by the pouches in it: "sub" on the ongoing subscription price,
-     "one" on the one-time price. No first-order promo on either side. "Price
-     for both" adds the pouch a brand is missing (its `pair`), so ZALT + Wip,
-     Wip + ZALT, Ultra + ZALT; ZELYTE is one pouch. Sums are rounded once,
-     by money(). Ultra sells by subscription only, so its "one" is null and
-     reads "Subscription only".
+     "one" on the one-time price. No first-order promo on either side. Each
+     brand is priced on its own, one pouch each: no brand is added to
+     another. Rounded once, by money(). Ultra sells by subscription only, so
+     its "one" is null and reads "Subscription only".
 
      compareRows() is pure, between the markers, so scripts/test-compare.mjs
      can run it on the real data files. The toggle is section 12b's; this
@@ -2525,7 +2524,6 @@
       list.forEach(function (x) { if (x && x.v != null && (m === null || x.v < m.v)) m = x; });
       return m;
     }
-    function plus(a, b) { return a && b ? { v: a.v + b.v } : null; }
     var us = { sub: null, one: null };
     ['sub', 'one'].forEach(function (mode) {
       us[mode] = best(['pro', 'elite'].map(function (k) {
@@ -2533,7 +2531,7 @@
         return p[mode] > 0 ? { v: p[mode] / n, how: p.tins + ' tins, $' + p[mode] + ' / ' + n + ' pouches' } : null;
       }));
     });
-    var each = {}, both = { us: { sub: us.sub, one: us.one } };
+    var each = {};
     C.order.forEach(function (id) {
       var b = C.brands[id], s = b.subscribe || {};
       var one = b.oneTime ? best(b.packs.map(function (pk) {
@@ -2552,11 +2550,7 @@
       }
       each[id] = { sub: sub, one: one };
     });
-    C.order.forEach(function (id) {
-      var mate = each[C.brands[id].pair] || {};
-      both[id] = { sub: plus(each[id].sub, mate.sub), one: plus(each[id].one, mate.one) };
-    });
-    return { us: us, each: each, both: both };
+    return { us: us, each: each };
   }
   /* compareRows:end */
 
@@ -2579,17 +2573,16 @@
       if (id === 'checked') { el.textContent = C.checkedLabel; return; }
       var b = id === 'us' ? null : C.brands[id];
       if (id !== 'us' && !b) return;
-      if (f === 'both' && bits[2]) {
-        el.textContent = price(R.both[id][bits[2]], b);
-        if (!R.both[id][bits[2]]) el.classList.add('is-na');
-        return;
-      }
       if (f === 'both') { el.innerHTML = (id === 'us' ? usBoth : b.both) ? ICON.yes : ICON.no; return; }
       if (id === 'us') { el.textContent = price(R.us[f]); return; }
+      if (f === 'sub' || f === 'one') {
+        el.textContent = price(R.each[id][f], b);
+        if (!R.each[id][f]) el.classList.add('is-na');
+        return;
+      }
       if (f === 'caffeine') el.textContent = b.caffeine;
       else if (f === 'electrolytes') el.textContent = b.electrolyteTypes ? b.electrolyteTypes + (b.electrolyteTypes === 1 ? ' type' : ' types') : 'None';
       else if (f === 'perCan') el.textContent = String(b.perCan);
-      else if (f === 'pair') el.textContent = b.name + ' + ' + C.brands[b.pair].name;
     });
 
     /* How we priced this: per pouch on both bases, the promos left out,
@@ -2616,9 +2609,6 @@
     how.appendChild(list);
 
     var notes = node('ul', '', 'cmp__how-list');
-    notes.appendChild(node('li', 'Price for both adds the pouch each brand is missing: ' +
-      C.order.map(function (id) { return C.brands[id].name + ' + ' + C.brands[C.brands[id].pair].name; }).join(', ') +
-      '. ZELYTE is one pouch.'));
     var left = [];
     C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
     notes.appendChild(node('li', 'We left out our free tin (box ' + FREE_BOX + " of a 5-tin subscription) and every brand's first-order promos" +

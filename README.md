@@ -17,11 +17,12 @@ they work locally too).
 ## Files
 
 ```
-index.html          Home, seven cards that lift away to reveal the next:
-                    hero, how to use it (#how, steps on a 00:00-25:00
-                    timeline), what's in one pouch, why a pouch, flavors
-                    and packs (#packs), founder (#founder), questions
-                    (#faq) with the final sign-up (#signup)
+index.html          Home, eight cards that lift away to reveal the next:
+                    hero, flavors and packs (#packs), how to use it (#how,
+                    steps on a 00:00-25:00 timeline), what's in one pouch,
+                    why a pouch, the comparison (#compare), founder
+                    (#founder), questions (#faq) with the final sign-up
+                    (#signup)
 shop.html           The product page, the one place to buy: the gallery
                     on a 00:00-25:00 ruler on the left, the buy box
                     (#order: flavor, pack, plan, button) on the right,
@@ -395,15 +396,15 @@ rule and the renewal text. The homepage pack cards use the same
 `paintPack()`, so they show the same strikes, savings and per-tin lines (the
 "Free shipping" chip on 5 tins only).
 
-**Comparison** (homepage `#compare`, right under the packs; main.js 13e,
+**Comparison** (homepage `#compare`, after why a pouch; main.js 13e,
 styles.css 22e). "One pouch does both.": a line ("18 pouches a tin. Caffeine
 + electrolytes from $0.47."), a source note, a Subscribe / Buy once pill
 (section 12b's `.mode`; Subscribe first), one table of ZELYTE against ZALT,
 Wip and Ultra, and a closed "How we priced this". Five rows: both in one
 pouch, dosed to stack, electrolytes (a count of types, never milligrams),
-pouches per tin, and **price for both**, the last and loudest, which adds
-the pouch a brand is missing (ZALT + Wip, Wip + ZALT, Ultra + ZALT; ZELYTE is
-one pouch). The toggle never moves anything: both prices sit in one grid
+pouches per tin, and **price per pouch**, the last and loudest: one pouch of
+each brand, each on its own. No brand is ever added to another to make up
+what it lacks (decided December 14, 2026). The toggle never moves anything: both prices sit in one grid
 cell and the other is hidden with `visibility`. At 1440x900 the card is
 exactly one screen, so section 7 pins it like `#how`; below 768 each row is a
 tile and the pill sticks under the nav while the card is on screen.
@@ -426,8 +427,9 @@ Dec 8, 2026; recheck on each brand's page and update `checked` in
 | Wip ([wip.com/products/assorted-pack](https://wip.com/products/assorted-pack)) | 15 | 6-pack 100 mg $39.99 (200 mg $44.99) | $0.38 (15% off) | $0.44 |
 | Ultra Energy ([takeultra.com/products/energy-pouches](https://takeultra.com/products/energy-pouches)) | 15 | $16 a can list | $0.53 (holiday offer: 50% off at 4+ cans) | subscription only |
 
-Price for both: Subscribe $0.47 / $0.89 / $0.89 / $1.04; Buy once $0.56 /
-$1.04 / $1.04 / subscription only. Left out on purpose: ZELYTE's free tin
+Price per pouch (ZELYTE / ZALT / Wip / Ultra): Subscribe $0.47 / $0.51 /
+$0.38 / $0.53; Buy once $0.56 / $0.60 / $0.44 / subscription only. Left out
+on purpose: ZELYTE's free tin
 (box 2 of a 5-tin subscription) and every brand's first-order promos (ZALT's
 30% off the first subscription order). The note reads "We left out our free
 tin (box 2 of a 5-tin subscription) and every brand's first-order promos".
@@ -892,13 +894,19 @@ back. Orders already placed stay in Shopify for manual cancellation or refund.
 ## Brand system
 
 Seven colors in `:root` (chalk, asphalt, iron, frost, white, mint, cherry)
-and Crispy Mint's one deep blue, #173A66, under two names: `--mint-panel`
-for fills (the homepage flavor card, the product stage and its swatches)
-and `--mint-deep` for the product page's mint buttons and small marks.
-`--mint` (#4E8FD6) is the tin's printed blue; the site no longer fills with
-it. There is no electric blue (the old `--voltage`, #2447F5, decided
-December 14, 2026): every button, link, focus ring and highlight that used
-it is asphalt, and on dark cards the button turns over to chalk with
+and two more blues, decided December 14, 2026:
+
+| Token | Value | Where | Contrast |
+|---|---|---|---|
+| `--blue` (Zelyte blue) | #1A6FD6 | "Get early access" in the navbar, the hero, the phone sticky bar and the phone menu; the homepage's 40mg tile | white on it 4.90:1 (chalk only 4.09:1, so type on it is white) |
+| `--navy` | #173A66 | the homepage's How to use it card; small links on light (underlined); as `--mint-panel` / `--mint-deep`, Crispy Mint's fills and buttons | white 11.45:1, chalk 9.56:1, on chalk 9.56:1 |
+| `--mint` (tin blue) | #4E8FD6 | the tin's printed blue: the homepage timer clock and bar, and small links on black (the footer, the signup box) | 5.71:1 on asphalt, 3.39:1 on navy (large type only); never small type on light (2.82:1 on chalk) |
+
+The blue CTAs hover to navy (white on it); on the black phone menu, to
+white with blue type. The product page keeps its outline nav button and
+its flavor-colored buy button. There is no electric blue (the old
+`--voltage`, #2447F5): every other button, focus ring and highlight that
+used it is asphalt, and on dark cards the button turns over to chalk with
 asphalt type. Button hover is iron (chalk on iron 7.58:1). Two derived
 hairline tokens carry `--iron` and `--frost` at alpha; same colors, not new
 ones. No gradients, shadows, glows, or blur anywhere, with one exception:
@@ -946,8 +954,8 @@ full icon + wordmark, so the measured geometry still ships.
 
 ## Layout and motion
 
-Every section is a rounded card on black. On the homepage the seven cards are
-siblings inside `.stack`, light and dark alternating, and each is at least one
+Every section is a rounded card on black. On the homepage the eight cards are
+siblings inside `.stack` (chalk, asphalt and one navy), and each is at least one
 screen tall from 768px up (below that, sized to its content).
 
 **Reveal underneath.** Earlier cards paint above later ones (`main.js`
@@ -977,8 +985,9 @@ has scrolled away; transform only, only while the hero is on screen. Pouches
 that would land off the card are not built (23 at 1440, 28 at 1024, 43 at
 768). Below 768 nothing is built, so phones never request the image.
 
-**How to use it** is the three steps on one full-width 00:00-25:00 ruler, with
-a mono clock beside the heading. The clock and the bar (section 6b) count
+**How to use it** is a navy card (the one card that is not chalk or asphalt):
+the three steps on one full-width 00:00-25:00 ruler, with a tin-blue mono
+clock beside the heading and a tin-blue bar. The clock and the bar (section 6b) count
 00:00 to 25:00 over six seconds the first time the ruler is half on screen,
 once. They are authored at 25:00 with a full bar.
 
