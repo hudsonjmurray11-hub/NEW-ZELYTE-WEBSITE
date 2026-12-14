@@ -284,13 +284,13 @@
   if (window.ResizeObserver && nav) new ResizeObserver(measureNav).observe(nav);
 
 
-  /* CTA links (nav, sticky bar, homepage packs and the rest). The order
-     builder's own buttons and its sticky bar report with the full selection
-     from section 13d instead. */
+  /* CTA links (nav, sticky bar and the rest). The order builder's own
+     buttons and its sticky bar report with the full selection from section
+     13d instead. */
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[data-cta],#packs a[data-pack],.cta-bar .btn');
+    var a = e.target.closest && e.target.closest('a[data-cta],.cta-bar .btn');
     if (!a || a.closest('.cta-bar--buy')) return;
-    var where = a.closest('.cta-bar') ? 'bar' : a.closest('#nav') ? 'nav' : a.closest('#packs') ? 'packs'
+    var where = a.closest('.cta-bar') ? 'bar' : a.closest('#nav') ? 'nav'
       : (a.closest('section[id]') || { id: 'page' }).id;
     var d = { where: where, href: a.getAttribute('href') || '', page: location.pathname };
     if (a.dataset.pack) d.pack = a.dataset.pack;
@@ -1079,9 +1079,10 @@
 
 
   /* 12c. PICK A PACK ----------------------------------------------------------
-     The packs are radio cards (index.html). This mirrors the checked radio in
-     .is-picked, which styles.css uses alongside :has() so older browsers
-     still highlight the choice, and selects a pack when its CTA is used. */
+     The packs are radio cards (shop.html's buy box). This mirrors the checked
+     radio in .is-picked, which styles.css uses alongside :has() so older
+     browsers still highlight the choice, and selects a pack when its CTA is
+     used. */
   var packIns = $$('.pack__in');
   function syncPacks() {
     packIns.forEach(function (r) { r.closest('.pack').classList.toggle('is-picked', r.checked); });
@@ -1092,8 +1093,6 @@
     if (btn) btn.addEventListener('click', function () { r.checked = true; syncPacks(); });
   });
   syncPacks();
-
-  var packCard = $('#packs');
 
 
   /* 13. EMAIL CAPTURE =====================================================
@@ -1604,12 +1603,14 @@
       ' Skip, swap or cancel any time from your account, before your next renewal date.';
   }
 
-  /* PACK CARDS (homepage and order builder), all from config.js prices.
+  /* PACK CARDS (the buy box's), all from config.js prices.
      Subscribe strikes through the same pack's one-time price ([data-was]),
      the only price struck anywhere: one someone can actually pay for the
-     same tins. A SAVE $X chip ([data-save]) shows the saving against $11 a
-     tin, and the per-tin line ([data-vs]) says so: "$8.40 a tin vs $11 in
-     the 3-pack". The FREE SHIPPING chip ([data-freeship]) is 5 tins only. */
+     same tins. A card may also carry a SAVE $X chip ([data-save], the
+     saving against $11 a tin), a per-tin line ([data-vs]: "$8.40 a tin vs
+     $11 in the 3-pack") and a FREE SHIPPING chip ([data-freeship], 5 tins
+     only); each is painted only where it exists. The buy box today shows
+     the struck price alone. */
   function paintPack(packEl, pack, mode) {
     var p = SHOP_PRICES[pack], sub = mode === 'sub';
     var was = $('[data-was]', packEl), vs = $('[data-vs]', packEl), chip = $('[data-save]', packEl), ship = $('[data-freeship]', packEl);
@@ -1632,23 +1633,6 @@
         (pack !== 'pro' && tinBase() ? ' vs ' + money(tinBase()) + ' in the ' + SHOP_PRICES.pro.tins + '-pack' : '');
     }
     if (ship) ship.hidden = !shipsFree(pack);
-  }
-
-  /* The homepage pack cards (#packs) always show the Subscribe price, and
-     each button opens the order page with that pack, Subscribe and its
-     best-fit frequency already chosen: /shop.html?pack=5&plan=sub&every=2. */
-  if (packCard) {
-    packIns.forEach(function (r) {
-      if (packCard.contains(r)) paintPack(r.closest('.pack'), r.value, 'sub');
-    });
-    var packBase = ctaHref();
-    if (packBase && packBase.charAt(0) !== '#') {
-      $$('[data-pack]', packCard).forEach(function (a) {
-        var tins = SHOP_PRICES[a.dataset.pack === 'pro' ? 'pro' : 'elite'].tins;
-        a.setAttribute('href', packBase + (packBase.indexOf('?') < 0 ? '?' : '&') +
-          'pack=' + tins + '&plan=sub&every=' + bestFit(tins));
-      });
-    }
   }
 
   var salesOpen = CFG.SALES_OPEN === true;

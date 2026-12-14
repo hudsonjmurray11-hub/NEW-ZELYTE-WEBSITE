@@ -140,13 +140,14 @@
     </div>
   </section>
 
-  <!-- ============ 2 FLAVORS AND PACKS ============
-       One buy box. The card carries the purchase option as a class
-       (.is-mode-one / .is-mode-sub) and CSS shows the matching price, so
-       with JavaScript off the one-time prices still show. -->
-  <section class="stack__card is-mode-sub" id="packs" aria-labelledby="packs-h">
+  <!-- ============ 2 THE TWO FLAVORS ============
+       A black card with just the two flavor tiles, each linking to the shop
+       with its flavor chosen. Packs and prices live on shop.html. From 768 up
+       the tiles fill the height left under the heading, so the card is one
+       screen tall and pins like the others (main.js section 7). -->
+  <section class="stack__card is-dark" id="packs" aria-labelledby="packs-h">
     <div class="wrap reveal">
-        <h2 class="display" id="packs-h">Two flavors. Pick your pack.</h2>
+        <h2 class="display" id="packs-h">Two flavors.</h2>
         <div class="flavors__grid">
           <a class="sku sku--mint" href="shop.html?flavor=crispy-mint">
             <img class="sku__img" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
@@ -165,32 +166,6 @@
             </div>
           </a>
         </div>
-
-        <!-- Each pack is a radio card: the transparent radio covers the card, so
-             a click or tap anywhere on it selects it; the CTA sits above it.
-             5 tins starts selected. main.js section 12c mirrors the choice in
-             .is-picked for browsers without :has(). Subscribe prices only:
-             each button opens shop.html with that pack, Subscribe and its
-             best-fit frequency (main.js, after the 13c offer helpers); One
-             time is chosen there. -->
-        <div class="packs" role="radiogroup" aria-labelledby="packs-h">
-          <div class="pack">
-            <input class="pack__in" type="radio" name="pack" id="pick-3" value="pro" aria-labelledby="pack-3 save-3">
-            <span class="pack__dot" aria-hidden="true"></span>
-            <h3 class="pack__n" id="pack-3"><span class="pack__k">3 tins:</span> <s class="pack__was" data-was hidden></s> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></h3>
-            <span class="pack__chips"><span class="pack__save" id="save-3" data-save hidden></span><span class="pack__tag" data-freeship>Free shipping</span></span>
-            <a class="btn pack__btn" data-cta data-pack="pro" aria-describedby="pack-3"></a>
-          </div>
-          <div class="pack is-picked">
-            <input class="pack__in" type="radio" name="pack" id="pick-5" value="elite" aria-labelledby="pack-5 tag-5 save-5" checked>
-            <span class="pack__dot" aria-hidden="true"></span>
-            <h3 class="pack__n" id="pack-5"><span class="pack__k">5 tins:</span> <s class="pack__was" data-was hidden></s> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></h3>
-            <span class="pack__chips"><span class="pack__save" id="save-5" data-save hidden></span><span class="pack__tag" id="tag-5" data-freeship>Free shipping</span></span>
-            <a class="btn pack__btn" data-cta data-pack="elite" aria-describedby="pack-5"></a>
-          </div>
-        </div>
-        <p class="packs__line packs__refund">Not for you? Email us within 30 days and we'll refund your first order.</p>
-        <p class="packs__line">Mix flavors however you want. <span data-cfg="SHIPPING_LINE"></span></p>
     </div>
   </section>
 
@@ -338,7 +313,6 @@
           <blockquote><p>&#8220;I rowed in high school. Halfway through a race your mouth is dry and there's nothing you can do about it, because you can't put the oars down to drink. I wanted something I could put in before the start and forget about. Nobody made it, so I did.&#8221;</p></blockquote>
           <figcaption>Hudson Murray, founder</figcaption>
         </figure>
-        <p class="founder__line">Winner of Pitch George at George Washington University, November 2025.</p>
         </div>
       </div>
   </section>

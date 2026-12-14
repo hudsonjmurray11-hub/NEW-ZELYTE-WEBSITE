@@ -18,7 +18,7 @@ they work locally too).
 
 ```
 index.html          Home, eight cards that lift away to reveal the next:
-                    hero, flavors and packs (#packs), how to use it (#how,
+                    hero, the two flavors (#packs, on black), how to use it (#how,
                     steps on a 00:00-25:00 timeline), what's in one pouch,
                     why a pouch, the comparison (#compare), founder
                     (#founder), questions (#faq) with the final sign-up
@@ -77,9 +77,10 @@ label. The buttons are authored empty (`<a class="btn" data-cta>`) and
 `main.js` section 1c fills them. A `CTA_HREF` that is an `#anchor` points at
 the homepage from every other page.
 
-`CTA_HREF` is `/shop.html`, the order page. The homepage pack buttons add the
-pack, Subscribe and that pack's best-fit frequency
-(`/shop.html?pack=5&plan=sub&every=2`; main.js 13c, after the offer helpers).
+`CTA_HREF` is `/shop.html`, the order page. It still reads a chosen pack,
+plan and frequency from the URL (`/shop.html?pack=5&plan=sub&every=2`),
+though the homepage no longer sends one: its packs were removed December 14,
+2026, and the homepage shows only the two flavors.
 On the product page (`shop.html`, it has the buy box) every CTA goes to
 `#order` on that page instead. The homepage flavor cards link to
 `shop.html?flavor=crispy-mint` and `?flavor=black-cherry`.
@@ -474,7 +475,7 @@ script is loaded today. Events: `pack_selected`, `plan_selected`,
 drag, tap or order), `gallery_3d` (`{status: ready|fallback|lost|off, ms}`,
 once a page), `gallery_turn` (`{slide}`, the first turn of the tin),
 `cta_clicked` (`where`: order, bar,
-packs, nav or the section id) and `email_submitted`. Buy box events carry
+nav or the section id) and `email_submitted`. Buy box events carry
 `{pack, tins, plan, every, mint, cherry, bonus, shipping, total, page}`;
 `bonus` is null unless 5 tins + Subscribe, and `flavor_changed` says where
 it came from (`where`: stepper, tile, mix or gallery).
@@ -962,7 +963,7 @@ screen tall from 768px up (below that, sized to its content).
 section 7 sets the z-index). From 768px up, a card that fits the viewport
 gets `.is-pin` (`position: sticky; bottom: 0`): it waits underneath, filling
 the screen, while the card before it scrolls up and away, so it is uncovered
-from the bottom of the screen up. Nothing ever covers the card being read. A card taller than the viewport (packs, questions) is
+from the bottom of the screen up. Nothing ever covers the card being read. A card taller than the viewport (questions) is
 not pinned and scrolls normally; below 768 nothing is pinned and the page
 scrolls plainly. Section 7 decides this on load, on resize and when a card
 changes size, never on scroll. There is no spacer height and scrolling is
@@ -985,9 +986,19 @@ has scrolled away; transform only, only while the hero is on screen. Pouches
 that would land off the card are not built (23 at 1440, 28 at 1024, 43 at
 768). Below 768 nothing is built, so phones never request the image.
 
+**The two flavors** (#packs) is the second card, on black: the heading
+"Two flavors." and two tiles, Crispy Mint in navy and Black Cherry in
+cherry, each linking to the shop with its flavor chosen. From 768 up the
+tiles take all the height left under the heading and each tin fills its
+tile's spare height (`object-fit: contain`, up to 460px), so the card is
+exactly one screen and always pins: the hero slides away to uncover it.
+No prices or packs on the homepage; those are on `shop.html`.
+
 **How to use it** is a navy card (the one card that is not chalk or asphalt):
 the three steps on one full-width 00:00-25:00 ruler, with a tin-blue mono
-clock beside the heading and a tin-blue bar. The clock and the bar (section 6b) count
+clock beside the heading and a tin-blue bar. Its type is large on purpose
+(steps up to 30px, step numbers 34px, the note 24px, the ruler labels 17px,
+the middle one chalk) and still fits one screen at 1280x720. The clock and the bar (section 6b) count
 00:00 to 25:00 over six seconds the first time the ruler is half on screen,
 once. They are authored at 25:00 with a full bar.
 
@@ -1051,8 +1062,8 @@ the four callouts draw in.
 - JS off, reduced motion, or a browser without AVIF: the card is one plain
   screen showing `last.jpg` with the callouts drawn.
 
-**Pack selection.** The two packs are radio cards (`.pack__in` covers the
-card); 5 tins is selected on load. The buy box uses the same cards. `:has()` drives the highlight, with an
+**Pack selection.** In the product page's buy box the two packs are radio
+cards (`.pack__in` covers the card); 5 tins is selected on load. `:has()` drives the highlight, with an
 `.is-picked` class mirrored by section 12c for older browsers.
 
 ## The formula
@@ -1146,8 +1157,8 @@ fact and stays.
 Shipping copy is `SHIPPING_LINE` in `config.js`: "Free US shipping on every
 5-tin order. 3-tin orders ship for $4.99, subscriptions included."
 Shopify's saved rates ($8 standard, free at $70+,
-$15 express) must be changed to match before sales open. The homepage's
-returns line ("refund your first order") is broader than `shipping.html`
+$15 express) must be changed to match before sales open. The homepage FAQ's
+refund answer ("refund your first order") is broader than `shipping.html`
 (unopened tins, buyer pays return postage); reconcile the two before launch.
 
 | Pack | One time | Subscribe |
