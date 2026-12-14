@@ -18,13 +18,15 @@
 // flavor spin, the stack's own changes when the order changes, and a hop.
 //
 // Frames are drawn only when something moves. The idle sway is the only
-// standing motion, and it stops off screen, in a hidden tab and with
-// reduced motion.
+// standing motion, and it stops off screen, in a hidden tab, with reduced
+// motion and on a touch screen (where nothing redraws while the page
+// scrolls). The light is a studio's: an environment of softboxes (studio
+// below), physical materials with the tin's own finishes (rig.js FINISH),
+// a key that casts a soft shadow, and the stage color bouncing back.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {bindTin, poseTin, closedCopy, dress, PRINTED, clamp, ease, mix, rad} from './rig.js';
+import {bindTin, poseTin, closedCopy, dress, makePhysical, PRINTED, clamp, ease, mix, rad} from './rig.js';
 
 const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 const outCubic = t => 1 - Math.pow(1 - clamp(t), 3);
@@ -37,47 +39,75 @@ const INK = {mint: '#4E8FD6', cherry: '#6E1B2E', asphalt: '#0C0E10', both: '#9AA
 const TIN_H = 25.15;                              // a closed tin, with a hair of air
 const JITTER = [[0, 0, 0], [.5, 17, -.4], [-.6, -11, .5], [.4, 26, .3], [-.3, -7, -.5]];   // x mm, yaw deg, z mm: a hand-made stack
 
+// The studio the tin is shot in, as its environment map: a dark room with
+// softboxes in it. These are reflections, not lights: the curved band
+// draws each one as a long graded highlight and the lid's edge as a thin
+// bright line, which is most of what makes the tin read as a real object
+// rather than a flat-lit one. The camera looks down -Z, so +Z is in front.
+function studio() {
+  const s = new T.Scene(), plane = new T.PlaneGeometry(1, 1);
+  const glow = v => new T.MeshBasicMaterial({color: new T.Color(1, 1, 1).multiplyScalar(v), side: T.DoubleSide});
+  const room = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({color: new T.Color(.11, .113, .118), side: T.BackSide}));
+  room.scale.set(26, 18, 26); room.position.y = 4; s.add(room);
+  const box = (w, h, v, x, y, z) => { const m = new T.Mesh(plane, glow(v)); m.scale.set(w, h, 1); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  box(14, 9, 3, -2, 8, 5.5);   // the key: a big softbox overhead, front left
+  box(1.8, 10, 2.6, -9, 2.5, -4);    // a strip, behind on the left
+  box(1.8, 10, 2.1, 9, 2.5, -3);     // a strip, behind on the right
+  box(9, 3.2, .75, 2.5, -.5, 9);     // a low card in front: the fill
+  const floor = new T.Mesh(plane, glow(.34)); floor.scale.set(26, 26, 1); floor.rotation.x = -Math.PI / 2; floor.position.y = -5; s.add(floor);
+  return s;
+}
+
 export async function mount(stage, opts = {}) {
   const base = opts.base || 'assets/3d/';
   const reduced = !!opts.reduced, poster = !!opts.poster;
   const vw = {w: 1, h: 1};
   let destroyed = false;
 
-  /* ---- Renderer, camera, light (the kit's, viewer.js) ---------------- */
+  /* ---- Renderer, camera, light ------------------------------------------ */
   const canvas = document.createElement('canvas');
   canvas.className = 'gal__canvas';
   canvas.setAttribute('aria-hidden', 'true');
   (opts.slot || stage).appendChild(canvas);
   const renderer = new T.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: poster});
-  const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 && matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.dpr || (lowEnd ? 1.5 : 2)));
+  // A phone (a coarse pointer) draws at 1.5x at most, 1.25x on a low-end
+  // one, and never sways on its own: nothing redraws while the page scrolls.
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 && coarse;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.dpr || (lowEnd ? 1.25 : coarse ? 1.5 : 2)));
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 1.08;
 
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-50, 50, 50, -50, 1, 900);
   camera.position.set(0, 0, 400);
-  const pm = new T.PMREMGenerator(renderer), room = new RoomEnvironment();
-  const env = pm.fromScene(room, .025);
-  scene.environment = env.texture; scene.environmentIntensity = .54;
-  room.dispose(); pm.dispose();
+  const pm = new T.PMREMGenerator(renderer), room = studio();
+  const env = pm.fromScene(room, .035);
+  scene.environment = env.texture; scene.environmentIntensity = .74;
+  room.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  pm.dispose();
 
+  // The key casts the shadow; a soft one, as from a big softbox.
   const KEY = new T.Vector3(-76, 132, 90).normalize();
-  const key = new T.DirectionalLight(0xfffaf6, 1.75);
+  const key = new T.DirectionalLight(0xfffaf6, 1.6);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.bias = -.00018; key.shadow.normalBias = .09; key.shadow.radius = 3.6;
+  const sm = coarse ? 1024 : 2048;
+  key.shadow.mapSize.set(sm, sm);
+  key.shadow.bias = -.00018; key.shadow.normalBias = .09; key.shadow.radius = sm / 1024 * 4.5;
   scene.add(key, key.target);
-  const fillL = new T.DirectionalLight(0xf1f6ff, .69); fillL.position.set(95, 10, 65);
-  const back = new T.DirectionalLight(0xffffff, 1.75); back.position.set(-15, 60, -90);
+  const fillL = new T.DirectionalLight(0xf1f6ff, .55); fillL.position.set(95, 10, 65);
+  // Two from behind: the back light over the top, and a white kicker low on
+  // the right that draws the lid's far edge against the background.
+  const back = new T.DirectionalLight(0xffffff, 1.6); back.position.set(-15, 60, -90);
+  const kicker = new T.DirectionalLight(0xffffff, .9); kicker.position.set(110, 25, -70);
   // The color the tin sits in: a bounce from below and a faint rim behind,
   // both in the stage color, so the white tin belongs to its background.
-  const hemi = new T.HemisphereLight(0xfdfeff, 0xf7f6fa, .42);
+  const hemi = new T.HemisphereLight(0xfdfeff, 0xf7f6fa, .46);
   const rim = new T.DirectionalLight(0xffffff, 0); rim.position.set(40, -30, -120);
-  scene.add(fillL, back, hemi, rim);
+  scene.add(fillL, back, kicker, hemi, rim);
   const HEMI_GROUND = new T.Color(0xf7f6fa), tint = new T.Color(), tintTo = new T.Color();
 
   /* ---- The model ------------------------------------------------------ */
@@ -86,6 +116,7 @@ export async function mount(stage, opts = {}) {
   const gltf = await loader.loadAsync(base + 'tin.glb');
   if (destroyed) return null;
   const tin = bindTin(gltf, 'tin');
+  makePhysical(tin.group);
   const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
   tin.group.traverse(o => {
     if (!o.isMesh) return;
@@ -148,21 +179,27 @@ export async function mount(stage, opts = {}) {
     return {flavor: f, orbit, pose, asm, g, hop: null};
   });
 
-  // Soft contact shadows: an elliptical falloff behind each subject, under
-  // its lowest point on screen (the camera looks straight down -Z, so
-  // screen-down is world -Y).
-  const blobTex = (() => {
+  // Soft contact shadows behind each subject, under its lowest point on
+  // screen (the camera looks straight down -Z, so screen-down is world -Y).
+  // Two layers, as a real one has: a wide soft penumbra, and a tight dark
+  // core where the tin is closest to the floor. styles.css 17g draws the
+  // same two for the poster.
+  function falloff(stops) {
     const c = document.createElement('canvas'); c.width = 128; c.height = 64;
     const x = c.getContext('2d'), g = x.createRadialGradient(64, 32, 0, 64, 32, 64);
-    g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.45, 'rgba(0,0,0,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    for (const [at, a] of stops) g.addColorStop(at, 'rgba(0,0,0,' + a + ')');
     x.setTransform(1, 0, 0, .5, 0, 16); x.fillStyle = g; x.fillRect(0, -32, 128, 128);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
-  })();
-  const blobGeo = new T.PlaneGeometry(1, 1);
-  function blob() {
-    const m = new T.Mesh(blobGeo, new T.MeshBasicMaterial({map: blobTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0}));
-    m.renderOrder = -1; m.visible = false; scene.add(m); return m;
   }
+  const SOFT = [[0, .5], [.45, .2], [1, 0]], CORE = [[0, .62], [.5, .26], [1, 0]];
+  const blobTex = falloff(SOFT), coreTex = falloff(CORE);
+  const CORE_W = .6, CORE_H = .5, CORE_A = .7;   // the core's size and strength, of the penumbra's
+  const blobGeo = new T.PlaneGeometry(1, 1);
+  function layer(map, order) {
+    const m = new T.Mesh(blobGeo, new T.MeshBasicMaterial({map, transparent: true, depthWrite: false, toneMapped: false, opacity: 0}));
+    m.renderOrder = order; m.visible = false; scene.add(m); return m;
+  }
+  function blob() { const b = layer(blobTex, -2); b.core = layer(coreTex, -1); return b; }
   const shade = {hero: blob(), box: blob(), bonus: blob(), a: blob(), b: blob()};
   const tmpV = new T.Vector3();
 
@@ -342,19 +379,19 @@ export async function mount(stage, opts = {}) {
     if (heroStrength > .01) {
       const b = visibleBox(heroOrbit);
       shadow(shade.hero, (b.min.x + b.max.x) / 2, b.min.y - heroOrbit.position.y - 5, (b.max.x - b.min.x) * .9, .2, heroStrength);
-    } else shade.hero.visible = false;
+    } else hide(shade.hero);
     const P0 = pool[0], PB = pool[5];
     if (boxOrbit.visible && P0.holder.visible) {
       tmpV.set(0, -.4, 0).applyMatrix4(P0.holder.parent.matrixWorld);
       shadow(shade.box, tmpV.x + P0.holder.position.x, tmpV.y, 112, .42, .75 * (1 - clamp(P0.holder.position.y / 70)));
-    } else shade.box.visible = false;
+    } else hide(shade.box);
     if (boxOrbit.visible && PB.holder.visible) {
       tmpV.copy(PB.holder.position).setY(-.4).applyMatrix4(PB.holder.parent.matrixWorld);
       shadow(shade.bonus, tmpV.x, tmpV.y, 108, .42, .65);
-    } else shade.bonus.visible = false;
+    } else hide(shade.bonus);
     pair.forEach((P, j) => {
       const sh = j ? shade.b : shade.a;
-      if (!pairOn) { sh.visible = false; return; }
+      if (!pairOn) { hide(sh); return; }
       const b = visibleBox(P.orbit);
       shadow(sh, (b.min.x + b.max.x) / 2, b.min.y - P.orbit.position.y - 5, (b.max.x - b.min.x) * .9, .2, .6 * enter);
     });
@@ -372,13 +409,17 @@ export async function mount(stage, opts = {}) {
     });
     return vb;
   }
+  function hide(b) { b.visible = b.core.visible = false; }
   function shadow(b, x, y, w, ratio, strength) {
-    // The poster is the tin alone: the page draws its floor shadow (17h).
-    if (strength <= .01 || poster) { b.visible = false; return; }
-    b.position.set(x, y, -300);
+    // The poster is the tin alone: the page draws its floor shadow (17g).
+    if (strength <= .01 || poster) { hide(b); return; }
+    b.position.set(x, y, -301);
     b.scale.set(w, w * ratio, 1);
     b.material.opacity = strength;
-    b.visible = true;
+    b.core.position.set(x, y, -300);
+    b.core.scale.set(w * CORE_W, w * ratio * CORE_H, 1);
+    b.core.material.opacity = strength * CORE_A;
+    b.visible = b.core.visible = true;
   }
   function halfWidthAt(ch, aspect) {
     return chapters(aspect)[ch].fit / 2 * Math.max(1, aspect) / 2;
@@ -447,7 +488,7 @@ export async function mount(stage, opts = {}) {
 
   /* ---- Loop ------------------------------------------------------------- */
   function kick() { if (!raf && !destroyed) raf = requestAnimationFrame(loop); }
-  function swaying() { return !reduced && !poster && visible && !document.hidden; }
+  function swaying() { return !reduced && !poster && !coarse && visible && !document.hidden; }
   function loop(now) {
     raf = 0;
     const active = step(now);
@@ -463,7 +504,7 @@ export async function mount(stage, opts = {}) {
   function step(now) {
     let busy = false;
     // Sway eases in after a drag or a spin, and out while one runs.
-    const want = drag.held || spin.on ? 0 : 1;
+    const want = drag.held || spin.on || coarse ? 0 : 1;
     swayAmp += (want - swayAmp) * .04;
     if (Math.abs(want - swayAmp) > .002 && swaying()) busy = true;
     // Inertia, then a slow return to the chapter's angle.
@@ -502,7 +543,12 @@ export async function mount(stage, opts = {}) {
   }
   const Qid = new T.Quaternion();
 
-  /* ---- Input: turn the tin; a tap goes on --------------------------------- */
+  /* ---- Input -------------------------------------------------------------
+     A mouse turns the tin by dragging it, and a click goes on (onTap). On
+     a touch screen, when the page passes opts.onSwipe, a sideways drag is
+     the page's to use instead (13f scrubs the gallery with it: start, move
+     with dx from the press, end with dx and the flick's speed in px/ms),
+     and a tap does nothing, so a touch meant for the page never moves it. */
   const qd = new T.Quaternion(), ed = new T.Euler();
   function turn(dx, dy) {
     ed.set(rad(dy), rad(dx), 0, 'YXZ');
@@ -537,6 +583,15 @@ export async function mount(stage, opts = {}) {
           down = null; return;
         }
       }
+      down.lx = e.clientX;
+      if (down.touch && opts.onSwipe) {
+        if (!down.moved) { down.moved = true; opts.onSwipe('start', 0, 0); }
+        const now = performance.now();
+        down.samples.push({t: now, dx, dy: 0});
+        while (down.samples.length && now - down.samples[0].t > 90) down.samples.shift();
+        opts.onSwipe('move', e.clientX - down.x, 0);
+        return;
+      }
       if (!down.moved) { down.moved = true; drag.held = true; stage.classList.add('is-turning'); if (!turned) { turned = true; opts.onTurn && opts.onTurn(); } }
       turn(dx * .42, dy * .42);
       const now = performance.now();
@@ -549,6 +604,16 @@ export async function mount(stage, opts = {}) {
       if (!down || e.pointerId !== down.id) return;
       const d = down; down = null;
       stage.classList.remove('is-turning');
+      if (d.touch && opts.onSwipe) {
+        if (!d.moved) return;
+        let v = 0;
+        if (e.type === 'pointerup' && d.samples.length > 1) {
+          const span = Math.max(16, d.samples[d.samples.length - 1].t - d.samples[0].t);
+          v = d.samples.reduce((s, x) => s + x.dx, 0) / span;
+        }
+        opts.onSwipe('end', (d.lx === undefined ? d.x : d.lx) - d.x, v);
+        return;
+      }
       if (d.moved) {
         drag.held = false;
         if (!reduced && e.type === 'pointerup' && d.samples.length > 1) {
@@ -710,7 +775,7 @@ export async function mount(stage, opts = {}) {
       m.dispose();
     });
     for (const s of Object.values(sets)) for (const m of Object.values(s.mats)) { if (m.map && m.map !== blank) m.map.dispose(); m.dispose(); }
-    blank.dispose(); blobTex.dispose(); env.dispose(); key.shadow.dispose(); renderer.dispose();
+    blank.dispose(); blobTex.dispose(); coreTex.dispose(); env.dispose(); key.shadow.dispose(); renderer.dispose();
     canvas.remove();
   }
 

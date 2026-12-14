@@ -66,6 +66,36 @@ export function closedCopy(tin) {
   return group;
 }
 
+// The GLB's standard materials as physical ones, each with the finish the
+// real tin has: a thin laminate coat on the printed film (the long, soft
+// highlight down the band), a light varnish over the lid's spot UV (its
+// own map keeps the bolt glossier than the field round it), satin
+// polypropylene, and the soft sheen of the pouch fabric.
+export const FINISH = {
+  Printed_band: {clearcoat: .42, clearcoatRoughness: .16},
+  Base_print: {clearcoat: .3, clearcoatRoughness: .2},
+  Lid_spot_UV: {clearcoat: .16, clearcoatRoughness: .3},
+  Satin_PP: {clearcoat: .12, clearcoatRoughness: .32},
+  Nonwoven_fabric: {sheen: .6, sheenRoughness: .75, sheenColor: new T.Color(1, 1, 1)}
+};
+export function physical(m) {
+  if (m.isMeshPhysicalMaterial || !m.isMeshStandardMaterial) return m;
+  const p = new T.MeshPhysicalMaterial();
+  T.MeshStandardMaterial.prototype.copy.call(p, m);   // copies everything standard ...
+  p.defines = {STANDARD: '', PHYSICAL: ''};          // ... and resets the defines to standard's
+  const f = FINISH[m.name];
+  if (f) for (const [k, v] of Object.entries(f)) { if (p[k] && p[k].isColor) p[k].copy(v); else p[k] = v; }
+  return p;
+}
+export function makePhysical(root) {
+  const done = new Map();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    if (!done.has(o.material)) done.set(o.material, physical(o.material));
+    o.material = done.get(o.material);
+  });
+}
+
 // Point every printed mesh under `root` at one flavor's materials.
 export function dress(root, set) {
   root.traverse(o => {

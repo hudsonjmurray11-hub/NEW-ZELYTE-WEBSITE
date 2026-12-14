@@ -187,23 +187,25 @@ never downloads the other flavor's photos.
 
 **The buy box** (`.buy.order[data-order][data-buybox]`, main.js 13d,
 styles.css 17f). Each thing is said once. One rhythm: a small mono label
-10px over its control, 24px between steps, 8px between cards. The heading
+10px over its control, 22px between steps, 8px between cards. The heading
 "Electrolytes and caffeine in one pouch.", one line on how to use it, four
 numbers between hairlines (40mg caffeine, 55mg sodium, 0 nicotine, 0
 sugar), then:
 
-1. **Flavor.** Two tiles, the tin and its name. A tile puts every tin in
-   that flavor, and its tin turns. "Mix flavors" (the label row's one text
-   button) opens a [− n +] stepper under each tile and splits the pack
-   toward the lead flavor (5 is 3 + 2, 3 is 2 + 1). The steppers are
-   linked: one more of one is one fewer of the other, so the counts always
-   add up to the pack. "One flavor" puts every tin back in the lead flavor,
-   and a tile pick closes the steppers too. A mixed link opens with them
-   open. Tracked as `flavor_changed` with `where: mix`.
+1. **Flavor.** Three tiles, the tin over its name: **Crispy Mint | Black
+   Cherry | Mix both**, so mixing is a choice of its own, not a link. A
+   flavor tile puts every tin in that flavor, and its tin turns. Mix both
+   (both tins on a mint | cherry swatch) opens the mixer under the row, a
+   row a flavor with a [− n +] stepper, and splits the pack toward the lead
+   flavor (5 is 3 + 2, 3 is 2 + 1). The steppers are linked: one more of
+   one is one fewer of the other, so the counts always add up to the pack.
+   A flavor tile closes the mixer again. A mixed link opens on Mix both.
+   Tracked as `flavor_changed` with `where: tile | mix | stepper`.
 2. **Pack.** The shared pack cards (`paintPack()`, styles.css 17e), cut to
    two rows: "3 TINS" over "+ $4.99 shipping" / "5 TINS" over "Free
    shipping", the price on the right with the same pack's one-time price
-   struck over it on Subscribe. The card's edge is the choice; the radio is
+   struck over it on Subscribe (on a phone, three lines: the count, the
+   price with its strike, the shipping). The card's edge is the choice; the radio is
    invisible over it. Changing the pack keeps the split's shape (5 → 3
    keeps the majority).
 3. **Plan.** A segmented control, Subscribe | One time, its white thumb
@@ -211,15 +213,17 @@ sugar), then:
    JS). Subscribe opens a second one, 1 month | 2 months | 3 months (radios
    `o-every`, built from `FREQUENCIES_MONTHS`, the best fit picked), with
    what that comes to under it ("About 1–2 pouches a day."). On 5 tins one
-   more line, "Box 2 includes a free [Black Cherry ⇄] tin.": one swap
-   button. It defaults to the flavor with fewer tins and follows the mix
-   until tapped, so terms §05's "the flavor you pick" stays true.
+   more row: "Free tin in box 2" and its flavor, a third segmented control
+   (Crispy Mint | Black Cherry, radios `o-bonus`; stacked on a phone). It
+   defaults to the flavor with fewer tins and follows the mix until picked,
+   so terms §05's "the flavor you pick" stays true. A fold stops clipping
+   once it has opened (`.is-open`), so nothing at its edge is ever cut.
 
 Then the email form and the button, one line on payment (`[data-sales]`:
 "No payment today. We email you this box when ordering opens."), the
 renewal line with **Terms** (the full `renewText()`), and a trust row:
 ships January 2027, 30-day refund (links shipping.html#returns), cancel
-anytime. The buy box no longer shows pouches per pack, the price per pouch
+anytime (three columns, icon over words, on a phone). The buy box no longer shows pouches per pack, the price per pouch
 or the SAVE pill (the compare table and the Your box strip frame still
 have the per-pouch price).
 
@@ -248,7 +252,8 @@ move between them.
 | 25:00 | Two flavors | both tins side by side with a Pick button each ("Same formula in both.") |
 
 - The strip is a native scroll-snap scroller, so it swipes with momentum on
-  a phone and works with no JS (the marks are plain `#g-…` links).
+  a phone and works with no JS (the marks are plain `#g-…` links). The
+  stage's studio light (17g) sits under it, round the cards.
 - The playhead, its fill and the timecode (`12:30 · ONE POUCH`, a pill on
   the stage from 600px, a line under it on a phone) follow the strip's
   scroll position, so a swipe runs the clock.
@@ -279,23 +284,42 @@ faded by the playhead. Space on the stage, time on the ruler:
 | 05:00 | the lid lifts off 18 pouches (`Open_Lid`), the hero pouch starts to rise | the caption strip |
 | 10:00 | the one pouch, close up (`Lift_Pouch`) | the four callouts, their leaders ending on the pouch and following it as it turns |
 | 15:00 | the pouch goes small to the top right; the stage fades to asphalt | the clock and the steps |
-| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid, centred and about three quarters of the stage | a caption where the flavor name sits: "Every 2 months · Free shipping", then "5 Crispy Mint + 1 free Black Cherry" |
+| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid, centred and about three quarters of the stage | a caption where the flavor name sits: "Every 2 months · Free shipping" (asphalt on mint), then "5 Crispy Mint + 1 free Black Cherry" |
 | 25:00 | the stack lifts away; a mint and a cherry tin turn on the split mint \| cherry stage | names and Pick buttons |
 
 - **The ruler is time.** Between marks the scene is in between: at 02:30
   the lid is half up. Neighbours and anything inside 00:00-10:00 play
   through; longer jumps cut (the stage dips for 160ms, lands 1:30 short and
   eases in, while the ruler travels the whole way).
-- **The stage is space.** Drag the tin to turn it (inertia, then it eases
-  back after 2.4s); on a touch screen only sideways drags turn it, so a
-  vertical swipe still scrolls the page. A tap moves on a frame.
+- **The stage is space.** With a mouse, drag the tin to turn it (inertia,
+  then it eases back after 2.4s), and a click moves on a frame.
+- **On a touch screen a swipe pages.** A sideways swipe runs the playhead
+  under the finger (one stage width a frame, so the lid really lifts as you
+  go) and lets go on the nearest frame; a flick or a drag past 18% of the
+  stage goes on one (`gallery_slide` `via: swipe`). An upward or downward
+  swipe scrolls the page, and a tap does nothing, so a touch meant for the
+  page never moves the gallery.
 - **The buy box.** A flavor pick (tile or Pick) spins the tin 360°,
   swapping the print half way round. A change of mix, pack, plan or free
   tin glides to Your box, where the stack shows it: tins drop on or lift
-  off, one turns to its new flavor, the free tin slides in or out. Pick on
+  off, one turns to its new flavor, the free tin slides in or out. It
+  glides only while half the stage is on screen: on a phone the buy box is
+  under the gallery, so the gallery stays where the visitor left it. Pick on
   25:00 makes its tin hop. The frequency changes only the words.
 - **Once a session:** a peek (the knob runs to 02:00 and back, so the lid
-  cracks open) and a "Drag to turn" pill.
+  cracks open; not on a touch screen) and a "Drag to turn" pill ("Swipe" on
+  a touch screen).
+- **The light.** The tin is shot in a studio: its environment is a dark
+  room with softboxes (a big key overhead, two strips behind, a low fill, a
+  grey floor), so the curved band carries long graded highlights and the
+  lid's edge a thin bright line. The GLB's materials become physical ones
+  with the real finishes (rig.js `FINISH`: a laminate coat on the printed
+  film, a light varnish over the lid's spot UV, satin polypropylene, a
+  sheen on the pouch fabric). A key casts a soft shadow (2048 map; 1024 on
+  a phone), a white kicker from behind draws the far edge, and the stage
+  color bounces back from below. Each floor shadow is two layers, a soft
+  penumbra and a dark contact core; the poster's CSS shadow draws the same
+  two.
 - **Loading.** Nothing 3D loads before the page's `load` event and an idle
   moment. Then 13f checks for a real GPU (a WebGL2 context without a major
   performance caveat) and adds `assets/3d/zelyte-3d.js` as a
@@ -309,21 +333,22 @@ faded by the playhead. Space on the stage, time on the ruler:
   `--g3-y` on `.gal__tins`, read by the stage too), so 3D takes over on the
   same pixels (checked by a pixel diff at 1440×900 and 390×844, both
   flavors). The poster stays the LCP image.
-- **Cost.** Drawn only while something moves (a tween, a drag, the sway);
-  the sway stops off screen and in a hidden tab, so an idle stage draws
-  nothing. Device pixel ratio at most 2 (1.5 on a 4-core phone). Mount
-  costs two main-thread tasks of about 65-80ms.
+- **Cost.** Drawn only while something moves (a tween, a drag, a swipe,
+  the sway); the sway stops off screen and in a hidden tab and never runs on
+  a touch screen, so an idle stage draws nothing and nothing redraws while a
+  phone scrolls. Device pixel ratio at most 2, 1.5 on a phone (1.25 on a
+  4-core one). Mount costs two main-thread tasks of about 65-80ms.
 - **Reduced motion:** no sway, peek or spin; jumps are instant.
 
 Over the wire (brotli), measured from `assets/3d`:
 
 | File | Raw | Brotli | When |
 |---|---|---|---|
-| zelyte-3d.js (three r187, GLTFLoader, meshopt decoder) | 654 KB | 139 KB | after load + idle |
+| zelyte-3d.js (three r187, GLTFLoader, meshopt decoder) | 653 KB | 139 KB | after load + idle |
 | tin.glb (shared geometry, both clips) | 441 KB | 249 KB | then |
 | lead flavor's lid + wrap | 94 KB | 91 KB | then (first frame) |
 | its bottom label, the other flavor | 282 KB | 282 KB | on idle after the first frame |
-| poster-mint / poster-cherry | 70 / 72 KB | | with the page (shop.html's tins) |
+| poster-mint / poster-cherry | 73 / 74 KB | | with the page (shop.html's tins) |
 
 **Rebuilding.** Node 22+, from `tools/3d` (no network needed: `node_modules`
 was filled from the local npm cache and is git-ignored; on a new machine
@@ -871,7 +896,17 @@ Eight colors in `:root`, plus `--mint-deep` (#2E6BB2), a darker mint that
 exists only so mint buttons can carry white text (5.44:1); it is the
 product page's mint button and accent color, never a fill. Two derived
 hairline tokens carry `--iron` and `--frost` at alpha; same colors, not new
-ones. No gradients, shadows, glows, or blur anywhere.
+ones. No gradients, shadows, glows, or blur anywhere, with one exception:
+
+**The product page has light** (`shop.html`; styles.css 17f-17h, decided
+December 14, 2026). Its 3D stage is lit like a studio (a soft spot high in
+the middle, the floor falling away, a faint vignette and grain), and what
+you can press there sits on the sheet: cards rest on a soft shadow and lift
+on hover, the chosen card and the button glow in the flavor accent, the
+segmented track is recessed under a raised thumb, and the buy button is lit
+from above with a sheen on hover. All of it is white or asphalt (or the
+accent) at alpha, in four tokens (`--lift-1`, `--lift-2`, `--glow`,
+`--hi`); no new colors, no blur. Every other page stays flat.
 
 - **Display** — Archivo Black, headlines only, all caps, `-0.03em`, `0.95`
 - **Body** — Barlow 400/500/600, sentence case, `1.5`, max `68ch`

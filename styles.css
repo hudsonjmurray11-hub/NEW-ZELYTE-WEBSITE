@@ -638,14 +638,26 @@ body.popup-open{overflow:hidden}
    shows only in that flavor; a lazy image hidden this way never loads.
 
    THE BUY BOX. One rhythm: a small mono label 10px over its control,
-   24px between steps, 8px between cards. Cards are white with one hairline
+   22px between steps, 8px between cards. Cards are white with one hairline
    and the 8px corner, and the chosen card gets an --sku-btn edge drawn
    inside it (border + 1px inset line), so choosing never moves anything.
    Two-way and three-way choices are segmented controls with a sliding
    thumb. Without JS, :has() still swaps the prices when One time is
    picked.
+
+   LIGHT. The one place the site has depth (README, Brand system): this
+   page's stage is lit like a studio (17g) and what you can press here sits
+   on the sheet. All of it is palette colors at alpha, in four tokens:
+     --lift-1  a card at rest: a hairline-soft shadow
+     --lift-2  raised (hover), and the segmented thumb
+     --glow    the chosen card and the button: a shadow in the accent
+     --hi      a 1px light along a colored button's top edge
    ========================================================================== */
 body[data-sku]{
+  --lift-1:0 1px 1px rgba(12,14,16,.04),0 2px 6px -1px rgba(12,14,16,.08);
+  --lift-2:0 1px 2px rgba(12,14,16,.06),0 10px 22px -8px rgba(12,14,16,.22);
+  --glow:0 10px 24px -10px color-mix(in srgb,var(--sku-btn) 75%,transparent);
+  --hi:inset 0 1px 0 rgba(255,255,255,.26);
   --sku:var(--mint);--sku-ink:var(--white);
   --sku-btn:var(--mint-deep);--sku-btn-ink:var(--white);
   --sku-wash:#F1F5FB;   /* --mint-deep at 6% on white, for the chosen card */
@@ -656,12 +668,15 @@ body[data-sku="cherry"]{
   --sku-wash:#F8F3F4;   /* --cherry at 6% on white */
 }
 body[data-sku="mint"] [data-only="cherry"],body[data-sku="cherry"] [data-only="mint"]{display:none!important}
-body.is-live .gal__stage,body.is-live .buy__btn,body.is-live .tl__fill,body.is-live .tl__line,body.is-live .tl__knob,
-body.is-live .cta-bar__tin,body.is-live .cta-bar--buy .btn,body.is-live .fl,body.is-live .buy .pack{
-  transition:background-color 400ms var(--ease),border-color 400ms var(--ease),box-shadow 400ms var(--ease),color 400ms var(--ease),transform 160ms var(--ease);
+body.is-live .gal__stage,body.is-live .tl__fill,body.is-live .tl__line,body.is-live .tl__knob,
+body.is-live .cta-bar__tin,body.is-live .fl,body.is-live .buy .pack,body.is-live .mixer__dot{
+  transition:background-color 400ms var(--ease),border-color 400ms var(--ease),box-shadow 300ms var(--ease),color 400ms var(--ease),transform 180ms var(--ease);
+}
+body.is-live .buy__btn,body.is-live .cta-bar--buy .btn{
+  transition:background-color 400ms var(--ease),border-color 400ms var(--ease),box-shadow 240ms var(--ease),color 400ms var(--ease),transform 160ms var(--ease);
 }
 
-.stack__card.prod{overflow:clip}   /* clip, not hidden: the gallery sticks */
+.stack__card.prod{overflow:clip;background-image:radial-gradient(120% 55% at 50% 0,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}   /* clip, not hidden: the gallery sticks */
 .stack__item:first-child .stack__card.prod{padding-top:calc(var(--nav-h) + 26px);padding-bottom:clamp(36px,5vw,64px)}
 .prod__grid{display:grid;gap:clamp(22px,3vw,40px)}
 .gal{position:relative}   /* the timecode pill is placed on it from 600px */
@@ -673,10 +688,10 @@ body.is-live .cta-bar__tin,body.is-live .cta-bar--buy .btn,body.is-live .fl,body
 /* The head: what it is, how you use it, four numbers. */
 .buy{min-width:0}
 h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spacing:-.035em}
-@media (min-width:900px){h1.display.buy__h{font-size:clamp(2.1rem,3vw,2.75rem)}}
-.buy__lede{margin:12px 0 0;font-size:16px;line-height:1.45;color:var(--iron);max-width:none}
+@media (min-width:900px){h1.display.buy__h{font-size:clamp(2.1rem,3vw,2.4rem)}}
+.buy__lede{margin:10px 0 0;font-size:16px;line-height:1.45;color:var(--iron);max-width:none}
 .buy__facts{
-  list-style:none;margin:18px 0 0;padding:12px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  list-style:none;margin:16px 0 0;padding:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
   border-top:1px solid var(--hair-light);border-bottom:1px solid var(--hair-light);
 }
 .buy__facts li{
@@ -686,56 +701,72 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .buy__facts li:first-child{padding-left:0;border-left:0}
 .buy__facts b{font-family:var(--display);font-weight:400;font-size:22px;line-height:24px;letter-spacing:-.02em;color:var(--asphalt)}
 
-/* A step: a small label over its control, 24px between steps. The label
-   row may carry one text button on its right (Mix flavors). */
-.buy__step{position:relative;border:0;margin:24px 0 0;padding:0;min-width:0}
+/* A step: a small label over its control, 22px between steps. */
+.buy__step{position:relative;border:0;margin:22px 0 0;padding:0;min-width:0}
 .buy__k{
   display:block;float:left;width:100%;padding:0;margin:0 0 10px;
   font-family:var(--data);font-weight:500;font-size:13px;line-height:20px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);
 }
-.buy__more{
-  position:absolute;top:-12px;right:-8px;min-height:44px;padding:0 8px;background:none;border:0;cursor:pointer;
-  font:inherit;font-size:14px;line-height:20px;font-weight:600;color:var(--sku-btn);
-  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
-}
 .buy__k~*{clear:both}
-.buy__more:hover{color:var(--asphalt)}
-.order:not(.is-live) .buy__more{visibility:hidden}   /* mixing needs 13d */
 
-/* FLAVOR: two tiles, the tin and its name. The flavor every tin is in
-   carries the edge; picking one turns its tin. Mixing opens a stepper
-   under each tile (a fold, 13d). */
-.fls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
-.fl{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--hair-light);border-radius:var(--r-ui);overflow:hidden}
-.fl.is-lead{border-color:var(--sku-btn);box-shadow:inset 0 0 0 1px var(--sku-btn);background:var(--sku-wash)}
-.order.is-mix .fl.is-lead{border-color:var(--hair-light);box-shadow:none;background:var(--white)}
-.fl__pick{
-  display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:8px 12px 8px 8px;
-  background:none;border:0;border-radius:0;text-align:left;color:inherit;font:inherit;cursor:pointer;
+/* FLAVOR: three tiles, the tin over its name. A flavor puts every tin in
+   it; Mix both opens the mixer under the row (a fold, 13d): one row a
+   flavor with its stepper. The pressed tile carries the edge, and its tin
+   turns when picked. */
+.fls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fl{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  min-width:0;min-height:104px;padding:11px 8px 9px;
+  background:var(--white);color:inherit;border:1px solid var(--hair-light);border-radius:var(--r-ui);box-shadow:var(--lift-1);
+  font:inherit;text-align:center;cursor:pointer;
+  transition:transform 180ms var(--ease),box-shadow 220ms var(--ease),border-color 180ms var(--ease),background-color 180ms var(--ease);
 }
-.fl__pick:focus-visible{outline-offset:-4px}
-.fl__sw{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:calc(var(--r-ui) - 2px);background:var(--mint);transition:transform 220ms var(--ease)}
-.fl[data-mix="cherry"] .fl__sw{background:var(--cherry)}
-/* The posters (assets/3d): the tin already turned, 84% of the square. */
-.fl__sw img{width:56px;height:auto}
-.fl__pick:hover .fl__sw{transform:rotate(-4deg) scale(1.05)}
-.fl__pick:active .fl__sw{transform:scale(.94);transition-duration:60ms}
+.fl:hover{transform:translateY(-1px);box-shadow:var(--lift-2)}
+.fl:active{transform:scale(.98);transition-duration:60ms}
+.fl[aria-pressed="true"]{border-color:var(--sku-btn);box-shadow:inset 0 0 0 1px var(--sku-btn),var(--glow);background:var(--sku-wash)}
+.fl:focus-visible{outline-offset:3px;border-radius:var(--r-ui)}
+/* The swatch: the tin (the posters, assets/3d: already turned, 84% of
+   the square) on its color, lit from above. */
+.fl__sw{
+  position:relative;flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:calc(var(--r-ui) - 2px);
+  background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),var(--mint);
+  box-shadow:inset 0 -8px 14px -6px rgba(12,14,16,.28);
+}
+.fl[data-pick="cherry"] .fl__sw{background-color:var(--cherry)}
+.fl--mix .fl__sw{background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),linear-gradient(90deg,var(--mint) 50%,var(--cherry) 50%)}
+.fl__sw img{width:60px;height:auto;transition:transform 220ms var(--ease)}
+.fl--mix .fl__sw img{position:absolute;top:12px;width:43px}
+.fl--mix .fl__sw img:first-child{left:-3px;transform:rotate(-8deg)}
+.fl--mix .fl__sw img+img{right:-3px;transform:rotate(8deg)}
+.fl:hover .fl__sw img{transform:rotate(-4deg) scale(1.05)}
+.fl--mix:hover .fl__sw img:first-child{transform:translateX(-2px) rotate(-12deg)}
+.fl--mix:hover .fl__sw img+img{transform:translateX(2px) rotate(12deg)}
 @keyframes fl-turn{0%{transform:none}45%{transform:rotate(-16deg) scale(1.12)}100%{transform:none}}
-.order.is-live:not(.is-mix) .fl.is-lead .fl__sw img{animation:fl-turn 420ms var(--ease)}
-.fl__name{min-width:0;font-family:var(--display);font-size:16px;line-height:18px;letter-spacing:-.01em;text-transform:uppercase}
-.fl__ctl{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px;border-top:1px solid var(--hair-light)}
+@keyframes fl-spread{0%,100%{translate:0}45%{translate:var(--to,0) -3px}}
+.order.is-live .fl[aria-pressed="true"]:not(.fl--mix) .fl__sw img{animation:fl-turn 420ms var(--ease)}
+.order.is-live .fl--mix[aria-pressed="true"] .fl__sw img{animation:fl-spread 420ms var(--ease)}
+.fl--mix .fl__sw img:first-child{--to:-4px}
+.fl--mix .fl__sw img+img{--to:4px}
+.fl__name{min-width:0;font-family:var(--display);font-size:15px;line-height:17px;letter-spacing:-.01em;text-transform:uppercase}
+
+.mixer{margin-top:8px;background:var(--white);border:1px solid var(--hair-light);border-radius:var(--r-ui);box-shadow:var(--lift-1)}
+.mixer__row{display:flex;align-items:center;gap:12px;min-height:60px;padding:7px 7px 7px 14px}
+.mixer__row+.mixer__row{border-top:1px solid var(--hair-light)}
+.mixer__dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--mint);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
+.mixer__row[data-mix="cherry"] .mixer__dot{background:var(--cherry)}
+.mixer__name{flex:1 1 auto;min-width:0;font-family:var(--display);font-size:15px;line-height:18px;letter-spacing:-.01em;text-transform:uppercase}
+.fl__ctl{display:flex;align-items:center;gap:4px}
 .fl__btn{
   width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;
-  background:transparent;color:var(--asphalt);border:0;border-radius:calc(var(--r-ui) - 3px);
+  background:var(--white);color:var(--asphalt);border:1px solid var(--hair-light);border-radius:calc(var(--r-ui) - 1px);box-shadow:var(--lift-1);
   font-family:var(--data);font-weight:500;font-size:22px;line-height:1;cursor:pointer;
-  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease);
+  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease),box-shadow 160ms var(--ease);
 }
-.fl__btn:hover:not(:disabled){background:var(--asphalt);color:var(--chalk)}
-.fl__btn:active:not(:disabled){transform:scale(.9);transition-duration:60ms}
-.fl__btn:disabled{color:var(--frost);cursor:default}
-.fl__btn:focus-visible{outline-offset:-2px}
-.fl__n{display:inline-block;min-width:32px;text-align:center;font-family:var(--display);font-size:24px;line-height:26px;font-variant-numeric:tabular-nums}
-.fl:not(.is-in) .fl__n{color:var(--iron)}
+.fl__btn:hover:not(:disabled){background:var(--asphalt);color:var(--chalk);border-color:var(--asphalt)}
+.fl__btn:active:not(:disabled){transform:scale(.9);box-shadow:none;transition-duration:60ms}
+.fl__btn:disabled{color:var(--frost);box-shadow:none;cursor:default}
+.fl__n{display:inline-block;min-width:36px;text-align:center;font-family:var(--display);font-size:24px;line-height:26px;font-variant-numeric:tabular-nums}
+.mixer__row:not(.is-in) .fl__n{color:var(--iron)}
 
 /* PACK: the homepage pack card (22b), cut to three lines: how many, the
    price (the same pack's one-time price struck on Subscribe), shipping.
@@ -745,9 +776,10 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
   display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:2px;
   padding:13px 14px;
 }
-.buy .pack:hover{border-color:var(--iron);transform:none}
+.buy .pack{box-shadow:var(--lift-1)}
+.buy .pack:hover{border-color:var(--hair-light);transform:translateY(-1px);box-shadow:var(--lift-2)}
 .buy .pack:active{transform:scale(.98);transition-duration:60ms}
-.buy .pack.is-picked,.buy .pack:has(.pack__in:checked){border-color:var(--sku-btn);outline:0;box-shadow:inset 0 0 0 1px var(--sku-btn);background:var(--sku-wash)}
+.buy .pack.is-picked,.buy .pack:has(.pack__in:checked){border-color:var(--sku-btn);outline:0;box-shadow:inset 0 0 0 1px var(--sku-btn),var(--glow);background:var(--sku-wash)}
 .buy .pack:has(.pack__in:focus-visible){outline:2px solid var(--voltage);outline-offset:3px}
 .buy .pack__k{grid-column:1;grid-row:1;font-family:var(--display);font-weight:400;font-size:16px;line-height:20px;letter-spacing:-.01em}
 .pack__ship{grid-column:1;grid-row:2;font-size:14px;line-height:18px;font-weight:500;color:var(--iron)}
@@ -761,6 +793,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .seg{
   --n:2;--i:0;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));
   padding:3px;background:rgba(12,14,16,.06);border-radius:var(--r-ui);
+  box-shadow:inset 0 1px 2px rgba(12,14,16,.09),inset 0 0 0 1px rgba(12,14,16,.03);
 }
 .seg:has(>.seg__opt:nth-child(3)){--n:3}
 .seg:has(>.seg__opt:nth-child(2) .seg__in:checked){--i:1}
@@ -768,7 +801,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .seg::before{
   content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));
   background:var(--white);border-radius:calc(var(--r-ui) - 2px);
-  box-shadow:0 1px 2px rgba(12,14,16,.12),0 0 0 1px rgba(12,14,16,.06);
+  box-shadow:0 0 0 1px rgba(12,14,16,.05),0 1px 2px rgba(12,14,16,.1),0 4px 10px -3px rgba(12,14,16,.16);
   transform:translateX(calc(var(--i) * 100%));
 }
 .order.is-live .seg::before{transition:transform 260ms var(--ease)}
@@ -779,28 +812,20 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 }
 .seg__opt:has(.seg__in:checked){color:var(--asphalt)}
 .seg__opt:hover{color:var(--asphalt)}
-.seg__opt>span{transition:transform 160ms var(--ease)}
+.seg__opt>span{display:inline-flex;align-items:center;transition:transform 160ms var(--ease)}
 .seg__opt:active>span{transform:scale(.95);transition-duration:60ms}
 .seg__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .seg__opt:has(.seg__in:focus-visible){outline:2px solid var(--voltage);outline-offset:-2px;border-radius:calc(var(--r-ui) - 2px)}
 .seg--sm .seg__opt{min-height:40px;font-family:var(--body);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
 
 /* PLAN: the segments, then Subscribe's fold: how often, what that comes
-   to a day, and the free tin in box 2 (5 tins), one tap to swap it. */
-.plan__more{display:grid;gap:8px;padding:8px 0 4px}
+   to a day, and on 5 tins the free tin in box 2 with its flavor. */
+.plan__more{display:grid;gap:8px;padding:8px 0 2px}
 .plan__line{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--iron);max-width:none}
-.plan__line[data-bonus-line]{color:var(--asphalt)}
-.plan__swap{
-  display:inline-flex;align-items:center;gap:6px;min-height:30px;margin:-5px 2px;padding:0 10px;vertical-align:middle;
-  background:var(--white);color:var(--asphalt);border:1px solid var(--sku-btn);border-radius:999px;
-  font:inherit;font-weight:600;cursor:pointer;
-  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease);
-}
-.plan__swap svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform 300ms var(--ease)}
-.plan__swap:hover{background:var(--sku-btn);color:var(--sku-btn-ink)}
-.plan__swap:hover svg{transform:rotate(180deg)}
-.plan__swap:active{transform:scale(.96);transition-duration:60ms}
-.plan__swap>span{display:inline-block}
+.bonus{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 14px;margin-top:2px}
+.bonus__k{font-size:15px;line-height:20px;font-weight:600;color:var(--asphalt)}
+.bonus__dot{flex:none;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--mint);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
+.bonus__dot--cherry{background:var(--cherry)}
 
 /* Folds (Subscribe's details, the mix steppers): grid rows 1fr -> 0fr
    and opacity, 240ms, when 13d shuts one (.is-shut, inert). No motion
@@ -808,24 +833,37 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .fold{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows 240ms var(--ease),opacity 200ms var(--ease)}
 .fold__in{min-height:0;overflow:hidden}
 .fold.is-shut{grid-template-rows:0fr;opacity:0}
+.fold.is-open .fold__in,.order:not(.is-live) .fold:not(.is-shut) .fold__in{overflow:visible}
 .order:not(.is-live) .fold{transition:none}
 
 /* The button: the email (or checkout), the button with the price, then
    one line on payment and one on renewal. */
-.buy__go{margin-top:24px}
+.buy__go{margin-top:22px}
 .buy .capture__form{max-width:none;flex-direction:column;gap:8px}
-.buy .capture__form .capture__input{flex:0 0 auto;width:100%;min-height:52px}
+.buy .capture__form .capture__input{flex:0 0 auto;width:100%;min-height:52px;box-shadow:inset 0 1px 2px rgba(12,14,16,.06);transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease)}
+.buy .capture__input:focus{outline:0;border-color:var(--sku-btn);box-shadow:0 0 0 1px var(--sku-btn),0 0 0 5px color-mix(in srgb,var(--sku-btn) 16%,transparent)}
+.buy__btn,.cta-bar--buy .btn{
+  position:relative;overflow:hidden;isolation:isolate;
+  background-color:var(--sku-btn);background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%);
+  border-color:var(--sku-btn);color:var(--sku-btn-ink);
+  box-shadow:var(--hi),inset 0 -2px 0 rgba(12,14,16,.16),var(--glow);
+}
 .buy__btn{
   width:100%;min-height:56px;padding:0 16px;
-  background:var(--sku-btn);border-color:var(--sku-btn);color:var(--sku-btn-ink);
   font-family:var(--display);font-weight:400;font-size:18px;line-height:20px;letter-spacing:.01em;
 }
-.buy__btn:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
-.buy__btn:active{transform:scale(.985);transition-duration:60ms}
+.buy__btn::after,.cta-bar--buy .btn::after{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.2) 50%,rgba(255,255,255,0) 70%);
+  transform:translateX(-110%);
+}
+.buy__btn:hover,.cta-bar--buy .btn:hover{background-color:var(--asphalt);border-color:var(--asphalt);color:var(--chalk);transform:translateY(-1px);box-shadow:var(--hi),inset 0 -2px 0 rgba(0,0,0,.3),0 12px 26px -10px rgba(12,14,16,.5)}
+.buy__btn:hover::after,.cta-bar--buy .btn:hover::after{transform:translateX(110%);transition:transform 750ms var(--ease)}
+.buy__btn:active,.cta-bar--buy .btn:active{transform:translateY(1px) scale(.985);box-shadow:inset 0 2px 6px rgba(12,14,16,.3);transition-duration:60ms}
 .buy .capture__micro{margin:8px 0 0}
 .buy .capture__micro:empty{display:none}
 .buy .capture__micro.is-ok{color:var(--asphalt);font-weight:500}
-.buy__note{margin:12px 0 0;font-size:14px;line-height:20px;color:var(--iron)}
+.buy__note{margin:10px 0 0;font-size:14px;line-height:20px;color:var(--iron)}
 .sum__terms{margin:0;font-size:14px;line-height:20px;color:var(--iron)}
 .sum__tlink{
   display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-12px 0;padding:0 4px;
@@ -835,7 +873,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 
 /* What you can count on: three facts on one line. */
 .trust{
-  list-style:none;margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--hair-light);
+  list-style:none;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--hair-light);
   display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;
 }
 .trust li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--asphalt);white-space:nowrap}
@@ -856,8 +894,9 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .cta-bar--buy .cta-bar__text{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:18px}
 .cta-bar--buy .cta-bar__text b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .cta-bar--buy .cta-bar__text span{font-size:14px;line-height:17px;font-weight:500;color:var(--iron);overflow:hidden;text-overflow:ellipsis}
-.cta-bar--buy .btn{background:var(--sku-btn);border-color:var(--sku-btn);color:var(--sku-btn-ink);font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.01em;padding:0 16px}
-.cta-bar--buy .btn:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
+.cta-bar--buy .btn{font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.01em;padding:0 16px}
+.cta-bar--buy{box-shadow:0 1px 2px rgba(12,14,16,.08),0 14px 34px -12px rgba(12,14,16,.4)}
+.cta-bar__tin{background-image:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%);box-shadow:inset 0 -6px 10px -5px rgba(12,14,16,.28)}
 
 /* GOOD TO KNOW (dark): how to use it with the 25-minute timer (main.js
    6b), and what is in one pouch. */
@@ -885,17 +924,23 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
 @media (max-width:479px){
   .buy__facts li{padding-left:10px}
   .buy__facts b{font-size:19px;line-height:22px}
-  .buy .pack{padding:12px 12px 13px}
+  .fl{min-height:112px;padding:12px 6px 10px;gap:8px}
+  .fl__sw{width:56px;height:56px}
+  .fl__sw img{width:56px}
+  .fl--mix .fl__sw img{top:12px;width:40px}
+  .fl__name{font-size:14px;line-height:16px}
+  .buy .pack{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;row-gap:6px;padding:12px 14px 13px}
+  .buy .pack__k{grid-row:1}
+  .pack__row{grid-column:1;grid-row:2;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:8px}
+  .pack__ship{grid-row:3;white-space:nowrap}
   .buy .pack__amt{font-size:30px;line-height:32px}
-  .fl__pick{gap:10px;padding-right:8px}
-  .fl__sw{width:48px;height:48px}
-  .fl__sw img{width:48px}
-  .trust{justify-content:flex-start;gap:10px 20px}
+  .bonus{grid-template-columns:minmax(0,1fr)}
+  .trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+  .trust li{flex-direction:column;gap:6px;text-align:center;white-space:normal;line-height:18px}
 }
 @media (max-width:359px){
-  .fl__sw{display:none}
-  .fl__pick{padding-left:12px}
   .buy__facts li{font-size:11px;letter-spacing:.02em}
+  .fl__name{font-size:13px}
   .buy__btn{font-size:16px}
 }
 
@@ -927,6 +972,19 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
   border-radius:var(--r-card);overflow:hidden;
 }
 @media (min-width:600px){.gal__stage{aspect-ratio:5/4}}
+/* The studio light over every color the stage takes (the fill, and 17h's
+   asphalt and split layers under it): a soft spot high in the middle, the
+   floor falling away to asphalt, a faint vignette and a fine grain against
+   banding. White and asphalt at alpha only (17f, LIGHT). It sits under the
+   frames and the canvas, so the poster and the live tin take the same light. */
+.gal__stage::before{
+  content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(72% 56% at 50% 30%,rgba(255,255,255,.2),rgba(255,255,255,0) 72%),
+    linear-gradient(180deg,rgba(12,14,16,0) 58%,rgba(12,14,16,.08)),
+    radial-gradient(135% 100% at 50% 40%,rgba(12,14,16,0) 60%,rgba(12,14,16,.07)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
 /* From 900px the stage is as tall as the buy box beside it, less the
    ruler (13f sets --stage-h on load and when the width changes), so the
    two columns end level. */
@@ -934,7 +992,7 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
   .gal__stage{aspect-ratio:auto;height:var(--stage-h,min(calc(100svh - var(--nav-h) - 170px),760px));min-height:440px}
 }
 .gal__track{
-  display:flex;height:100%;
+  position:relative;z-index:2;display:flex;height:100%;
   overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
   scroll-snap-type:x mandatory;scroll-behavior:smooth;
   scrollbar-width:none;
@@ -963,7 +1021,7 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
   font-family:var(--data);font-weight:500;font-size:13px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;color:var(--asphalt);
 }
 @media (min-width:600px){
-  .gal__tc{position:absolute;z-index:3;top:14px;left:14px;margin:0;height:30px;padding:0 12px;background:var(--chalk);border-radius:999px}
+  .gal__tc{position:absolute;z-index:3;top:14px;left:14px;margin:0;height:30px;padding:0 12px;background:var(--chalk);border-radius:999px;box-shadow:0 1px 2px rgba(12,14,16,.12),0 6px 16px -6px rgba(12,14,16,.3)}
 }
 .gal__clk{font-variant-numeric:tabular-nums;color:var(--sku-btn)}
 .gal__clk::after{content:'';display:inline-block;width:1px;height:12px;margin-left:8px;vertical-align:-1px;background:var(--hair-light)}
@@ -980,7 +1038,8 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
    the same three numbers (stage.js readFrame), so it takes over on the
    same pixels. Under the tin, the floor shadow the stage draws (stage.js
    shadow): 0.9 of the tin's 84 mm width, on a floor 42.7 mm under its
-   centre, in a framing of 88 mm. */
+   centre, in a framing of 88 mm; a soft penumbra and, over it, a darker
+   core 60% as wide and 50% as tall, both at the hero's strength (.75). */
 .gal__slide--tin{padding:0}
 .gal__tins{
   --g3-fit:1.16;--g3-x:.03;--g3-y:-.045;
@@ -993,7 +1052,9 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
 .gal__tins::before{
   content:'';position:absolute;pointer-events:none;
   left:7.05%;top:89.9%;width:85.9%;height:17.2%;
-  background:radial-gradient(closest-side,rgba(0,0,0,.41),rgba(0,0,0,.165) 45%,rgba(0,0,0,0));
+  background:
+    radial-gradient(closest-side,rgba(0,0,0,.3255),rgba(0,0,0,.1365) 50%,rgba(0,0,0,0)) center/60% 50% no-repeat,
+    radial-gradient(closest-side,rgba(0,0,0,.375),rgba(0,0,0,.15) 45%,rgba(0,0,0,0));
 }
 .gal__tin{
   position:absolute;inset:0;width:100%;height:100%;
@@ -1067,6 +1128,7 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
   position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;
   font-family:var(--data);font-weight:500;font-size:13px;line-height:22px;letter-spacing:.05em;text-transform:uppercase;
   padding:0 8px;border-radius:999px;background:var(--sku-btn);color:var(--sku-btn-ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px -4px rgba(12,14,16,.4);
 }
 .gal__boxline{margin:clamp(16px,4cqh,26px) 0 0;font-family:var(--display);font-size:clamp(1rem,3.4cqw,1.5rem);line-height:1.1;letter-spacing:-.02em;text-transform:uppercase;max-width:none}
 .gal__nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:clamp(12px,3.4cqh,24px) 0 0;border-top:1px solid var(--hair-light)}
@@ -1102,16 +1164,18 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
   min-height:44px;padding:0 14px;border-radius:var(--r-ui);cursor:pointer;
   background:var(--asphalt);color:var(--chalk);border:1px solid var(--asphalt);
   font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
-  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 18px -8px rgba(12,14,16,.6);
+  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease),box-shadow 160ms var(--ease);
 }
 .gal__pick:hover{background:var(--chalk);color:var(--asphalt);border-color:var(--chalk)}
-.gal__pick[aria-pressed="true"]{background:transparent;color:inherit;border-color:currentColor}
+.gal__pick[aria-pressed="true"]{background:transparent;color:inherit;border-color:currentColor;box-shadow:none}
 .gal__pick[aria-pressed="true"]::before{content:'✓ ';}
 .gal__pick:active{transform:scale(.97);transition-duration:60ms}
 .gal__same{
   position:absolute;left:50%;top:clamp(12px,4cqh,20px);transform:translateX(-50%);margin:0;white-space:nowrap;
   padding:0 12px;line-height:30px;border-radius:999px;background:var(--chalk);color:var(--asphalt);
   font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:0 1px 2px rgba(12,14,16,.12),0 6px 16px -6px rgba(12,14,16,.3);
 }
 /* From 600px the timecode pill sits on the stage's top left: on a stage
    too narrow for both, this one drops under it. */
@@ -1235,6 +1299,8 @@ body[data-sku="cherry"] .gal.is-3d{--call-ink:var(--chalk);--call-mark:var(--cha
   color:var(--sku-ink);pointer-events:none;
 }
 .gal.is-3d .gal__box .gal__k{color:inherit;opacity:.86}
+/* Small words on mint are asphalt (5.73:1); white is for the big line. */
+body[data-sku="mint"] .gal.is-3d .gal__box .gal__k{color:var(--asphalt);opacity:1}
 .gal.is-3d .gal__boxline{margin:6px 0 0;max-width:22ch;font-size:clamp(1.15rem,4.6cqw,2.1rem);line-height:.95;letter-spacing:-.035em}
 .gal.is-3d .gal__nums{display:none}
 .gal.is-3d .gal__ride{display:block;position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity 200ms linear}
@@ -1257,6 +1323,9 @@ body[data-sku="cherry"] .gal.is-3d{--call-ink:var(--chalk);--call-mark:var(--cha
   opacity:0;transform:translateY(-4px);transition:opacity 260ms var(--ease),transform 420ms var(--ease);
 }
 .gal__hint svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.gal__hint{box-shadow:0 1px 2px rgba(12,14,16,.12),0 6px 16px -6px rgba(12,14,16,.3)}
+.gal__hint-touch{display:none}
+@media (pointer:coarse){.gal__hint-fine{display:none}.gal__hint-touch{display:inline}}
 @media (min-width:600px){.gal__hint{left:auto;right:14px;top:14px}}
 .gal.is-hint .gal__hint{opacity:1;transform:none}
 

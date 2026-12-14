@@ -2049,13 +2049,15 @@
      shop.html, the one product page (markup: .buy.order[data-order]). Three
      steps, then the button:
 
-       1. Flavor: two tiles, each with a [− n +] stepper. Tapping a tile
-          puts every tin in that flavor. The steppers are linked: one more of
-          one is one fewer of the other (the 13c sheet's rule), so the counts
-          always add up to the pack and there is nothing to get wrong.
-       2. Pack: 3 or 5 tins, with the price per pouch (perPouch, 13c).
-       3. Plan: Subscribe, with how often as one <select> and, on 5 tins,
-          the free tin in box 2 as one swap button; or One time.
+       1. Flavor: three tiles, Crispy Mint | Black Cherry | Mix both. A
+          flavor puts every tin in it; Mix both opens the mixer, a [− n +]
+          stepper a flavor. The steppers are linked: one more of one is one
+          fewer of the other (the 13c sheet's rule), so the counts always add
+          up to the pack and there is nothing to get wrong.
+       2. Pack: 3 or 5 tins, the one-time price struck on Subscribe.
+       3. Plan: Subscribe, with how often as three segments and, on 5
+          tins, the free tin in box 2 and its flavor (two segments); or One
+          time.
 
      The flavor the box is mostly in leads: it sets <body data-sku>, which
      paints the gallery stage, the buttons and every selected edge (CSS
@@ -2145,14 +2147,14 @@
       var every = one('[data-every]');
       var ui = {
         mixToggle: one('[data-mix-toggle]'), mixBodies: $$('[data-mix-body]', order), hint: one('[data-every-hint]'),
-        bonusLine: one('[data-bonus-line]'), bonusSwap: one('[data-bonus-swap]'), bonusName: one('[data-bonus-name]'),
-        bonusPre: one('[data-bonus-pre]'), bonusPost: one('[data-bonus-post]'),
+        bonusLine: one('[data-bonus-line]'), bonusPre: one('[data-bonus-pre]'),
         btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
         tlink: one('.sum__tlink')
       };
       var pps = $$('[data-pp]', order);
       var picks = $$('[data-pick]');   // the tiles, and the gallery's last frame
+      var bonusIns = $$('input[name="o-bonus"]', order);
       var form = $('.order__form', order);
       var go = one('[data-order-go]');
       /* The sticky mobile bar (2b) stands in for this box once it has left
@@ -2161,7 +2163,7 @@
       var barK = bar && $('[data-bar-k]', bar), barV = bar && $('[data-bar-v]', bar);
       var barBtn = bar && $('[data-bar-btn]', bar);
 
-      /* 1. Flavor: the tiles and their steppers. */
+      /* 1. Flavor: the three tiles, and the mixer's steppers. */
       var rows = {};
       $$('[data-mix]', order).forEach(function (row) {
         var k = row.dataset.mix;
@@ -2190,19 +2192,16 @@
         changed();
         track('flavor_changed', snap(order.contains(b) ? 'tile' : 'gallery'));
       });
-      /* Mix flavors: the steppers open under the tiles, the pack split
-         toward the lead flavor (5 is 3 + 2). "One flavor" puts every tin
-         back in the lead flavor. Open on arrival when the link is mixed. */
+      /* Mix both: the mixer opens under the tiles, the pack split toward
+         the lead flavor (5 is 3 + 2, 3 is 2 + 1). A flavor tile closes it
+         again. Open on arrival when the link is mixed. */
       var mixOpen = st.mint > 0 && st.cherry > 0;
       if (ui.mixToggle) {
         ui.mixToggle.addEventListener('click', function () {
+          if (mixOpen) return;
           var tins = SHOP_PRICES[st.pack].tins, k = lead();
-          mixOpen = !mixOpen;
-          if (mixOpen && !(st.mint && st.cherry) && tins > 1) {
-            st[k] = Math.ceil(tins / 2); st[otherOf(k)] = tins - st[k];
-          } else if (!mixOpen) {
-            st[k] = tins; st[otherOf(k)] = 0;
-          }
+          mixOpen = true;
+          if (!(st.mint && st.cherry) && tins > 1) { st[k] = Math.ceil(tins / 2); st[otherOf(k)] = tins - st[k]; }
           changed();
           track('flavor_changed', snap('mix'));
         });
@@ -2258,13 +2257,15 @@
           track('frequency_selected', snap());
         });
       }
-      if (ui.bonusSwap) {
-        ui.bonusSwap.addEventListener('click', function () {
-          st.bonus = otherOf(st.bonus); st.bonusChosen = true;
+      /* The free tin's flavor: two segments. */
+      bonusIns.forEach(function (r) {
+        r.addEventListener('change', function () {
+          if (!r.checked || !flavorOf(r.value) || r.value === st.bonus) return;
+          st.bonus = r.value; st.bonusChosen = true;
           changed();
           track('bonus_flavor_selected', snap());
         });
-      }
+      });
       if (ui.tlink && ui.terms) {
         ui.tlink.addEventListener('click', function () {
           var open = ui.terms.hidden;
@@ -2296,11 +2297,18 @@
         node.setAttribute('aria-hidden', on ? 'true' : 'false');
       }
       /* A fold (CSS 17f) closes to nothing and takes its controls out of
-         the tab order. */
+         the tab order. Once open it stops clipping (.is-open, after its
+         240ms), so a ring or an edge at its border shows whole. */
       function shut(node, on) {
         if (!node) return;
+        var wasOpen = !node.classList.contains('is-shut');
         node.classList.toggle('is-shut', on);
         setInert(node, on);
+        clearTimeout(node.zOpenT);
+        if (on) { node.classList.toggle('is-open', false); return; }
+        if (wasOpen && node.classList.contains('is-open')) return;
+        if (reduced || !order.classList.contains('is-live')) node.classList.add('is-open');
+        else node.zOpenT = setTimeout(function () { node.classList.add('is-open'); }, 260);
       }
       /* A segmented control's thumb (CSS 17f .seg) slides to segment i. */
       function seg(node, i) {
@@ -2370,14 +2378,10 @@
         /* The free tin: 5-tin subscriptions only, in box FREE_TIN_BOX. */
         var freeN = freeTins(st.pack, 'sub');
         if (ui.bonusLine) ui.bonusLine.hidden = !freeN;
-        if (ui.bonusPre) ui.bonusPre.textContent = 'Box ' + FREE_BOX + ' includes ' + (freeN > 1 ? freeN + ' free' : 'a free');
-        if (ui.bonusPost) ui.bonusPost.textContent = freeN > 1 ? 'tins.' : 'tin.';
-        put(ui.bonusName, NAMES[st.bonus]);
-        if (ui.bonusSwap) {
-          ui.bonusSwap.setAttribute('aria-label', 'Free tin flavor: ' + NAMES[st.bonus] + '. Switch to ' + NAMES[otherOf(st.bonus)] + '.');
-        }
+        if (ui.bonusPre) ui.bonusPre.textContent = (freeN > 1 ? freeN + ' free tins' : 'Free tin') + ' in box ' + FREE_BOX;
+        bonusIns.forEach(function (r, i) { r.checked = r.value === st.bonus; if (r.checked) seg(r.closest('.seg'), i); });
 
-        /* Flavor tiles: counts, stepper limits, which one leads. */
+        /* The mixer: counts, stepper limits, which flavor leads. */
         ['mint', 'cherry'].forEach(function (k) {
           var other = otherOf(k);
           if (!rows[k]) return;
@@ -2387,14 +2391,17 @@
           rows[k].row.classList.toggle('is-lead', k === k0);
           rows[k].row.classList.toggle('is-in', st[k] > 0);
         });
+        /* The tiles: a flavor is pressed when every tin is in it (and, in
+           the buy box, the mixer is shut); Mix both while the mixer is open.
+           The gallery's Pick buttons follow the box alone. */
         picks.forEach(function (b) {
-          b.setAttribute('aria-pressed', st[flavorOf(b.dataset.pick)] === tins ? 'true' : 'false');
+          var all = st[flavorOf(b.dataset.pick)] === tins;
+          b.setAttribute('aria-pressed', all && !(mixOpen && order.contains(b)) ? 'true' : 'false');
         });
-        /* Mix mode: the steppers under the tiles, and the toggle's words. */
         order.classList.toggle('is-mix', mixOpen);
         ui.mixBodies.forEach(function (n) { shut(n, !mixOpen); });
         if (ui.mixToggle) {
-          ui.mixToggle.textContent = mixOpen ? 'One flavor' : 'Mix flavors';
+          ui.mixToggle.setAttribute('aria-pressed', mixOpen ? 'true' : 'false');
           ui.mixToggle.setAttribute('aria-expanded', mixOpen ? 'true' : 'false');
         }
 
@@ -2666,20 +2673,26 @@
          really lifts as the knob passes 02:30. Longer jumps cut: the stage
          dips for 160ms, lands 1:30 short and eases in, while the ruler
          travels the whole way and the colors cross-fade.
-       - Drag on the tin turns it (on a touch screen only sideways, so the
-         page still scrolls). A tap moves on a frame.
+       - With a mouse, drag on the tin turns it and a click moves on a
+         frame. On a touch screen a sideways swipe runs the playhead under
+         the finger, one stage width a frame, and lets go on the nearest
+         frame (a flick goes on one); an upward or downward one scrolls the
+         page, and a tap does nothing.
        - The buy box: a flavor pick spins the tin round to the new flavor; a
          change of mix, pack, plan or free tin glides to Your box, where the
-         stack shows the change. Frequency changes only the words.
+         stack shows the change, while at least half the stage is on screen
+         (on a phone, where the buy box is under the gallery, it stays put).
+         Frequency changes only the words.
        - Once a session: a peek (the knob runs to 02:00 and back, so the
-         lid cracks open) and a "Drag to turn" pill.
+         lid cracks open; not on a touch screen) and a "Drag to turn" pill
+         ("Swipe" on a touch screen).
      The poster on frame 1 is the 3D scene's own first frame, so the
      hand-over happens on the same pixels. A failed load or a lost WebGL
      context puts the strip back, on the same frame.
 
      Reduced motion: no peek, no sway, no run; every jump is instant.
      Analytics: `gallery_slide` { slide, name, via } for each frame settled
-     on (via: scroll, mark, key, scrub, drag, tap, order); `gallery_3d`
+     on (via: scroll, mark, key, scrub, drag, swipe, tap, order); `gallery_3d`
      { status: ready | fallback | lost | off, ms since navigation } (off: no
      WebGL2 or only a software one, Save-Data, 2g or ?no3d);
      `gallery_turn` { slide } the first time the tin is turned.
@@ -2698,6 +2711,7 @@
       var BOX = Math.max(0, slides.indexOf(document.getElementById('g-box')));
       var cur = -1, settled = 0, via = null, raf = 0, timer = 0, held = false;
       var mode = 'strip', view = null, want3d = false;
+      var coarse = window.matchMedia('(pointer: coarse)').matches;
       var P = 0, V = 0, aim = 0;   // 3D: the playhead, what the stage shows, the frame it is going to
 
       function mmss(sec) {
@@ -3105,7 +3119,12 @@
         if (!p0 || mode !== '3d' || held) return;
         var pick = d.lead !== p0.lead && (!d.mint || !d.cherry) && d.tins === p0.tins;
         var moved = d.tins !== p0.tins || d.mint !== p0.mint || d.cherry !== p0.cherry || d.bonus !== p0.bonus || d.mode !== p0.mode;
-        if (moved && !pick) go(BOX, 'order');
+        if (moved && !pick && seen) go(BOX, 'order');
+      }
+      /* Is the stage on screen (half of it at least)? */
+      var seen = true;
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (es) { seen = es[es.length - 1].intersectionRatio >= .5; }, { threshold: [0, .5, 1] }).observe(stage);
       }
       document.addEventListener('zelyte:order', function (e) { order(e.detail); });
       if (typeof orderNow === 'function') order(orderNow());
@@ -3178,6 +3197,7 @@
             labels: $$('#g-pouch .gal__call'),
             chip: $('[data-gl-chip]', gal),
             onTap: function () { go(here() >= N - 1 ? 0 : here() + 1, 'tap'); },
+            onSwipe: swipe,
             onTurn: function () { hint(false); track('gallery_turn', { slide: cur + 1 }); },
             onLost: function () { fallback('lost'); }
           });
@@ -3188,6 +3208,29 @@
           view = v;
           calm(enter);
         }, function () { fallback('fallback'); });
+      }
+      /* A swipe on the 3D stage (touch only, stage.js): the playhead
+         follows the finger, one stage width a frame; on release it settles
+         on the nearest frame, or one on for a flick or a drag past 18% of
+         the stage. */
+      var sw = null;
+      function swipe(phase, dx, v) {
+        if (mode !== '3d') return;
+        var w = stage.clientWidth || 1, step = 1 / (N - 1);
+        if (phase === 'start') {
+          stop(); hint(false);
+          held = true; sw = { p0: P, i0: Math.round(P * (N - 1)) };
+          gal.classList.add('is-scrub');
+          return;
+        }
+        if (!sw) return;
+        if (phase === 'move') { P = V = clamp(sw.p0 - dx / w * step, 0, 1); later(); return; }
+        var i = Math.round(P * (N - 1));
+        var flick = Math.abs(v) > .35, far = Math.abs(dx) > w * .18;
+        if (i === sw.i0 && (flick || far)) i = sw.i0 + ((flick ? v : dx) > 0 ? -1 : 1);
+        sw = null; held = false;
+        gal.classList.remove('is-scrub');
+        go(clamp(i, 0, N - 1), 'swipe');
       }
       /* Hand over between gestures, never in the middle of a swipe. */
       function calm(fn) {
@@ -3206,7 +3249,7 @@
         draw(null);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (view) view.resize(); });
         track('gallery_3d', { status: 'ready', ms: ms() });
-        if (!reduced && i === 0 && once('peek')) {
+        if (!reduced && !coarse && i === 0 && once('peek')) {
           peekT = setTimeout(function () {
             glide(.08, null, true, function () {
               peekT = setTimeout(function () { glide(0, null, true, function () { hint(true); }); }, 240);

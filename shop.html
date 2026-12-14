@@ -239,7 +239,7 @@
               </figure>
 
             </div>
-            <p class="gal__hint" data-gl-hint aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M6 6.5 2.5 10 6 13.5M14 6.5l3.5 3.5-3.5 3.5M3 10h14"/></svg>Drag to turn</p>
+            <p class="gal__hint" data-gl-hint aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M6 6.5 2.5 10 6 13.5M14 6.5l3.5 3.5-3.5 3.5M3 10h14"/></svg><span class="gal__hint-fine">Drag to turn</span><span class="gal__hint-touch">Swipe</span></p>
           </div>
           <!-- The timecode: on the stage's top left from 600px, a caption
                line under it on a phone. -->
@@ -281,40 +281,48 @@
             <li><b>0</b> sugar</li>
           </ul>
 
-          <!-- FLAVOR. A tile puts every tin in that flavor. "Mix flavors"
-               opens a stepper under each tile; one more of one is one fewer
-               of the other, so the counts always add up to the pack. -->
+          <!-- FLAVOR. Three tiles: a flavor puts every tin in it; Mix both
+               opens the mixer under them, a stepper a flavor, the pack split
+               3 + 2 to start. One more of one is one fewer of the other, so
+               the counts always add up to the pack. -->
           <fieldset class="buy__step">
             <legend class="buy__k">Flavor</legend>
-            <button class="buy__more" type="button" data-mix-toggle aria-expanded="false">Mix flavors</button>
-            <div class="fls">
-              <div class="fl is-lead is-in" data-mix="mint">
-                <button class="fl__pick" type="button" data-pick="mint" aria-pressed="true">
-                  <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" decoding="async"></span>
-                  <span class="fl__name" id="mix-mint">Crispy Mint<span class="visually-hidden">. Choose for every tin.</span></span>
-                </button>
-                <div class="fold is-shut" data-mix-body inert aria-hidden="true"><div class="fold__in">
+            <div class="fls" role="group" aria-label="Flavor">
+              <button class="fl" type="button" data-pick="mint" aria-pressed="true">
+                <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" decoding="async"></span>
+                <span class="fl__name">Crispy Mint<span class="visually-hidden">, every tin</span></span>
+              </button>
+              <button class="fl" type="button" data-pick="cherry" aria-pressed="false">
+                <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" decoding="async"></span>
+                <span class="fl__name">Black Cherry<span class="visually-hidden">, every tin</span></span>
+              </button>
+              <button class="fl fl--mix" type="button" data-mix-toggle aria-pressed="false" aria-expanded="false" aria-controls="mixer">
+                <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" decoding="async"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" decoding="async"></span>
+                <span class="fl__name">Mix both</span>
+              </button>
+            </div>
+            <div class="fold is-shut" id="mixer" data-mix-body inert aria-hidden="true"><div class="fold__in">
+              <div class="mixer">
+                <div class="mixer__row is-lead is-in" data-mix="mint">
+                  <span class="mixer__dot" aria-hidden="true"></span>
+                  <span class="mixer__name" id="mix-mint">Crispy Mint</span>
                   <span class="fl__ctl">
                     <button class="fl__btn" type="button" data-step="-1" aria-label="One less Crispy Mint">&#8722;</button>
                     <output class="fl__n" aria-labelledby="mix-mint" aria-live="polite">5</output>
                     <button class="fl__btn" type="button" data-step="1" aria-label="One more Crispy Mint" disabled>+</button>
                   </span>
-                </div></div>
-              </div>
-              <div class="fl" data-mix="cherry">
-                <button class="fl__pick" type="button" data-pick="cherry" aria-pressed="false">
-                  <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" decoding="async"></span>
-                  <span class="fl__name" id="mix-cherry">Black Cherry<span class="visually-hidden">. Choose for every tin.</span></span>
-                </button>
-                <div class="fold is-shut" data-mix-body inert aria-hidden="true"><div class="fold__in">
+                </div>
+                <div class="mixer__row" data-mix="cherry">
+                  <span class="mixer__dot" aria-hidden="true"></span>
+                  <span class="mixer__name" id="mix-cherry">Black Cherry</span>
                   <span class="fl__ctl">
                     <button class="fl__btn" type="button" data-step="-1" aria-label="One less Black Cherry" disabled>&#8722;</button>
                     <output class="fl__n" aria-labelledby="mix-cherry" aria-live="polite">0</output>
                     <button class="fl__btn" type="button" data-step="1" aria-label="One more Black Cherry">+</button>
                   </span>
-                </div></div>
+                </div>
               </div>
-            </div>
+            </div></div>
           </fieldset>
 
           <!-- PACK. paintPack (main.js 13c) strikes the same pack's one-time
@@ -339,8 +347,8 @@
           </fieldset>
 
           <!-- PLAN. Subscribe or One time. Subscribe opens how often (best
-               fit first) and, on 5 tins, the free tin in box 2: one tap
-               swaps its flavor. -->
+               fit first) and, on 5 tins, the free tin in box 2 with its
+               flavor. -->
           <fieldset class="buy__step plan" data-plan>
             <legend class="buy__k">Plan</legend>
             <div class="seg">
@@ -356,9 +364,13 @@
                     <label class="seg__opt"><input class="seg__in" type="radio" name="o-every" value="3"><span>3 months</span></label>
                   </div>
                   <p class="plan__line" data-every-hint>About 1–2 pouches a day.</p>
-                  <p class="plan__line" data-bonus-line><span data-bonus-pre>Box 2 includes a free</span>
-                    <button class="plan__swap" type="button" data-bonus-swap aria-label="Free tin flavor: Black Cherry. Switch to Crispy Mint."><span data-bonus-name>Black Cherry</span><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5"/></svg></button>
-                    <span data-bonus-post>tin.</span></p>
+                  <div class="bonus" data-bonus-line>
+                    <span class="bonus__k" id="bonus-k" data-bonus-pre>Free tin in box 2</span>
+                    <div class="seg seg--sm bonus__seg" role="radiogroup" aria-labelledby="bonus-k">
+                      <label class="seg__opt"><input class="seg__in" type="radio" name="o-bonus" value="mint"><span><i class="bonus__dot bonus__dot--mint" aria-hidden="true"></i>Crispy Mint</span></label>
+                      <label class="seg__opt"><input class="seg__in" type="radio" name="o-bonus" value="cherry" checked><span><i class="bonus__dot bonus__dot--cherry" aria-hidden="true"></i>Black Cherry</span></label>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
