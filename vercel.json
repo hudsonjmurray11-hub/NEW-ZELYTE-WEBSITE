@@ -8,6 +8,8 @@
     { "source": "/signup.html", "destination": "/", "permanent": true },
     { "source": "/forgot.html", "destination": "/", "permanent": true },
     { "source": "/reset.html", "destination": "/", "permanent": true },
-    { "source": "/welcome.html", "destination": "/", "permanent": true }
+    { "source": "/welcome.html", "destination": "/", "permanent": true },
+    { "source": "/crispy-mint.html", "destination": "/shop.html?flavor=crispy-mint", "permanent": true },
+    { "source": "/black-cherry.html", "destination": "/shop.html?flavor=black-cherry", "permanent": true }
   ]
 }

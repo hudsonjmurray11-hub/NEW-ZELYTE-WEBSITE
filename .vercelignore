@@ -8,3 +8,5 @@ BLACKCHERRY.png
 # Sources for assets/scroll/{cherry,mint}/ (the product pages' reels); ~16 MB each, never loaded.
 zelyte-scroll.mp4
 crispymint-scroll.mp4
+# Build-time tools for the 3D stage (assets/3d/ is what ships).
+tools/

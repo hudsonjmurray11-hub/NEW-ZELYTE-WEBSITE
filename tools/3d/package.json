@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Build-time tools for the product page's 3D stage (assets/3d/). Never deployed. Exact versions, no lockfile: npm install (or --offline from a warm cache).",
+  "scripts": {
+    "pack": "node pack.mjs",
+    "check": "node check.mjs",
+    "build": "node build.mjs",
+    "posters": "node posters.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "esbuild": "0.25.12",
+    "meshoptimizer": "1.2.0",
+    "playwright-core": "1.61.1",
+    "sharp": "0.35.5",
+    "three": "0.187.0"
+  }
+}

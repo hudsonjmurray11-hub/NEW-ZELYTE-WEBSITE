@@ -117,7 +117,7 @@
 </div>
 
 <main id="main">
-<!-- Seven cards, all children of .stack so each one can stick and the next
+<!-- Eight cards, all children of .stack so each one can stick and the next
      slides over it. main.js section 7 adds .is-pin (position:sticky) only to
      a card that fits the viewport; a taller card scrolls normally, so nothing
      is ever hidden under the card after it. No spacer height anywhere. -->
@@ -140,7 +140,36 @@
     </div>
   </section>
 
-  <!-- ============ 2 HOW TO USE IT ============ -->
+  <!-- ============ 2 THE TWO FLAVORS ============
+       A black card with just the two flavor tiles, each linking to the shop
+       with its flavor chosen. Packs and prices live on shop.html. From 768 up
+       the tiles fill the height left under the heading, so the card is one
+       screen tall and pins like the others (main.js section 7). -->
+  <section class="stack__card is-dark" id="packs" aria-labelledby="packs-h">
+    <div class="wrap reveal">
+        <h2 class="display" id="packs-h">Two flavors.</h2>
+        <div class="flavors__grid">
+          <a class="sku sku--mint" href="shop.html?flavor=crispy-mint">
+            <img class="sku__img" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
+            <div class="sku__txt">
+              <h3 class="sku__name">Crispy Mint</h3>
+              <p class="sku__desc">Cool and clean.</p>
+              <span class="sku__go">See Crispy Mint <span aria-hidden="true">&rarr;</span></span>
+            </div>
+          </a>
+          <a class="sku sku--cherry" href="shop.html?flavor=black-cherry">
+            <img class="sku__img" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
+            <div class="sku__txt">
+              <h3 class="sku__name">Black Cherry</h3>
+              <p class="sku__desc">Dark and tart.</p>
+              <span class="sku__go">See Black Cherry <span aria-hidden="true">&rarr;</span></span>
+            </div>
+          </a>
+        </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 HOW TO USE IT ============ -->
   <section class="stack__card is-dark" id="how" aria-labelledby="how-h">
     <div class="wrap reveal">
       <div class="how__head">
@@ -165,7 +194,7 @@
     </div>
   </section>
 
-  <!-- ============ 3 WHAT'S IN ONE POUCH ============ -->
+  <!-- ============ 4 WHAT'S IN ONE POUCH ============ -->
   <section class="stack__card" id="inside" aria-labelledby="form-h">
     <div class="wrap reveal">
         <h2 class="display" id="form-h">What's in one pouch</h2>
@@ -182,7 +211,7 @@
     </div>
   </section>
 
-  <!-- ============ 4 WHY A POUCH ============ -->
+  <!-- ============ 5 WHY A POUCH ============ -->
   <section class="stack__card is-dark" id="why" aria-labelledby="why-h">
     <div class="wrap reveal">
         <h2 class="display" id="why-h">Why a pouch instead of a drink</h2>
@@ -195,61 +224,7 @@
     </div>
   </section>
 
-  <!-- ============ 5 FLAVORS AND PACKS ============
-       One buy box. The card carries the purchase option as a class
-       (.is-mode-one / .is-mode-sub) and CSS shows the matching price, so
-       with JavaScript off the one-time prices still show. -->
-  <section class="stack__card is-mode-sub" id="packs" aria-labelledby="packs-h">
-    <div class="wrap reveal">
-        <h2 class="display" id="packs-h">Two flavors. Pick your pack.</h2>
-        <div class="flavors__grid">
-          <a class="sku sku--mint" href="crispy-mint.html">
-            <img class="sku__img" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
-            <div class="sku__txt">
-              <h3 class="sku__name">Crispy Mint</h3>
-              <p class="sku__desc">Cool and clean.</p>
-              <span class="sku__go">See Crispy Mint <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-          <a class="sku sku--cherry" href="black-cherry.html">
-            <img class="sku__img" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
-            <div class="sku__txt">
-              <h3 class="sku__name">Black Cherry</h3>
-              <p class="sku__desc">Dark and tart.</p>
-              <span class="sku__go">See Black Cherry <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-        </div>
-
-        <!-- Each pack is a radio card: the transparent radio covers the card, so
-             a click or tap anywhere on it selects it; the CTA sits above it.
-             5 tins starts selected. main.js section 12c mirrors the choice in
-             .is-picked for browsers without :has(). Subscribe prices only:
-             each button opens shop.html with that pack, Subscribe and its
-             best-fit frequency (main.js, after the 13c offer helpers); One
-             time is chosen there. -->
-        <div class="packs" role="radiogroup" aria-labelledby="packs-h">
-          <div class="pack">
-            <input class="pack__in" type="radio" name="pack" id="pick-3" value="pro" aria-labelledby="pack-3 save-3">
-            <span class="pack__dot" aria-hidden="true"></span>
-            <h3 class="pack__n" id="pack-3"><span class="pack__k">3 tins:</span> <s class="pack__was" data-was hidden></s> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></h3>
-            <span class="pack__chips"><span class="pack__save" id="save-3" data-save hidden></span><span class="pack__tag" data-freeship>Free shipping</span></span>
-            <a class="btn pack__btn" data-cta data-pack="pro" aria-describedby="pack-3"></a>
-          </div>
-          <div class="pack is-picked">
-            <input class="pack__in" type="radio" name="pack" id="pick-5" value="elite" aria-labelledby="pack-5 tag-5 save-5" checked>
-            <span class="pack__dot" aria-hidden="true"></span>
-            <h3 class="pack__n" id="pack-5"><span class="pack__k">5 tins:</span> <s class="pack__was" data-was hidden></s> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></h3>
-            <span class="pack__chips"><span class="pack__save" id="save-5" data-save hidden></span><span class="pack__tag" id="tag-5" data-freeship>Free shipping</span></span>
-            <a class="btn pack__btn" data-cta data-pack="elite" aria-describedby="pack-5"></a>
-          </div>
-        </div>
-        <p class="packs__line packs__refund">Not for you? Email us within 30 days and we'll refund your first order.</p>
-        <p class="packs__line">Mix flavors however you want. <span data-cfg="SHIPPING_LINE"></span></p>
-    </div>
-  </section>
-
-  <!-- ============ 5b HOW ZELYTE COMPARES ============
+  <!-- ============ 6 HOW ZELYTE COMPARES ============
        A scorecard against ZALT, Wip and Ultra. Every number is filled by
        main.js section 13e: competitors from competitors.js (sources and
        dates there and in README "Comparison"), ZELYTE from config.js and
@@ -311,11 +286,11 @@
                 <td data-brand="Ultra" data-cmp="ultra:perCan"></td>
               </tr>
               <tr class="cmp__main">
-                <th scope="row"><span class="cmp__k">Price for both</span><span class="cmp__cap">Per serving</span></th>
-                <td class="is-us" data-brand="ZELYTE"><span class="cmp__p"><span class="m-sub" data-cmp="us:both:sub"></span><span class="m-one" data-cmp="us:both:one"></span></span><small>One pouch</small></td>
-                <td data-brand="ZALT"><span class="cmp__p"><span class="m-sub" data-cmp="zalt:both:sub"></span><span class="m-one" data-cmp="zalt:both:one"></span></span><small data-cmp="zalt:pair"></small></td>
-                <td data-brand="Wip"><span class="cmp__p"><span class="m-sub" data-cmp="wip:both:sub"></span><span class="m-one" data-cmp="wip:both:one"></span></span><small data-cmp="wip:pair"></small></td>
-                <td data-brand="Ultra"><span class="cmp__p"><span class="m-sub" data-cmp="ultra:both:sub"></span><span class="m-one" data-cmp="ultra:both:one"></span></span><small data-cmp="ultra:pair"></small></td>
+                <th scope="row"><span class="cmp__k">Price per pouch</span><span class="cmp__cap">One pouch of each brand</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span class="cmp__p"><span class="m-sub" data-cmp="us:sub"></span><span class="m-one" data-cmp="us:one"></span></span></td>
+                <td data-brand="ZALT"><span class="cmp__p"><span class="m-sub" data-cmp="zalt:sub"></span><span class="m-one" data-cmp="zalt:one"></span></span></td>
+                <td data-brand="Wip"><span class="cmp__p"><span class="m-sub" data-cmp="wip:sub"></span><span class="m-one" data-cmp="wip:one"></span></span></td>
+                <td data-brand="Ultra"><span class="cmp__p"><span class="m-sub" data-cmp="ultra:sub"></span><span class="m-one" data-cmp="ultra:one"></span></span></td>
               </tr>
             </tbody>
           </table>
@@ -328,22 +303,21 @@
     </div>
   </section>
 
-  <!-- ============ 6 FOUNDER ============ -->
+  <!-- ============ 7 FOUNDER ============ -->
   <section class="stack__card is-dark" id="founder" aria-labelledby="founder-h">
     <div class="wrap reveal founder">
         <img class="founder__img" src="assets/img/founder-rowing.webp" width="1104" height="736" alt="Hudson Murray mid-stroke in a racing shell on open water." loading="lazy" decoding="async">
         <div>
-        <h2 class="display" id="founder-h">Started by a college athlete</h2>
+        <h2 class="display" id="founder-h">Started by a high school athlete</h2>
         <figure class="founder__quote">
           <blockquote><p>&#8220;I rowed in high school. Halfway through a race your mouth is dry and there's nothing you can do about it, because you can't put the oars down to drink. I wanted something I could put in before the start and forget about. Nobody made it, so I did.&#8221;</p></blockquote>
           <figcaption>Hudson Murray, founder</figcaption>
         </figure>
-        <p class="founder__line">Winner of Pitch George at George Washington University, November 2025.</p>
         </div>
       </div>
   </section>
 
-  <!-- ============ 7 QUESTIONS + FINAL SIGN-UP ============ -->
+  <!-- ============ 8 QUESTIONS + FINAL SIGN-UP ============ -->
   <section class="stack__card" id="faq" aria-labelledby="faq-h">
     <div class="wrap reveal">
         <h2 class="display" id="faq-h">Questions</h2>

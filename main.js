@@ -15,7 +15,9 @@
      3. Loader                        13. Email capture
      4. Reveals                       13b. Waitlist popup
      5. Mobile menu + accordion       13c. Pack sheet + checkout
-                                      13d. The order builder
+                                      13d. The buy box
+                                      13e. How ZELYTE compares
+                                      13f. The gallery
    ========================================================================== */
 (function () {
   'use strict';
@@ -239,9 +241,17 @@
      that gets both label and target; [data-cta-label] gets the label only (the
      submit buttons); [data-cfg="KEY"] shows that value.
 
-     An #anchor target that is not on this page is on the homepage. On a page
-     that has the order builder (shop.html and the flavor pages), every CTA
-     goes to the builder on that page instead.
+     An #anchor target that is not on this page is on the homepage. On the
+     page that has the buy box (shop.html), every CTA goes to it instead.
+
+     A [data-cfg] element may carry its value as authored text, so the page
+     reads right without JS (shop.html authors every price and the ship
+     date). Like 1b, on localhost an authored value that disagrees with
+     config.js is reported, then replaced.
+
+     [data-sales="closed"|"open"] shows only while SALES_OPEN says so: the
+     product page's "No payment today" note and its FAQ answer. The closed
+     one is authored visible, the open one hidden.
      ---------------------------------------------------------------------- */
   var CFG = window.ZELYTE_CONFIG || {};
 
@@ -250,7 +260,17 @@
     var h = String(CFG.CTA_HREF || '');
     return h.charAt(0) === '#' && !document.getElementById(h.slice(1)) ? '/' + h : h;
   }
-  $$('[data-cfg]').forEach(function (n) { n.textContent = CFG[n.dataset.cfg] || ''; });
+  $$('[data-cfg]').forEach(function (n) {
+    var key = n.dataset.cfg, value = CFG[key] == null ? '' : String(CFG[key]);
+    var authored = n.textContent.trim();
+    if (DEV && authored && value && authored !== value && window.console) {
+      console.warn('[ZELYTE config] markup says "' + authored + '" but config.js says "' + value + '" for ' + key + '. Fix the markup.');
+    }
+    n.textContent = value;
+  });
+  $$('[data-sales]').forEach(function (n) {
+    n.hidden = (n.dataset.sales === 'open') !== (CFG.SALES_OPEN === true);
+  });
   $$('[data-cta],[data-cta-label]').forEach(function (n) { n.textContent = CFG.CTA_LABEL || ''; });
   $$('[data-cta]').forEach(function (n) { n.setAttribute('href', ctaHref()); });
 
@@ -264,13 +284,13 @@
   if (window.ResizeObserver && nav) new ResizeObserver(measureNav).observe(nav);
 
 
-  /* CTA links (nav, sticky bar, homepage packs and the rest). The order
-     builder's own buttons and its sticky bar report with the full selection
-     from section 13d instead. */
+  /* CTA links (nav, sticky bar and the rest). The order builder's own
+     buttons and its sticky bar report with the full selection from section
+     13d instead. */
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[data-cta],#packs a[data-pack],.cta-bar .btn');
-    if (!a || a.closest('.cta-bar--order')) return;
-    var where = a.closest('.cta-bar') ? 'bar' : a.closest('#nav') ? 'nav' : a.closest('#packs') ? 'packs'
+    var a = e.target.closest && e.target.closest('a[data-cta],.cta-bar .btn');
+    if (!a || a.closest('.cta-bar--buy')) return;
+    var where = a.closest('.cta-bar') ? 'bar' : a.closest('#nav') ? 'nav'
       : (a.closest('section[id]') || { id: 'page' }).id;
     var d = { where: where, href: a.getAttribute('href') || '', page: location.pathname };
     if (a.dataset.pack) d.pack = a.dataset.pack;
@@ -281,19 +301,24 @@
      Below 820 the stylesheet hides .nav__cta and shows #cta-bar instead. The
      bar is on screen only while no other CTA is: an IntersectionObserver
      tracks every [data-cta] and [data-cta-label] outside the bar, plus the
-     footer, and the bar shows when none of them is in view. No scroll
-     listener.
+     footer, and the bar shows when none of them is in view.
+
+     On the product page ([data-buybox], shop.html) the bar stands in for
+     the buy box itself, so it watches only the buy box and the footer: it
+     shows once the whole buy box has left the screen and hides over the
+     footer. Nothing is pinned there, so no hit-test and no scroll listener.
 
      Nothing here reads window.innerWidth. Above 820 the bar is display:none
      and toggling a class on it costs nothing.
      ---------------------------------------------------------------------- */
   var ctaBar = $('#cta-bar');
+  var buyBox = $('[data-buybox]');
   if (ctaBar && 'IntersectionObserver' in window) {
     var inView = new Set();
-    var watched = $$('[data-cta],[data-cta-label],.footer').filter(function (n) {
-      return !ctaBar.contains(n);
+    var watched = (buyBox ? [buyBox, $('.footer')] : $$('[data-cta],[data-cta-label],.footer')).filter(function (n) {
+      return n && !ctaBar.contains(n);
     });
-    var barBtn = $('a,button', ctaBar);
+    var barBtn = $('a.btn,button.btn', ctaBar) || $('a,button', ctaBar);
     var setBar = function (on) {
       ctaBar.classList.toggle('is-on', on);
       /* Out of the tab order and the accessibility tree while it is off. */
@@ -301,6 +326,16 @@
       if (barBtn) barBtn.tabIndex = on ? 0 : -1;
     };
     setBar(false);
+  }
+  if (ctaBar && buyBox && 'IntersectionObserver' in window) {
+    var buyIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target);
+      });
+      setBar(inView.size === 0);
+    });
+    watched.forEach(function (n) { buyIO.observe(n); });
+  } else if (ctaBar && 'IntersectionObserver' in window) {
     /* On the homepage a card can stick while the next one slides over it,
        and an IntersectionObserver does not know a covered element from a
        visible one. So each element the observer reports as in view is also
@@ -781,8 +816,12 @@
 
 
   /* 8b. THE REEL: the tin opens as you scroll -------------------------------
-     Both product pages, under the order builder. #reel says where its frames
-     live and which frame is the last clean one (data-frames, data-last).
+     UNUSED since the flavor pages became the one product page: no page has
+     #reel now, so this never runs (the gallery, 13f, plays a short run of
+     the same footage). Kept until it is brought back or deleted.
+     It was: both product pages, under the order builder. #reel says where
+     its frames live and which frame is the last clean one (data-frames,
+     data-last).
 
      Frames, not <video>: setting currentTime on scroll is choppy on desktop
      and close to broken on iOS. The clip ships as square AVIF stills in
@@ -1040,9 +1079,10 @@
 
 
   /* 12c. PICK A PACK ----------------------------------------------------------
-     The packs are radio cards (index.html). This mirrors the checked radio in
-     .is-picked, which styles.css uses alongside :has() so older browsers
-     still highlight the choice, and selects a pack when its CTA is used. */
+     The packs are radio cards (shop.html's buy box). This mirrors the checked
+     radio in .is-picked, which styles.css uses alongside :has() so older
+     browsers still highlight the choice, and selects a pack when its CTA is
+     used. */
   var packIns = $$('.pack__in');
   function syncPacks() {
     packIns.forEach(function (r) { r.closest('.pack').classList.toggle('is-picked', r.checked); });
@@ -1053,8 +1093,6 @@
     if (btn) btn.addEventListener('click', function () { r.checked = true; syncPacks(); });
   });
   syncPacks();
-
-  var packCard = $('#packs');
 
 
   /* 13. EMAIL CAPTURE =====================================================
@@ -1525,6 +1563,8 @@
   /* The savings basis: one tin at the 3-tin one-time price ($11). */
   function tinBase() { var b = SHOP_PRICES.pro; return b.one > 0 ? b.one / b.tins : 0; }
   function perTin(pack, mode) { return cents(packPrice(pack, mode) / SHOP_PRICES[pack].tins); }
+  /* The price of one pouch, shipping aside: $0.47 on a 5-tin subscription. */
+  function perPouch(pack, mode) { return cents(packPrice(pack, mode) / (SHOP_PRICES[pack].tins * POUCHES)); }
   function saveVsTin(pack, mode) {
     var s = cents(SHOP_PRICES[pack].tins * tinBase() - packPrice(pack, mode));
     return s > 0 ? s : 0;
@@ -1563,12 +1603,14 @@
       ' Skip, swap or cancel any time from your account, before your next renewal date.';
   }
 
-  /* PACK CARDS (homepage and order builder), all from config.js prices.
+  /* PACK CARDS (the buy box's), all from config.js prices.
      Subscribe strikes through the same pack's one-time price ([data-was]),
      the only price struck anywhere: one someone can actually pay for the
-     same tins. A SAVE $X chip ([data-save]) shows the saving against $11 a
-     tin, and the per-tin line ([data-vs]) says so: "$8.40 a tin vs $11 in
-     the 3-pack". The FREE SHIPPING chip ([data-freeship]) is 5 tins only. */
+     same tins. A card may also carry a SAVE $X chip ([data-save], the
+     saving against $11 a tin), a per-tin line ([data-vs]: "$8.40 a tin vs
+     $11 in the 3-pack") and a FREE SHIPPING chip ([data-freeship], 5 tins
+     only); each is painted only where it exists. The buy box today shows
+     the struck price alone. */
   function paintPack(packEl, pack, mode) {
     var p = SHOP_PRICES[pack], sub = mode === 'sub';
     var was = $('[data-was]', packEl), vs = $('[data-vs]', packEl), chip = $('[data-save]', packEl), ship = $('[data-freeship]', packEl);
@@ -1593,23 +1635,6 @@
     if (ship) ship.hidden = !shipsFree(pack);
   }
 
-  /* The homepage pack cards (#packs) always show the Subscribe price, and
-     each button opens the order page with that pack, Subscribe and its
-     best-fit frequency already chosen: /shop.html?pack=5&plan=sub&every=2. */
-  if (packCard) {
-    packIns.forEach(function (r) {
-      if (packCard.contains(r)) paintPack(r.closest('.pack'), r.value, 'sub');
-    });
-    var packBase = ctaHref();
-    if (packBase && packBase.charAt(0) !== '#') {
-      $$('[data-pack]', packCard).forEach(function (a) {
-        var tins = SHOP_PRICES[a.dataset.pack === 'pro' ? 'pro' : 'elite'].tins;
-        a.setAttribute('href', packBase + (packBase.indexOf('?') < 0 ? '?' : '&') +
-          'pack=' + tins + '&plan=sub&every=' + bestFit(tins));
-      });
-    }
-  }
-
   var salesOpen = CFG.SALES_OPEN === true;
   /* The sheet exists only where the order builder is (section 13d), and only
      with SALES_OPEN. The builder's Checkout button dispatches
@@ -1619,7 +1644,7 @@
   if (bundles && salesOpen) {
     (function () {
       var sheet = null, panel = null, lastFocus = null;
-      var state = { pack: 'pro', mode: 'one', every: FREQS[0], mint: 0, cherry: 0 };
+      var state = { pack: 'pro', mode: 'one', every: FREQS[0], mint: 0, cherry: 0, bonus: null };
       var ui = {};
       var activeCheckout = null;
 
@@ -1632,7 +1657,7 @@
 
       document.addEventListener('zelyte:checkout', function (e) {
         var d = e.detail || {};
-        open(d.pack, d.mode, e.target && e.target.focus ? e.target : null, { mint: d.mint, cherry: d.cherry }, d.every);
+        open(d.pack, d.mode, e.target && e.target.focus ? e.target : null, { mint: d.mint, cherry: d.cherry }, d.every, d.bonus);
       });
 
       function split(tins) {
@@ -1777,7 +1802,7 @@
         ui.go.textContent = sub ? 'Subscribe' : 'Checkout';
       }
 
-      function open(pack, mode, from, mix, every) {
+      function open(pack, mode, from, mix, every, bonus) {
         if (!SHOP_PRICES[pack]) return;
         document.dispatchEvent(new Event('zelyte:open-pack'));
         if (!sheet) build();
@@ -1788,7 +1813,8 @@
         /* A mix from the order builder is used as is, if it adds up. */
         var tins = SHOP_PRICES[pack].tins;
         var s = mix && mix.mint >= 0 && mix.cherry >= 0 && mix.mint + mix.cherry === tins ? mix : split(tins);
-        state = { pack: pack, mode: mode, every: every, mint: s.mint, cherry: s.cherry };
+        state = { pack: pack, mode: mode, every: every, mint: s.mint, cherry: s.cherry,
+          bonus: bonus === 'mint' || bonus === 'cherry' ? bonus : null };
         paint();
         say(requestedSubscription && mode === 'one'
           ? (function (f) { return f.charAt(0).toUpperCase() + f.slice(1); })(freqLabel(every)) + ' is not available yet. You can order this pack once.'
@@ -1914,6 +1940,14 @@
         }
         var line = { merchandiseId: variant, quantity: 1 };
         if (plan) line.sellingPlanId = plan;
+        /* The free tin in box FREE_BOX (5-tin subscriptions only) rides on
+           the line as a hidden property (the leading underscore hides it
+           from the customer). A Shopify Flow reads it and tags box 2 for the
+           packer. No pick in the builder: the flavor they have fewer of. */
+        if (plan && freeTins(state.pack, state.mode)) {
+          var bonus = state.bonus || (state.mint < state.cherry ? 'mint' : 'cherry');
+          line.attributes = [{ key: '_free_tin_flavor', value: bonus === 'mint' ? 'Crispy Mint' : 'Black Cherry' }];
+        }
         try {
           var response = await fetch('https://' + domain + '/api/2026-07/graphql.json', {
             method: 'POST',
@@ -1995,36 +2029,51 @@
     })();
   }
 
-  /* 13d. THE ORDER BUILDER =================================================
-     shop.html and both flavor pages (markup: .order[data-order]). One
-     decision per step: pack (3 or 5 tins), plan (Subscribe with a delivery
-     frequency, or One time), then flavors. The two flavor counts always add
-     up to the pack: one more of one is one fewer of the other, the same rule
-     as the 13c sheet. Every price, tag and line comes from config.js through
-     the offer helpers in 13c.
+  /* 13d. THE BUY BOX =======================================================
+     shop.html, the one product page (markup: .buy.order[data-order]). Three
+     steps, then the button:
 
-     Starting state, from the URL (the homepage pack buttons and the launch
-     email link here):
+       1. Flavor: three tiles, Crispy Mint | Black Cherry | Mix both. A
+          flavor puts every tin in it; Mix both opens the mixer, a [− n +]
+          stepper a flavor. The steppers are linked: one more of one is one
+          fewer of the other (the 13c sheet's rule), so the counts always add
+          up to the pack and there is nothing to get wrong.
+       2. Pack: 3 or 5 tins, the one-time price struck on Subscribe.
+       3. Plan: Subscribe, with how often as three segments and, on 5
+          tins, the free tin in box 2 and its flavor (two segments); or One
+          time.
+
+     The flavor the box is mostly in leads: it sets <body data-sku>, which
+     paints the gallery stage, the buttons and every selected edge (CSS
+     17f). Packs are 3 or 5 tins, so there is never a tie.
+
+     Starting state, from the URL (the homepage pack buttons, the old flavor
+     pages' redirects and the launch email link all land here):
      ?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry.
-     plan=one (older links) means once, and ?flavor=crispy-mint|black-cherry
-     still works. Anything missing or invalid falls back to the default:
-     Subscribe, 5 tins, the best-fit frequency (every 2 months for 5 tins),
-     the page's flavor (data-flavor) or a 3/2 split, and the free tin in
-     the flavor with fewer tins (Black Cherry on a tie), so they try both.
-     Every change after that is written back with history.replaceState, so
-     the address always rebuilds this exact order.
+     plan=one (older links) means once; ?flavor=crispy-mint|black-cherry
+     (also mint|cherry) puts every tin in that flavor when no counts are
+     given. Anything missing or invalid falls back to the default: 5 tins
+     of Crispy Mint on Subscribe, the best-fit frequency (every 2 months for
+     5 tins), and the free tin in the flavor with fewer tins (Black Cherry
+     on a tie), so they try both. Every change after that is written back
+     with history.replaceState, so the address always rebuilds this order.
 
      The best-fit frequency follows the pack, and the free tin follows the
      mix, until the visitor picks one themselves (or the link named one).
 
-     Checkout is closed (SALES_OPEN false), so the summary ends in the email
-     form and section 13 saves the choice with the address (orderChoice).
-     With SALES_OPEN true the form gives way to a Subscribe / Buy button
-     that hands the order to the 13c sheet.
+     Checkout is closed (SALES_OPEN false), so the button is the email form
+     and section 13 saves the choice with the address (orderChoice). With
+     SALES_OPEN true the form gives way to a Subscribe / Buy button that
+     hands the order to the 13c sheet.
+
+     Each paint also dispatches `zelyte:order` on document with the order
+     (orderNow() returns the same), which the gallery (13f) draws its
+     "Your box" frame from.
      ====================================================================== */
   var order = $('[data-order]');
   var orderChoice = null;   // section 13 reads it when the order form submits
   var orderSnap = null;     // the same choice for analytics (section 1 track)
+  var orderNow = null;      // the gallery (13f) reads the current order
   if (order) {
     (function () {
       var card = order.closest('.stack__card') || order;
@@ -2035,9 +2084,14 @@
         try { if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); } catch (e) {}
       });
       var NAMES = { mint: 'Crispy Mint', cherry: 'Black Cherry' };
-      var IMG = { mint: 'assets/img/tin-crispy-mint.webp', cherry: 'assets/img/tin-black-cherry.webp' };
+      var SLUG = { mint: 'crispy-mint', cherry: 'black-cherry' };
       var hadParams = ['pack', 'plan', 'every', 'mint', 'cherry', 'flavor', 'bonus'].some(function (k) { return k in q; });
       function count(v) { return /^\d{1,2}$/.test(String(v)) ? parseInt(v, 10) : null; }
+      function flavorOf(v) {
+        v = String(v || '').toLowerCase();
+        return v === 'crispy-mint' || v === 'mint' ? 'mint' : v === 'black-cherry' || v === 'cherry' ? 'cherry' : null;
+      }
+      function otherOf(k) { return k === 'mint' ? 'cherry' : 'mint'; }
 
       var st = {
         pack: q.pack === '3' ? 'pro' : 'elite',
@@ -2048,150 +2102,152 @@
       /* The free tin, until they pick: the flavor with fewer tins, so they
          try both; Black Cherry on a tie. */
       function fitBonus() { if (!st.bonusChosen) st.bonus = st.mint < st.cherry ? 'mint' : 'cherry'; }
+      /* The flavor the page is drawn in: the one most of the box is in. */
+      function lead() { return st.cherry > st.mint ? 'cherry' : 'mint'; }
       var linkEvery = parseInt(q.every, 10);
       if (FREQS.indexOf(linkEvery) > -1 && String(linkEvery) === q.every) { st.every = linkEvery; st.everyChosen = true; }
       else st.every = bestFit(SHOP_PRICES[st.pack].tins);
 
-      var prefer = q.flavor || order.dataset.flavor || '';
-      function fill(tins) {
-        if (prefer === 'crispy-mint') { st.mint = tins; st.cherry = 0; }
-        else if (prefer === 'black-cherry') { st.mint = 0; st.cherry = tins; }
-        else { st.mint = Math.ceil(tins / 2); st.cherry = tins - st.mint; }
-      }
       (function () {
         var tins = SHOP_PRICES[st.pack].tins, m = count(q.mint), c = count(q.cherry);
         if (m !== null && c !== null && m + c === tins) { st.mint = m; st.cherry = c; }
         else if (m !== null && c === null && !('cherry' in q) && m <= tins) { st.mint = m; st.cherry = tins - m; }
         else if (c !== null && m === null && !('mint' in q) && c <= tins) { st.cherry = c; st.mint = tins - c; }
-        else fill(tins);
+        else { var f = flavorOf(q.flavor) || 'mint'; st[f] = tins; st[otherOf(f)] = 0; }
       })();
       fitBonus();
 
-      var radios = $$('input[name="o-pack"]', order);
-      var planEl = $('[data-plan]', order);
-      var planIns = $$('input[name="o-plan"]', order);
-      var planBody = $('[data-plan-body]', order);
+      function one(sel) { return $(sel, order); }
       function el(tag, cls, text) {
         var n = document.createElement(tag);
         if (cls) n.className = cls;
         if (text !== undefined) n.textContent = text;
         return n;
       }
-      function one(sel) { return $(sel, order); }
-      var bonusBody = $('[data-bonus-body]', order);
-      var nudgeBody = $('[data-nudge-body]', order);
-      var bonusIns = $$('input[name="o-bonus"]', order);
+      var radios = $$('input[name="o-pack"]', order);
+      var planEl = one('[data-plan]');
+      var planIns = $$('input[name="o-plan"]', order);
+      var planBody = one('[data-plan-body]');
+      var every = one('[data-every]');
       var ui = {
-        subPrice: one('[data-plan-price="sub"]'), oncePrice: one('[data-plan-price="once"]'),
-        bonusTag: one('[data-bonus-tag]'), note: one('[data-mix-note]'),
-        tins: one('[data-order-tins]'), rows: one('[data-order-rows]'), totalK: one('[data-order-total-k]'),
-        price: one('[data-order-price]'), how: one('[data-order-how]'),
-        bonusT: one('[data-bonus-t]'), nudge: one('[data-nudge]'), nudgeText: one('[data-nudge-text]'),
+        mixToggle: one('[data-mix-toggle]'), mixBodies: $$('[data-mix-body]', order), hint: one('[data-every-hint]'),
+        bonusLine: one('[data-bonus-line]'), bonusPre: one('[data-bonus-pre]'),
         btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
         tlink: one('.sum__tlink')
       };
+      var pps = $$('[data-pp]', order);
+      var picks = $$('[data-pick]');   // the tiles, and the gallery's last frame
+      var bonusIns = $$('input[name="o-bonus"]', order);
       var form = $('.order__form', order);
-      var go = $('[data-order-go]', order);
-      /* The sticky mobile bar (2b) is shared page chrome. On a page with the
-         builder it shows the same choice, price and button text. */
+      var go = one('[data-order-go]');
+      /* The sticky mobile bar (2b) stands in for this box once it has left
+         the screen: the same choice, price and button. */
       var bar = $('#cta-bar');
-      var barText = bar && $('.cta-bar__text', bar);
-      var barBtn = bar && $('.btn', bar);
+      var barK = bar && $('[data-bar-k]', bar), barV = bar && $('[data-bar-v]', bar);
+      var barBtn = bar && $('[data-bar-btn]', bar);
 
-      /* Flavor steppers. */
+      /* 1. Flavor: the three tiles, and the mixer's steppers. */
       var rows = {};
       $$('[data-mix]', order).forEach(function (row) {
         var k = row.dataset.mix;
-        rows[k] = { n: $('.mix__n', row), minus: $('[data-step="-1"]', row), plus: $('[data-step="1"]', row) };
+        rows[k] = { row: row, n: $('.fl__n', row), minus: $('[data-step="-1"]', row), plus: $('[data-step="1"]', row) };
         row.addEventListener('click', function (e) {
           var b = e.target.closest('[data-step]');
           if (!b || b.disabled) return;
-          var other = k === 'mint' ? 'cherry' : 'mint';
+          var other = otherOf(k);
           var d = parseInt(b.dataset.step, 10);
           if (d < 0 && st[k] > 0) { st[k]--; st[other]++; }
           else if (d > 0 && st[other] > 0) { st[k]++; st[other]--; }
           else return;
           changed();
-          track('flavor_changed', snap());
+          track('flavor_changed', snap('stepper'));
         });
       });
-
-      /* How often: one segment per FREQUENCIES_MONTHS entry. "Every 2 months"
-         over that frequency's usage hint, with a BEST FIT pill beside the
-         hint on the best one (paint). Side by side on a laptop, stacked rows
-         on a phone (CSS 17e). */
-      var segs = [];
-      var freqBox = $('[data-freq]', order);
-      if (freqBox) {
-        FREQS.forEach(function (m) {
-          var lab = el('label', 'seg__opt');
-          var input = el('input', 'seg__in');
-          input.type = 'radio'; input.name = 'o-every'; input.value = String(m); input.id = 'o-every-' + m;
-          lab.htmlFor = input.id;
-          lab.appendChild(input);
-          var t = el('span', 'seg__t', m === 1 ? 'Every month' : 'Every ' + m + ' months');
-          var sub = el('span', 'seg__sub');
-          var h = el('span', 'seg__h');
-          var best = el('span', 'seg__best', 'Best fit');
-          best.hidden = true;
-          sub.appendChild(h); sub.appendChild(best);
-          lab.appendChild(t); lab.appendChild(sub);
-          freqBox.appendChild(lab);
-          input.addEventListener('change', function () {
-            if (!input.checked) return;
-            st.every = m; st.everyChosen = true;
-            changed();
-            track('frequency_selected', snap());
-          });
-          segs.push({ m: m, input: input, hint: h, best: best });
+      document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-pick]');
+        if (!b) return;
+        var k = flavorOf(b.dataset.pick), tins = SHOP_PRICES[st.pack].tins;
+        if (!k) return;
+        var wasMix = mixOpen;
+        mixOpen = false;   // a flavor for every tin: the steppers fold away
+        if (st[k] === tins) { if (wasMix) paint(); return; }
+        st[k] = tins; st[otherOf(k)] = 0;
+        changed();
+        track('flavor_changed', snap(order.contains(b) ? 'tile' : 'gallery'));
+      });
+      /* Mix both: the mixer opens under the tiles, the pack split toward
+         the lead flavor (5 is 3 + 2, 3 is 2 + 1). A flavor tile closes it
+         again. Open on arrival when the link is mixed. */
+      var mixOpen = st.mint > 0 && st.cherry > 0;
+      if (ui.mixToggle) {
+        ui.mixToggle.addEventListener('click', function () {
+          if (mixOpen) return;
+          var tins = SHOP_PRICES[st.pack].tins, k = lead();
+          mixOpen = true;
+          if (!(st.mint && st.cherry) && tins > 1) { st[k] = Math.ceil(tins / 2); st[otherOf(k)] = tins - st[k]; }
+          changed();
+          track('flavor_changed', snap('mix'));
         });
       }
 
-      /* The free tin's flavor. */
-      bonusIns.forEach(function (r) {
-        r.addEventListener('change', function () {
-          if (!r.checked) return;
-          st.bonus = r.value === 'mint' ? 'mint' : 'cherry'; st.bonusChosen = true;
-          changed();
-          track('bonus_flavor_selected', snap());
-        });
-      });
-
-      var via = null;   // 'nudge' while the nudge is switching the pack
+      /* 2. Pack. A change keeps the split's shape. */
       radios.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked || r.value === st.pack) return;
           var was = st.mint + st.cherry;
           st.pack = r.value;
           var tins = SHOP_PRICES[st.pack].tins;
-          st.mint = Math.round(st.mint / was * tins);   // keep the split's shape
+          st.mint = Math.round(st.mint / was * tins);
           st.cherry = tins - st.mint;
           if (!st.everyChosen) st.every = bestFit(tins);
           changed();
-          track('pack_selected', snap(via));
+          track('pack_selected', snap());
         });
       });
-      /* The nudge picks 5 tins, then hands focus to what it opened (the
-         free-tin flavor on Subscribe) or to the 5-tin card. */
-      if (ui.nudge) {
-        ui.nudge.addEventListener('click', function () {
-          var five = radios.filter(function (r) { return r.value === 'elite'; })[0];
-          if (!five) return;
-          via = 'nudge';
-          five.checked = true;
-          five.dispatchEvent(new Event('change', { bubbles: true }));
-          via = null;
-          var next = freeTins(st.pack, st.mode) && $('input[name="o-bonus"]:checked', order);
-          (next || five).focus({ preventScroll: true });
-        });
-      }
+
+      /* 3. Plan: Subscribe or One time; how often; the free tin's flavor. */
       planIns.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked) return;
           st.mode = r.value === 'sub' ? 'sub' : 'one';
           changed();
           track('plan_selected', snap());
+        });
+      });
+      /* How often: one segment per FREQUENCIES_MONTHS entry ("2 months"),
+         and under them one line with the usage hint for the pack ("about
+         1–2 pouches a day"); paint() rewrites it per pack. */
+      var opts = [];
+      if (every) {
+        var seg0 = $('.seg__opt', every);
+        every.textContent = '';
+        every.style.setProperty('--n', FREQS.length);
+        FREQS.forEach(function (m) {
+          var o = seg0 ? seg0.cloneNode(true) : el('label', 'seg__opt');
+          var r = $('input', o) || o.appendChild(el('input', 'seg__in'));
+          var t = $('span', o) || o.appendChild(el('span'));
+          r.type = 'radio'; r.name = 'o-every'; r.value = String(m); r.checked = false;
+          r.removeAttribute('checked');
+          t.textContent = freqShort(m).replace(/^month$/, '1 month');
+          every.appendChild(o);
+          opts.push({ m: m, r: r });
+        });
+        every.addEventListener('change', function (e) {
+          var m = parseInt(e.target.value, 10);
+          if (FREQS.indexOf(m) < 0 || m === st.every) return;
+          st.every = m; st.everyChosen = true;
+          changed();
+          track('frequency_selected', snap());
+        });
+      }
+      /* The free tin's flavor: two segments. */
+      bonusIns.forEach(function (r) {
+        r.addEventListener('change', function () {
+          if (!r.checked || !flavorOf(r.value) || r.value === st.bonus) return;
+          st.bonus = r.value; st.bonusChosen = true;
+          changed();
+          track('bonus_flavor_selected', snap());
         });
       });
       if (ui.tlink && ui.terms) {
@@ -2211,12 +2267,12 @@
         if (!window.history || !history.replaceState) return;
         try { history.replaceState(history.state, '', location.pathname + '?' + query() + location.hash); } catch (e) {}
       }
-      /* The button and the bar carry what one delivery costs: the pack plus
-         its shipping ($4.99 on 3 tins). */
-      function label() {
+      /* The buttons carry what one delivery costs: the pack plus its
+         shipping ($4.99 on 3 tins). The bar's is the short form. */
+      function label(short) {
         var sub = st.mode === 'sub', t = money(orderTotal(st.pack, st.mode));
-        if (salesOpen) return sub ? 'Subscribe · ' + t : 'Buy · ' + t;
-        return sub ? 'Reserve my box · ' + t : 'Reserve · ' + t;
+        if (salesOpen) return (sub ? 'Subscribe · ' : 'Buy · ') + t;
+        return (short ? 'Reserve · ' : 'Reserve my box · ') + t;
       }
       function setInert(node, on) {
         if (!node) return;
@@ -2224,17 +2280,35 @@
         if (on) node.setAttribute('inert', ''); else node.removeAttribute('inert');
         node.setAttribute('aria-hidden', on ? 'true' : 'false');
       }
-      /* A fold (CSS 17e) closes to nothing and takes its controls out of
-         the tab order. */
+      /* A fold (CSS 17f) closes to nothing and takes its controls out of
+         the tab order. Once open it stops clipping (.is-open, after its
+         240ms), so a ring or an edge at its border shows whole. */
       function shut(node, on) {
         if (!node) return;
+        var wasOpen = !node.classList.contains('is-shut');
         node.classList.toggle('is-shut', on);
         setInert(node, on);
+        clearTimeout(node.zOpenT);
+        if (on) { node.classList.toggle('is-open', false); return; }
+        if (wasOpen && node.classList.contains('is-open')) return;
+        if (reduced || !order.classList.contains('is-live')) node.classList.add('is-open');
+        else node.zOpenT = setTimeout(function () { node.classList.add('is-open'); }, 260);
+      }
+      /* A segmented control's thumb (CSS 17f .seg) slides to segment i. */
+      function seg(node, i) {
+        var s = node && (node.classList.contains('seg') ? node : $('.seg', node));
+        if (s) s.style.setProperty('--i', i);
+      }
+      /* "~1–2 a day" as a sentence's end: "1–2 pouches a day". */
+      function hintLong(tins, m) {
+        return usageHint(tins, m).replace(/^~/, '').replace(/^(\S+) a /, function (_, n) {
+          return n + (n === '1' ? ' pouch a ' : ' pouches a ');
+        });
       }
 
-      /* Feedback after the first paint: a number that changes bumps, a tin
-         just added drops into the panel (CSS 17e; off under reduced motion). */
-      var live = false, lastTins = null;
+      /* Feedback after the first paint: a number that changes bumps (CSS
+         17f; off under reduced motion). */
+      var live = false;
       function put(node, text) {
         if (!node || node.textContent === text) return;
         node.textContent = text;
@@ -2244,11 +2318,28 @@
         node.classList.add('is-bump');
       }
 
+      function detail() {
+        var p = SHOP_PRICES[st.pack], free = freeTins(st.pack, st.mode);
+        return {
+          pack: st.pack, tins: p.tins, mode: st.mode, every: st.mode === 'sub' ? st.every : null,
+          mint: st.mint, cherry: st.cherry, lead: lead(), bonus: free ? st.bonus : null, free: free,
+          pouches: p.tins * POUCHES, perPouch: money(perPouch(st.pack, st.mode)),
+          ship: shipsFree(st.pack) ? 'Free' : money(shipCost(st.pack)), total: money(orderTotal(st.pack, st.mode)),
+          names: NAMES
+        };
+      }
+      orderNow = detail;
+
       function paint() {
         var p = SHOP_PRICES[st.pack];
         var sub = st.mode === 'sub';
         var tins = p.tins;
+        var k0 = lead();
 
+        /* The page's flavor. */
+        document.body.dataset.sku = k0;
+
+        /* Pack cards: prices, strike, SAVE pill, per pouch. */
         radios.forEach(function (r) {
           r.checked = r.value === st.pack;
           paintPack(r.closest('.pack'), r.value, st.mode);
@@ -2256,134 +2347,71 @@
         syncPacks();
         card.classList.toggle('is-mode-sub', sub);
         card.classList.toggle('is-mode-one', !sub);
+        pps.forEach(function (n) {
+          var b = n.dataset.pp.split(':');
+          if (SHOP_PRICES[b[0]]) n.textContent = money(perPouch(b[0], b[1] === 'sub' ? 'sub' : 'one'));
+        });
 
         /* Plan */
         planIns.forEach(function (r) { r.checked = (r.value === 'sub') === sub; });
         if (planEl) planEl.classList.toggle('is-once', !sub);
         shut(planBody, !sub);
-        if (ui.subPrice) ui.subPrice.textContent = money(p.sub);
-        if (ui.oncePrice) ui.oncePrice.textContent = money(p.one);
+        seg(planEl, sub ? 0 : 1);
+        opts.forEach(function (x, i) { x.r.checked = x.m === st.every; if (x.r.checked) seg(every, i); });
+        if (ui.hint) ui.hint.textContent = 'About ' + hintLong(tins, st.every) + '.';
         /* The free tin: 5-tin subscriptions only, in box FREE_TIN_BOX. */
-        var freeN = freeTins(st.pack, 'sub'), free = freeTins(st.pack, st.mode) > 0;
-        if (ui.bonusTag) {
-          ui.bonusTag.hidden = !freeN;
-          ui.bonusTag.textContent = freeN ? '+' + freeTinLabel(freeN) : '';
-        }
-        var fit = bestFit(tins);
-        segs.forEach(function (s) {
-          s.input.checked = s.m === st.every;
-          s.hint.textContent = usageHint(tins, s.m);
-          s.best.hidden = s.m !== fit;
-        });
+        var freeN = freeTins(st.pack, 'sub');
+        if (ui.bonusLine) ui.bonusLine.hidden = !freeN;
+        if (ui.bonusPre) ui.bonusPre.textContent = (freeN > 1 ? freeN + ' free tins' : 'Free tin') + ' in box ' + FREE_BOX;
+        bonusIns.forEach(function (r, i) { r.checked = r.value === st.bonus; if (r.checked) seg(r.closest('.seg'), i); });
 
-        /* Flavors */
+        /* The mixer: counts, stepper limits, which flavor leads. */
         ['mint', 'cherry'].forEach(function (k) {
-          var other = k === 'mint' ? 'cherry' : 'mint';
+          var other = otherOf(k);
           if (!rows[k]) return;
           put(rows[k].n, String(st[k]));
           rows[k].minus.disabled = st[k] === 0;
           rows[k].plus.disabled = st[other] === 0;
+          rows[k].row.classList.toggle('is-lead', k === k0);
+          rows[k].row.classList.toggle('is-in', st[k] > 0);
         });
-        /* The steppers keep the flavors adding up to the pack, so the note
-           only ever speaks up if that breaks. */
-        if (ui.note) {
-          var off = st.mint + st.cherry !== tins;
-          ui.note.textContent = off ? 'Pick ' + tins + ' tins in all' : 'Same formula in both';
-          ui.note.classList.toggle('is-warn', off);
+        /* The tiles: a flavor is pressed when every tin is in it (and, in
+           the buy box, the mixer is shut); Mix both while the mixer is open.
+           The gallery's Pick buttons follow the box alone. */
+        picks.forEach(function (b) {
+          var all = st[flavorOf(b.dataset.pick)] === tins;
+          b.setAttribute('aria-pressed', all && !(mixOpen && order.contains(b)) ? 'true' : 'false');
+        });
+        order.classList.toggle('is-mix', mixOpen);
+        ui.mixBodies.forEach(function (n) { shut(n, !mixOpen); });
+        if (ui.mixToggle) {
+          ui.mixToggle.setAttribute('aria-pressed', mixOpen ? 'true' : 'false');
+          ui.mixToggle.setAttribute('aria-expanded', mixOpen ? 'true' : 'false');
         }
-        shut(bonusBody, !free);
-        if (ui.bonusT) ui.bonusT.textContent = 'Free tin in box ' + FREE_BOX;
-        /* 3 tins: a nudge to 5 (free shipping, and on Subscribe the free
-           tin). One time gets no free tin, so it does not promise one. */
-        shut(nudgeBody, st.pack !== 'pro');
-        if (ui.nudgeText) {
-          ui.nudgeText.textContent = 'Pick ' + SHOP_PRICES.elite.tins + ' tins for free shipping' +
-            (freeTins('elite', st.mode) ? ' + a free tin' : '') + '.';
-        }
-        bonusIns.forEach(function (r) { r.checked = r.value === st.bonus; });
 
-        /* Your order. The free tin is pictured in the flavor they chose; a
-           tin just added drops in. */
-        var was = live ? lastTins : null;
-        lastTins = { mint: st.mint, cherry: st.cherry, bonus: free ? st.bonus : '' };
-        if (ui.tins) {
-          ui.tins.textContent = '';
-          var tin = function (k, fresh) {
-            var img = el('img', fresh ? 'is-new' : '');
-            img.src = IMG[k]; img.alt = ''; img.width = 900; img.height = 920; img.decoding = 'async';
-            return img;
-          };
-          ['mint', 'cherry'].forEach(function (k) {
-            for (var i = 0; i < st[k]; i++) ui.tins.appendChild(tin(k, was && i >= was[k]));
-          });
-          if (free) {
-            ui.tins.appendChild(el('span', 'sum__plus', '+'));
-            for (var b = 0; b < FREE_TINS; b++) {
-              var wrap = el('span', 'sum__bonus' + (was && was.bonus !== st.bonus ? ' is-new' : ''));
-              wrap.dataset.bonus = st.bonus;
-              wrap.appendChild(tin(st.bonus));
-              wrap.appendChild(el('span', 'sum__free', 'Box ' + FREE_BOX));
-              ui.tins.appendChild(wrap);
-            }
-          }
-        }
-        /* The receipt: the tins (one-time price struck when subscribing),
-           the free tin, shipping; then the total and what happens next. */
-        var parts = [];
-        ['mint', 'cherry'].forEach(function (k) { if (st[k]) parts.push(st[k] + ' ' + NAMES[k]); });
-        var shipFree = shipsFree(st.pack), ship = shipCost(st.pack), total = orderTotal(st.pack, st.mode);
-        if (ui.rows) {
-          ui.rows.textContent = '';
-          var row = function (cls, key, val, valCls) {
-            var r = el('div', 'sum__row' + (cls ? ' ' + cls : ''));
-            r.appendChild(key);
-            var v = el('span', 'sum__v' + (valCls ? ' ' + valCls : ''));
-            if (typeof val === 'string') v.textContent = val; else val.forEach(function (n) { v.appendChild(n); });
-            r.appendChild(v);
-            ui.rows.appendChild(r);
-          };
-          var k1 = el('span', 'sum__k');
-          k1.appendChild(el('b', '', tins + ' tins'));
-          k1.appendChild(el('span', 'sum__sub', parts.join(' · ')));
-          row('', k1, sub && p.one > p.sub
-            ? [el('s', '', money(p.one)), document.createTextNode(money(p.sub))]
-            : money(sub ? p.sub : p.one));
-          row('', el('span', 'sum__k', 'Shipping'), shipFree ? 'Free' : money(ship));
-        }
-        if (ui.totalK) ui.totalK.textContent = sub ? 'Today' : 'Total';
-        put(ui.price, money(total));
-        /* How it works (Subscribe): box 2's free tin, what each delivery
-           costs after today, the founding price. One time needs none: the
-           receipt is the whole story. */
-        if (ui.how) {
-          var how = [];
-          if (sub) {
-            if (free) how.push('Box ' + FREE_BOX + ' adds ' + (FREE_TINS > 1 ? FREE_TINS + ' free ' + NAMES[st.bonus] + ' tins' : 'a free ' + NAMES[st.bonus] + ' tin') + '.');
-            how.push('Then ' + money(p.sub) + (shipFree ? ' ' + freqLabel(st.every) + ', shipping free.' : ' + ' + money(ship) + ' shipping ' + freqLabel(st.every) + '.'));
-            if (priceLock) how.push('Founding price, locked while you’re subscribed.');
-          }
-          ui.how.hidden = !how.length;
-          var key = how.join('|');
-          if (ui.how.dataset.key !== key) {
-            ui.how.dataset.key = key;
-            ui.how.textContent = '';
-            how.forEach(function (t) { ui.how.appendChild(el('li', '', t)); });
-          }
-        }
+        var shipFree = shipsFree(st.pack), ship = shipCost(st.pack);
         var text = label();
-        if (ui.btn) ui.btn.textContent = text;
+        put(ui.btn, text);
         if (go) go.textContent = text;
         if (ui.termsLine) ui.termsLine.hidden = !sub;
         if (ui.termsShort) {
           ui.termsShort.textContent = 'Renews at ' + money(p.sub) + (shipFree ? '' : ' + ' + money(ship) + ' shipping') + ' ' +
-            freqLabel(st.every) + ' until you cancel. Cancel anytime from your account.';
+            freqLabel(st.every) + ' until you cancel.';
         }
         if (ui.terms) {
           ui.terms.textContent = renewText(st.pack, st.every);
           if (!sub) { ui.terms.hidden = true; if (ui.tlink) ui.tlink.setAttribute('aria-expanded', 'false'); }
         }
-        if (barText) barText.textContent = tins + ' tins · ' + money(total) + (sub ? ' / ' + freqShort(st.every) : '');
-        if (barBtn) barBtn.textContent = text;
+
+        /* The bar */
+        if (barK) barK.textContent = tins + ' tins · ' + (st.mint && st.cherry ? 'Mint + Cherry' : NAMES[k0]);
+        if (barV) barV.textContent = money(orderTotal(st.pack, st.mode)) + (sub ? ' / ' + freqShort(st.every) : ' one time');
+        if (barBtn) barBtn.textContent = label(true);
+
+        var d = detail(), ev;
+        try { ev = new CustomEvent('zelyte:order', { detail: d }); }
+        catch (err) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('zelyte:order', false, false, d); }
+        document.dispatchEvent(ev);
       }
 
       function changed() { fitBonus(); paint(); syncUrl(); }
@@ -2398,7 +2426,7 @@
       orderChoice = function () {
         return {
           pack: st.pack, plan: st.mode === 'sub' ? 'sub' : 'once', every: st.mode === 'sub' ? st.every : null,
-          mint: st.mint, cherry: st.cherry, flavor: st.mint >= st.cherry ? 'crispy-mint' : 'black-cherry',
+          mint: st.mint, cherry: st.cherry, flavor: SLUG[lead()],
           bonus: freeTins(st.pack, st.mode) ? st.bonus : null,
           url: siteOrigin() + '/shop.html?' + query()
         };
@@ -2423,15 +2451,16 @@
         if (form) form.hidden = true;
         go.hidden = false;
         go.addEventListener('click', function () {
-          var detail = { pack: st.pack, mode: st.mode, every: st.every, mint: st.mint, cherry: st.cherry };
+          var detail = { pack: st.pack, mode: st.mode, every: st.every, mint: st.mint, cherry: st.cherry,
+            bonus: freeTins(st.pack, st.mode) ? st.bonus : null };
           var ev;
           try { ev = new CustomEvent('zelyte:checkout', { bubbles: true, detail: detail }); }
           catch (err) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('zelyte:checkout', true, false, detail); }
           go.dispatchEvent(ev);
         });
       }
-      /* The bar's button takes the visitor to the same button in the
-         summary: the email field while sales are closed, checkout after. */
+      /* The bar's button takes the visitor to the same button in the buy
+         box: the email field while sales are closed, checkout after. */
       if (barBtn) {
         barBtn.addEventListener('click', function (e) {
           if (!(salesOpen && go)) track('cta_clicked', snap('bar'));
@@ -2450,6 +2479,7 @@
       void order.offsetWidth;
       live = true;
       order.classList.add('is-live');
+      document.body.classList.add('is-live');
       if (hadParams) syncUrl();
     })();
   }
@@ -2462,11 +2492,10 @@
 
      Same basis for every brand. Price per pouch is the best pack price
      divided by the pouches in it: "sub" on the ongoing subscription price,
-     "one" on the one-time price. No first-order promo on either side. "Price
-     for both" adds the pouch a brand is missing (its `pair`), so ZALT + Wip,
-     Wip + ZALT, Ultra + ZALT; ZELYTE is one pouch. Sums are rounded once,
-     by money(). Ultra sells by subscription only, so its "one" is null and
-     reads "Subscription only".
+     "one" on the one-time price. No first-order promo on either side. Each
+     brand is priced on its own, one pouch each: no brand is added to
+     another. Rounded once, by money(). Ultra sells by subscription only, so
+     its "one" is null and reads "Subscription only".
 
      compareRows() is pure, between the markers, so scripts/test-compare.mjs
      can run it on the real data files. The toggle is section 12b's; this
@@ -2479,7 +2508,6 @@
       list.forEach(function (x) { if (x && x.v != null && (m === null || x.v < m.v)) m = x; });
       return m;
     }
-    function plus(a, b) { return a && b ? { v: a.v + b.v } : null; }
     var us = { sub: null, one: null };
     ['sub', 'one'].forEach(function (mode) {
       us[mode] = best(['pro', 'elite'].map(function (k) {
@@ -2487,7 +2515,7 @@
         return p[mode] > 0 ? { v: p[mode] / n, how: p.tins + ' tins, $' + p[mode] + ' / ' + n + ' pouches' } : null;
       }));
     });
-    var each = {}, both = { us: { sub: us.sub, one: us.one } };
+    var each = {};
     C.order.forEach(function (id) {
       var b = C.brands[id], s = b.subscribe || {};
       var one = b.oneTime ? best(b.packs.map(function (pk) {
@@ -2506,11 +2534,7 @@
       }
       each[id] = { sub: sub, one: one };
     });
-    C.order.forEach(function (id) {
-      var mate = each[C.brands[id].pair] || {};
-      both[id] = { sub: plus(each[id].sub, mate.sub), one: plus(each[id].one, mate.one) };
-    });
-    return { us: us, each: each, both: both };
+    return { us: us, each: each };
   }
   /* compareRows:end */
 
@@ -2533,17 +2557,16 @@
       if (id === 'checked') { el.textContent = C.checkedLabel; return; }
       var b = id === 'us' ? null : C.brands[id];
       if (id !== 'us' && !b) return;
-      if (f === 'both' && bits[2]) {
-        el.textContent = price(R.both[id][bits[2]], b);
-        if (!R.both[id][bits[2]]) el.classList.add('is-na');
-        return;
-      }
       if (f === 'both') { el.innerHTML = (id === 'us' ? usBoth : b.both) ? ICON.yes : ICON.no; return; }
       if (id === 'us') { el.textContent = price(R.us[f]); return; }
+      if (f === 'sub' || f === 'one') {
+        el.textContent = price(R.each[id][f], b);
+        if (!R.each[id][f]) el.classList.add('is-na');
+        return;
+      }
       if (f === 'caffeine') el.textContent = b.caffeine;
       else if (f === 'electrolytes') el.textContent = b.electrolyteTypes ? b.electrolyteTypes + (b.electrolyteTypes === 1 ? ' type' : ' types') : 'None';
       else if (f === 'perCan') el.textContent = String(b.perCan);
-      else if (f === 'pair') el.textContent = b.name + ' + ' + C.brands[b.pair].name;
     });
 
     /* How we priced this: per pouch on both bases, the promos left out,
@@ -2570,9 +2593,6 @@
     how.appendChild(list);
 
     var notes = node('ul', '', 'cmp__how-list');
-    notes.appendChild(node('li', 'Price for both adds the pouch each brand is missing: ' +
-      C.order.map(function (id) { return C.brands[id].name + ' + ' + C.brands[C.brands[id].pair].name; }).join(', ') +
-      '. ZELYTE is one pouch.'));
     var left = [];
     C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
     notes.appendChild(node('li', 'We left out our free tin (box ' + FREE_BOX + " of a 5-tin subscription) and every brand's first-order promos" +
@@ -2596,5 +2616,675 @@
     });
     how.appendChild(links);
   })();
+
+  /* 13f. THE GALLERY ======================================================
+     shop.html (markup: .gal[data-gal], styles.css 17g and 17h). Six frames
+     on the brand's 25-minute window: the ruler under the stage runs 00:00
+     to 25:00 and each frame sits on a five-minute mark. One playhead, two
+     ways to show it.
+
+     THE STRIP (no JS, no WebGL2, Save-Data, a 2g connection, ?no3d, or
+     until the 3D stage is ready). A native scroll-snap scroller, so it
+     swipes with momentum on a phone and works with no JS at all (the marks
+     are plain #links). The ruler is a scrubber: the playhead, its fill and
+     the timecode follow the strip's scroll position, so a swipe runs the
+     clock (12:30 halfway between frames 3 and 4). On the ruler: click a
+     mark to jump, press and drag to scrub (snap off while held, then it
+     settles on the nearest frame), hover with a mouse for a ghost
+     playhead. A mouse can also drag the strip. Keys: ←/→, Home, End on the
+     strip and on the marks. Frame 2 plays a short run of the scroll
+     footage (f046 to f056) each time it is reached; frame 5 is the
+     visitor's own box, redrawn from the buy box's `zelyte:order` (13d).
+
+     THE 3D STAGE (.is-3d). After `load` and an idle moment, the module
+     assets/3d/zelyte-3d.js (tools/3d) is added as a <script type="module">,
+     so this file stays ES5 and an old browser never parses it. It mounts
+     the real tin under the frames, and the frames become the words over
+     it, stacked and faded by the playhead. P, the playhead, is the truth:
+     the ruler, the marks, the keys, a tap on the stage and the buy box move
+     it. The stage shows V, which is P except during a cut.
+       - Neighbours, and anything from 00:00 to 10:00, play through: the lid
+         really lifts as the knob passes 02:30. Longer jumps cut: the stage
+         dips for 160ms, lands 1:30 short and eases in, while the ruler
+         travels the whole way and the colors cross-fade.
+       - With a mouse, drag on the tin turns it and a click moves on a
+         frame. On a touch screen a sideways swipe runs the playhead under
+         the finger, one stage width a frame, and lets go on the nearest
+         frame (a flick goes on one); an upward or downward one scrolls the
+         page, and a tap does nothing.
+       - The buy box: a flavor pick spins the tin round to the new flavor; a
+         change of mix, pack, plan or free tin glides to Your box, where the
+         stack shows the change, while at least half the stage is on screen
+         (on a phone, where the buy box is under the gallery, it stays put).
+         Frequency changes only the words.
+       - Once a session: a peek (the knob runs to 02:00 and back, so the
+         lid cracks open; not on a touch screen) and a "Drag to turn" pill
+         ("Swipe" on a touch screen).
+     The poster on frame 1 is the 3D scene's own first frame, so the
+     hand-over happens on the same pixels. A failed load or a lost WebGL
+     context puts the strip back, on the same frame.
+
+     Reduced motion: no peek, no sway, no run; every jump is instant.
+     Analytics: `gallery_slide` { slide, name, via } for each frame settled
+     on (via: scroll, mark, key, scrub, drag, swipe, tap, order); `gallery_3d`
+     { status: ready | fallback | lost | off, ms since navigation } (off: no
+     WebGL2 or only a software one, Save-Data, 2g or ?no3d);
+     `gallery_turn` { slide } the first time the tin is turned.
+     ====================================================================== */
+  var gal = $('[data-gal]');
+  if (gal) {
+    (function () {
+      var stage = $('.gal__stage', gal), strip = $('[data-gal-track]', gal);
+      var slides = strip ? $$('.gal__slide', strip) : [];
+      var N = slides.length;
+      var tl = $('[data-gal-ruler]', gal), rule = $('[data-tl-bar]', gal);
+      if (N < 2 || !tl || !rule || !stage) return;
+      var marks = $$('.tl__mark', gal);
+      var clock = $('[data-gal-clock]', gal), nameEl = $('[data-gal-name]', gal), ghostT = $('[data-tl-ghost]', gal);
+      var SPAN = 25 * 60;   // the window, in seconds
+      var BOX = Math.max(0, slides.indexOf(document.getElementById('g-box')));
+      var cur = -1, settled = 0, via = null, raf = 0, timer = 0, held = false;
+      var mode = 'strip', view = null, want3d = false;
+      var coarse = window.matchMedia('(pointer: coarse)').matches;
+      var P = 0, V = 0, aim = 0;   // 3D: the playhead, what the stage shows, the frame it is going to
+
+      function mmss(sec) {
+        sec = Math.round(sec);
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      }
+      function smooth(t) { return t * t * (3 - 2 * t); }
+      function room() { return Math.max(1, strip.scrollWidth - strip.clientWidth); }
+      function at() { return mode === 'strip' ? clamp(strip.scrollLeft / room(), 0, 1) : P; }
+      function show(i) {
+        if (i === cur) return;
+        cur = i;
+        marks.forEach(function (m) {
+          var on = m.dataset.i === String(i);
+          m.classList.toggle('is-on', on);
+          if (on) m.setAttribute('aria-current', 'true'); else m.removeAttribute('aria-current');
+        });
+        slides.forEach(function (s, j) { s.classList.toggle('is-on', j === i); });
+        if (nameEl) nameEl.textContent = slides[i].dataset.name || '';
+      }
+      /* The colors behind the 3D stage at v: asphalt round 15:00, then
+         mint | cherry opening from the middle into 25:00. */
+      function bgAt(v) {
+        var c = v * (N - 1);
+        return { dk: Math.max(0, 1 - Math.abs(c - 3) * 1.6), sp: clamp((c - 4.3) / .7, 0, 1) };
+      }
+      /* Each frame's words are full within 0:36 of their mark and gone by
+         2:24, and hidden (out of the tab order) once gone. */
+      function stageAt(v, bg) {
+        var c = v * (N - 1);
+        slides.forEach(function (s, i) {
+          var o = 1 - smooth(clamp((Math.abs(c - i) - .12) / .36, 0, 1));
+          s.style.setProperty('--o', o.toFixed(3));
+          s.classList.toggle('is-near', o > 0);
+        });
+        bg = bg || bgAt(v);
+        stage.style.setProperty('--dk', bg.dk.toFixed(3));
+        stage.style.setProperty('--sp', bg.sp.toFixed(3));
+        if (view) view.setP(v);
+      }
+      function draw(bg) {
+        var p = at();
+        tl.style.setProperty('--p', p.toFixed(4));
+        if (clock) clock.textContent = mmss(p * SPAN);
+        show(Math.round(p * (N - 1)));
+        if (mode === '3d') stageAt(V, bg);
+      }
+      function paint() { raf = 0; draw(null); }
+      function later() { if (!raf) raf = requestAnimationFrame(paint); }
+
+      /* A frame counts once the gallery comes to rest on it. */
+      function arrive() {
+        if (cur !== settled) {
+          settled = cur;
+          track('gallery_slide', { slide: cur + 1, name: slides[cur].dataset.name || '', via: via || 'scroll' });
+          if (slides[cur].id === 'g-open' && mode === 'strip') run.play();
+          if (slides[cur].id === 'g-use') countUp();
+        }
+        via = null;
+      }
+      function settle() {
+        clearTimeout(timer); timer = 0;
+        if (held || mode !== 'strip') return;
+        gal.classList.remove('is-scrub');
+        paint();
+        arrive();
+      }
+      strip.addEventListener('scroll', function () {
+        if (mode !== 'strip') return;
+        later();
+        clearTimeout(timer);
+        timer = setTimeout(settle, 160);
+      }, { passive: true });
+      if ('onscrollend' in window) strip.addEventListener('scrollend', settle);
+      if (window.ResizeObserver) new ResizeObserver(later).observe(strip);
+
+      function go(i, how) {
+        i = clamp(i, 0, N - 1);
+        if (mode !== 'strip') { glide(i / (N - 1), how); return; }
+        via = how;
+        var left = i / (N - 1) * room();
+        if (Math.abs(strip.scrollLeft - left) < 1) { settle(); return; }
+        strip.scrollTo({ left: left, behavior: reduced ? 'auto' : 'smooth' });
+      }
+      function here() { return mode === 'strip' ? cur : aim; }
+
+      /* The marks: plain links to each frame, taken over to move the
+         gallery rather than scroll the page. */
+      marks.forEach(function (m) {
+        var j = slides.indexOf(document.getElementById((m.hash || '').slice(1)));
+        if (j < 0) return;
+        m.dataset.i = String(j);
+        m.addEventListener('click', function (e) { e.preventDefault(); go(j, 'mark'); });
+        m.addEventListener('keydown', function (e) {
+          var i = { ArrowRight: j + 1, ArrowLeft: j - 1, Home: 0, End: N - 1 }[e.key];
+          if (i === undefined) return;
+          e.preventDefault();
+          i = clamp(i, 0, N - 1);
+          var next = marks.filter(function (x) { return x.dataset.i === String(i); })[0];
+          if (next) next.focus();
+          go(i, 'key');
+        });
+      });
+      strip.addEventListener('keydown', function (e) {
+        if (e.target !== strip) return;
+        var i = { ArrowRight: here() + 1, ArrowLeft: here() - 1, Home: 0, End: N - 1 }[e.key];
+        if (i === undefined) return;
+        e.preventDefault();
+        go(i, 'key');
+      });
+
+      /* Scrub: press anywhere on the ruler and drag. */
+      function fromX(x) {
+        var r = rule.getBoundingClientRect();
+        return clamp((x - r.left) / r.width, 0, 1);
+      }
+      function scrubTo(g) {
+        if (mode === 'strip') { strip.scrollLeft = g * room(); return; }
+        P = V = g;
+        later();
+      }
+      rule.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        e.preventDefault();
+        held = true;
+        stop();
+        gal.classList.add('is-scrub');
+        tl.classList.remove('is-hover');
+        try { rule.setPointerCapture(e.pointerId); } catch (err) {}
+        scrubTo(fromX(e.clientX));
+      });
+      rule.addEventListener('pointermove', function (e) {
+        var g = fromX(e.clientX);
+        if (held) { scrubTo(g); return; }
+        if (e.pointerType !== 'mouse' || !ghostT) return;
+        tl.style.setProperty('--g', g.toFixed(4));
+        ghostT.textContent = mmss(g * SPAN);
+        tl.classList.add('is-hover');
+      });
+      function release() {
+        if (!held) return;
+        held = false;
+        if (mode !== 'strip') gal.classList.remove('is-scrub');
+        go(Math.round(at() * (N - 1)), 'scrub');
+      }
+      rule.addEventListener('pointerup', release);
+      rule.addEventListener('pointercancel', release);
+      rule.addEventListener('pointerleave', function () { tl.classList.remove('is-hover'); });
+
+      /* In the strip, a mouse can drag it like a finger. A drag past 12% of
+         a frame moves one frame that way; a click that ends a drag is
+         eaten, so the last frame's buttons only fire on a real click. (On
+         the 3D stage a drag turns the tin instead: tools/3d stage.js.) */
+      var drag = null, eat = false;
+      strip.addEventListener('pointerdown', function (e) {
+        if (mode !== 'strip' || e.pointerType !== 'mouse' || e.button) return;
+        drag = { x: e.clientX, left: strip.scrollLeft, i: cur, id: e.pointerId, on: false };
+      });
+      strip.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var dx = e.clientX - drag.x;
+        if (!drag.on) {
+          if (Math.abs(dx) < 6) return;
+          drag.on = true; held = true;
+          gal.classList.add('is-scrub', 'is-drag');
+          try { strip.setPointerCapture(drag.id); } catch (err) {}
+        }
+        strip.scrollLeft = drag.left - dx;
+      });
+      function drop(e) {
+        if (!drag) return;
+        var d = drag;
+        drag = null;
+        if (!d.on) return;
+        held = false;
+        gal.classList.remove('is-drag');
+        eat = true;
+        setTimeout(function () { eat = false; }, 0);
+        var dx = e.clientX - d.x, i = Math.round(at() * (N - 1));
+        if (i === d.i && Math.abs(dx) > strip.clientWidth * 0.12) i = d.i + (dx < 0 ? 1 : -1);
+        go(i, 'drag');
+      }
+      strip.addEventListener('pointerup', drop);
+      strip.addEventListener('pointercancel', drop);
+      strip.addEventListener('click', function (e) {
+        if (eat) { e.preventDefault(); e.stopPropagation(); eat = false; }
+      }, true);
+      strip.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+      /* The 3D playhead: a tween of P (and V) to a frame. A play-through
+         moves both together; a cut holds V while the stage dips, lands it
+         just short of the frame on the side it came from, and eases it in.
+         `quiet` moves (the peek) neither count a frame nor change `aim`. */
+      var tw = null, tick = 0, peekT = 0, DIP = 160, LAND = 640;
+      function inOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+      function outCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function stop() {
+        clearTimeout(peekT);
+        if (tick) cancelAnimationFrame(tick);
+        tick = 0;
+        if (tw) { tw = null; V = P; gal.classList.remove('is-dip'); }
+      }
+      function glide(to, how, quiet, then) {
+        to = clamp(to, 0, 1);
+        if (!quiet) {
+          if (tw && !tw.quiet && Math.abs(tw.to - to) < 1e-4) { via = how; return; }
+          via = how; aim = Math.round(to * (N - 1));
+          hint(false);
+        }
+        stop();
+        var from = P, d = Math.abs(to - from) * (N - 1);
+        if (reduced || d < 1e-3) {
+          P = V = to;
+          draw(null);
+          if (then) then();
+          if (!quiet) arrive();
+          return;
+        }
+        var cut = d > 1.001 && Math.max(from, to) > 2 / (N - 1) + 1e-4;
+        tw = {
+          from: from, to: to, vFrom: V, t0: 0, cut: cut, quiet: !!quiet, then: then, landed: false,
+          dur: cut ? DIP + LAND : 520 + 380 * Math.min(d, 2),
+          land: to - (to > from ? 1 : -1) * .06, bg0: bgAt(V)
+        };
+        if (cut) gal.classList.add('is-dip');
+        tick = requestAnimationFrame(step);
+      }
+      function step(now) {
+        tick = 0;
+        var t = tw;
+        if (!t) return;
+        if (!t.t0) t.t0 = now;
+        var el = now - t.t0, u = clamp(el / t.dur, 0, 1), e = inOut(u), bg = null;
+        P = t.from + (t.to - t.from) * e;
+        if (!t.cut) V = t.vFrom + (t.to - t.vFrom) * e;
+        else {
+          if (el < DIP) V = t.vFrom;
+          else {
+            if (!t.landed) { t.landed = true; gal.classList.remove('is-dip'); }
+            V = t.land + (t.to - t.land) * outCubic(clamp((el - DIP) / LAND, 0, 1));
+          }
+          var k = smooth(clamp(el / (DIP + 220), 0, 1)), b = bgAt(V);
+          bg = { dk: t.bg0.dk + (b.dk - t.bg0.dk) * k, sp: t.bg0.sp + (b.sp - t.bg0.sp) * k };
+        }
+        if (u < 1) { draw(bg); tick = requestAnimationFrame(step); return; }
+        tw = null;
+        P = V = t.to;
+        draw(null);
+        if (t.then) t.then();
+        if (!t.quiet) arrive();
+      }
+
+      /* Frame 2 in the strip: the run. */
+      var run = (function () {
+        var cvs = $('[data-gal-run]', gal);
+        var FIRST = 46, LAST = 56, FPS = 14;
+        var none = { play: function () {}, reset: function () {}, load: function () {} };
+        if (!cvs || reduced || !cvs.getContext) return none;
+        var ctx = cvs.getContext('2d');
+        if (!ctx) return none;
+        var sets = {}, token = 0;
+        function flavor() { return document.body.dataset.sku === 'cherry' ? 'cherry' : 'mint'; }
+        function res() {
+          var w = (cvs.getBoundingClientRect().width || 540) * (window.devicePixelRatio || 1);
+          return w > 760 ? 1080 : 720;
+        }
+        function load() {
+          var k = flavor(), r = res(), key = k + r;
+          if (sets[key]) return sets[key];
+          var list = [];
+          for (var n = FIRST; n <= LAST; n++) {
+            var img = new Image();
+            img.decoding = 'async';
+            img.src = 'assets/scroll/' + k + '/' + r + '/f' + ('00' + n).slice(-3) + '.avif';
+            list.push(img);
+          }
+          sets[key] = {
+            list: list, res: r,
+            ready: Promise.all(list.map(function (img) {
+              return img.decode ? img.decode() : new Promise(function (ok, no) { img.onload = ok; img.onerror = no; });
+            }))
+          };
+          return sets[key];
+        }
+        function play() {
+          var set = load(), mine = ++token;
+          set.ready.then(function () {
+            if (mine !== token) return;
+            cvs.width = set.res; cvs.height = set.res;
+            var last = 0, t0 = 0;
+            ctx.drawImage(set.list[0], 0, 0, set.res, set.res);
+            cvs.classList.add('is-on');
+            /* Timed from the first rAF's own timestamp: performance.now()
+               can be later than the next frame's, which would ask for
+               frame -1. */
+            requestAnimationFrame(function step(t) {
+              if (mine !== token) return;
+              if (!t0) t0 = t;
+              var n = clamp(Math.floor((t - t0) * FPS / 1000), 0, set.list.length - 1);
+              if (n !== last) { ctx.drawImage(set.list[n], 0, 0, set.res, set.res); last = n; }
+              if (n < set.list.length - 1) requestAnimationFrame(step);
+            });
+          }).catch(function () { /* no AVIF: the still stays */ });
+        }
+        function reset() { token++; cvs.classList.remove('is-on'); }
+        return { play: play, reset: reset, load: load };
+      })();
+      /* Fetch the run's eleven small frames once the page is in, not
+         before, and only for the strip: the 3D stage has no use for them. */
+      function warm() { setTimeout(run.load, 600); }
+
+      /* Frame 4: on each arrival its clock runs 00:00 to 25:00 in a second
+         and a half and its ruler fills, the homepage timer (6b) in small.
+         Authored at 25:00 and full, which is what reduced motion keeps. */
+      var useClock = $('#g-use .gal__clock'), useFill = $('#g-use .split__fill'), useTok = 0;
+      function countUp() {
+        if (reduced || !useClock || !useFill) return;
+        var mine = ++useTok, t0 = 0;
+        requestAnimationFrame(function step(t) {
+          if (mine !== useTok) return;
+          if (!t0) t0 = t;
+          var k = clamp((t - t0) / 1500, 0, 1), e = 1 - Math.pow(1 - k, 3);
+          useClock.textContent = mmss(e * SPAN);
+          useFill.style.setProperty('--p', e.toFixed(4));
+          if (k < 1) requestAnimationFrame(step);
+        });
+      }
+
+      /* Frame 5: your box. In the strip, the tins are drawn here (the
+         posters, one per tin); on the 3D stage they are the real stack and
+         these words sit under it. */
+      var IMG = { mint: 'assets/3d/poster-mint.webp', cherry: 'assets/3d/poster-cherry.webp' };
+      var box = {
+        tins: $('[data-gal-tins]', gal), line: $('[data-gal-line]', gal), pouches: $('[data-gal-pouches]', gal),
+        pp: $('[data-gal-pp]', gal), ship: $('[data-gal-ship]', gal), when: $('[data-gal-when]', gal),
+        n: $('[data-gal-boxn]', gal), free: $('[data-gal-free]', gal)
+      };
+      var lastLead = null;
+      function tinImg(k) {
+        var img = document.createElement('img');
+        img.loading = 'lazy'; img.decoding = 'async';
+        img.width = 1200; img.height = 1200; img.alt = '';
+        img.src = IMG[k];
+        return img;
+      }
+      function drawBox(d) {
+        if (!d) return;
+        if (box.tins) {
+          var key = d.mint + ':' + d.cherry + ':' + (d.bonus || '');
+          if (box.tins.dataset.key !== key) {
+            box.tins.dataset.key = key;
+            box.tins.textContent = '';
+            ['mint', 'cherry'].forEach(function (k) { for (var i = 0; i < d[k]; i++) box.tins.appendChild(tinImg(k)); });
+            if (d.bonus) {
+              var plus = document.createElement('span');
+              plus.className = 'gal__plus';
+              plus.textContent = '+';
+              box.tins.appendChild(plus);
+              var wrap = document.createElement('span');
+              wrap.className = 'gal__bonus';
+              wrap.appendChild(tinImg(d.bonus));
+              var chip = document.createElement('span');
+              chip.className = 'gal__chip';
+              chip.textContent = 'Box ' + FREE_BOX;
+              wrap.appendChild(chip);
+              box.tins.appendChild(wrap);
+            }
+          }
+        }
+        /* "5 Crispy Mint + 1 free Black Cherry": the chip over the free tin
+           says which box it comes in. */
+        var parts = [];
+        ['mint', 'cherry'].forEach(function (k) { if (d[k]) parts.push(d[k] + ' ' + d.names[k]); });
+        if (box.line) {
+          box.line.textContent = parts.join(' + ') +
+            (d.bonus ? ' + ' + (d.free > 1 ? d.free + ' free ' : '1 free ') + d.names[d.bonus] : '');
+        }
+        if (box.n) box.n.textContent = 'Box ' + FREE_BOX + ' · ';
+        if (box.free) box.free.textContent = d.free > 1 ? d.free + ' free' : 'free';
+        if (box.when) {
+          box.when.textContent = (d.every ? (d.every === 1 ? 'Every month' : 'Every ' + d.every + ' months') : 'One time') +
+            ' · ' + (d.ship === 'Free' ? 'Free shipping' : '+ ' + d.ship + ' shipping');
+        }
+        if (box.pouches) box.pouches.textContent = String(d.pouches);
+        if (box.pp) box.pp.textContent = d.perPouch;
+        if (box.ship) box.ship.textContent = d.ship;
+        /* A new flavor: the run starts over from that flavor's still. */
+        if (lastLead && d.lead !== lastLead) { run.reset(); if (!want3d) warm(); }
+        lastLead = d.lead;
+      }
+
+      /* The buy box on the 3D stage. A pick of one flavor (the tiles, or
+         Pick on frame 6) spins the tin; any other change to what is in the
+         box glides to Your box, unless the visitor is holding the ruler. */
+      var was = null;
+      function order(d) {
+        if (!d) return;
+        drawBox(d);
+        var p0 = was;
+        was = { tins: d.tins, mint: d.mint, cherry: d.cherry, bonus: d.bonus, mode: d.mode, lead: d.lead };
+        if (!view) return;
+        view.setFlavor(d.lead);
+        view.setOrder(d);
+        if (!p0 || mode !== '3d' || held) return;
+        var pick = d.lead !== p0.lead && (!d.mint || !d.cherry) && d.tins === p0.tins;
+        var moved = d.tins !== p0.tins || d.mint !== p0.mint || d.cherry !== p0.cherry || d.bonus !== p0.bonus || d.mode !== p0.mode;
+        if (moved && !pick && seen) go(BOX, 'order');
+      }
+      /* Is the stage on screen (half of it at least)? */
+      var seen = true;
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (es) { seen = es[es.length - 1].intersectionRatio >= .5; }, { threshold: [0, .5, 1] }).observe(stage);
+      }
+      document.addEventListener('zelyte:order', function (e) { order(e.detail); });
+      if (typeof orderNow === 'function') order(orderNow());
+      gal.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.gal__pick');
+        if (b && view) view.hop(b.dataset.pick === 'cherry' ? 'cherry' : 'mint');
+      });
+
+      /* Once a session. */
+      function once(k) {
+        try {
+          if (sessionStorage.getItem('zelyte:gal:' + k)) return false;
+          sessionStorage.setItem('zelyte:gal:' + k, '1');
+        } catch (err) {}
+        return true;
+      }
+      var hintT = 0;
+      function hint(on) {
+        clearTimeout(hintT);
+        if (!on) { gal.classList.remove('is-hint'); return; }
+        if (mode !== '3d' || aim > 2 || !once('hint')) return;
+        gal.classList.add('is-hint');
+        hintT = setTimeout(function () { hint(false); }, 4200);
+      }
+
+      /* Loading the 3D stage. */
+      function can3d() {
+        if (N !== 6 || /[?&]no3d(&|=|$)/.test(location.search)) return false;
+        if (!window.WebGL2RenderingContext || !window.Promise || !('noModule' in document.createElement('script'))) return false;
+        var c = navigator.connection;
+        return !(c && (c.saveData || /2g$/.test(c.effectiveType || '')));
+      }
+      function ms() { return Math.round(window.performance && performance.now ? performance.now() : 0); }
+      var started = false, failed = false;
+      /* A real GPU, asked once before 650 KB is fetched: no WebGL2 context,
+         or only a software one, keeps the strip. */
+      function gpu() {
+        try {
+          var gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+          if (!gl) return false;
+          var x = gl.getExtension('WEBGL_lose_context');
+          if (x) x.loseContext();
+          return true;
+        } catch (err) { return false; }
+      }
+      function load3d() {
+        if (!gpu()) { fallback('off'); return; }
+        if (window.ZELYTE_3D) { start(); return; }
+        document.addEventListener('zelyte:3d', start);
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.src = 'assets/3d/zelyte-3d.js';
+        s.onerror = function () { fallback('fallback'); };
+        document.head.appendChild(s);
+      }
+      function start() {
+        if (started || failed || !window.ZELYTE_3D) return;
+        started = true;
+        var mount;
+        try {
+          mount = window.ZELYTE_3D.mount(stage, {
+            base: 'assets/3d/',
+            flavor: document.body.dataset.sku === 'cherry' ? 'cherry' : 'mint',
+            p: Math.round(at() * (N - 1)) / (N - 1),
+            order: typeof orderNow === 'function' ? orderNow() : null,
+            reduced: reduced,
+            slot: $('[data-gl]', gal),
+            frameEl: $('.gal__tins', gal),
+            leads: $('[data-gl-leads]', gal),
+            labels: $$('#g-pouch .gal__call'),
+            chip: $('[data-gl-chip]', gal),
+            onTap: function () { go(here() >= N - 1 ? 0 : here() + 1, 'tap'); },
+            onSwipe: swipe,
+            onTurn: function () { hint(false); track('gallery_turn', { slide: cur + 1 }); },
+            onLost: function () { fallback('lost'); }
+          });
+        } catch (err) { fallback('fallback'); return; }
+        mount.then(function (v) {
+          if (!v) return;
+          if (failed) { v.destroy(); return; }
+          view = v;
+          calm(enter);
+        }, function () { fallback('fallback'); });
+      }
+      /* A swipe on the 3D stage (touch only, stage.js): the playhead
+         follows the finger, one stage width a frame; on release it settles
+         on the nearest frame, or one on for a flick or a drag past 18% of
+         the stage. */
+      var sw = null;
+      function swipe(phase, dx, v) {
+        if (mode !== '3d') return;
+        var w = stage.clientWidth || 1, step = 1 / (N - 1);
+        if (phase === 'start') {
+          stop(); hint(false);
+          held = true; sw = { p0: P, i0: Math.round(P * (N - 1)) };
+          gal.classList.add('is-scrub');
+          return;
+        }
+        if (!sw) return;
+        if (phase === 'move') { P = V = clamp(sw.p0 - dx / w * step, 0, 1); later(); return; }
+        var i = Math.round(P * (N - 1));
+        var flick = Math.abs(v) > .35, far = Math.abs(dx) > w * .18;
+        if (i === sw.i0 && (flick || far)) i = sw.i0 + ((flick ? v : dx) > 0 ? -1 : 1);
+        sw = null; held = false;
+        gal.classList.remove('is-scrub');
+        go(clamp(i, 0, N - 1), 'swipe');
+      }
+      /* Hand over between gestures, never in the middle of a swipe. */
+      function calm(fn) {
+        if (held || drag || timer) { setTimeout(function () { calm(fn); }, 150); return; }
+        fn();
+      }
+      function enter() {
+        if (failed || !view) return;
+        var i = Math.round(at() * (N - 1));
+        mode = '3d';
+        P = V = i / (N - 1); aim = i;
+        gal.classList.remove('is-scrub', 'is-drag');
+        gal.classList.add('is-3d');
+        if (typeof orderNow === 'function') { var d = orderNow(); view.setFlavor(d.lead); view.setOrder(d); }
+        view.resize();   // the callouts moved: measure them where they are now
+        draw(null);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (view) view.resize(); });
+        track('gallery_3d', { status: 'ready', ms: ms() });
+        if (!reduced && !coarse && i === 0 && once('peek')) {
+          peekT = setTimeout(function () {
+            glide(.08, null, true, function () {
+              peekT = setTimeout(function () { glide(0, null, true, function () { hint(true); }); }, 240);
+            });
+          }, 700);
+        } else hintT = setTimeout(function () { hint(true); }, 900);
+      }
+      function fallback(status) {
+        if (failed) return;
+        failed = true; want3d = false;
+        track('gallery_3d', { status: status, ms: ms() });
+        var i = mode === '3d' ? aim : cur;
+        stop(); hint(false);
+        if (view) { try { view.destroy(); } catch (err) {} view = null; }
+        var leads = $('[data-gl-leads]', gal), chip = $('[data-gl-chip]', gal);
+        if (leads) leads.textContent = '';
+        if (chip) chip.classList.remove('is-on');
+        if (mode === '3d') {
+          mode = 'strip';
+          gal.classList.add('is-scrub');
+          gal.classList.remove('is-3d', 'is-dip');
+          slides.forEach(function (s) { s.style.removeProperty('--o'); s.classList.remove('is-near'); });
+          strip.scrollLeft = i / (N - 1) * room();
+          requestAnimationFrame(function () { gal.classList.remove('is-scrub'); paint(); settled = cur; });
+        }
+        warm();
+      }
+
+      /* The stage's height from 900px (CSS 17g --stage-h): the gallery
+         ends level with the buy box as it first stands, and never taller
+         than the screen leaves room for. Measured on load, when the fonts
+         land and when the window changes size; not when a fold in the buy
+         box opens, so the stage holds still while someone chooses. */
+      var buyBox = $('[data-buybox]');
+      function fitStage() {
+        if (!buyBox || !window.matchMedia('(min-width:900px)').matches) { gal.style.removeProperty('--stage-h'); return; }
+        var rest = gal.offsetHeight - stage.offsetHeight;   // the ruler under it
+        var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 54;
+        var most = window.innerHeight - navH - 22 - rest - 16;
+        gal.style.setProperty('--stage-h', Math.round(Math.max(440, Math.min(buyBox.offsetHeight - rest, most))) + 'px');
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage, { passive: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitStage(); });
+
+      paint();
+      settled = cur;
+      gal.classList.add('is-live');
+      want3d = can3d();
+      function whenIn(fn) {
+        if (document.readyState === 'complete') fn(); else window.addEventListener('load', fn);
+      }
+      if (want3d) {
+        whenIn(function () {
+          if (window.requestIdleCallback) requestIdleCallback(load3d, { timeout: 2000 }); else setTimeout(load3d, 200);
+        });
+      } else {
+        if (N === 6) track('gallery_3d', { status: 'off', ms: 0 });
+        whenIn(warm);
+      }
+    })();
+  }
 
 })();

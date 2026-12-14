@@ -1,6 +1,6 @@
 // The homepage comparison (main.js 13e) on the real data files: config.js,
-// formula.js and competitors.js. Pins the per-pouch and "price for both"
-// numbers so a data change that moves them shows up here.
+// formula.js and competitors.js. Pins the per-pouch numbers so a data change
+// that moves them shows up here, and keeps every brand priced on its own.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
@@ -35,10 +35,11 @@ test('price per pouch, same basis for every brand', () => {
   assert.deepEqual([m(R.each.ultra.sub), m(R.each.ultra.one)], ['$0.53', null]);
 });
 
-test('price for both, Subscribe and Buy once', () => {
-  const row = mode => ['us', 'zalt', 'wip', 'ultra'].map(k => m(R.both[k][mode]));
-  assert.deepEqual(row('sub'), ['$0.47', '$0.89', '$0.89', '$1.04']);
-  assert.deepEqual(row('one'), ['$0.56', '$1.04', '$1.04', null]);   // Ultra: subscription only
+test('each brand on its own: no pairs, no sums', () => {
+  const C = ctx.window.ZELYTE_COMPETITORS;
+  for (const id of C.order) assert.ok(!('pair' in C.brands[id]), id + ' has no pair');
+  assert.deepEqual(Object.keys(R).sort(), ['each', 'us']);
+  assert.ok(!/R\.both|\.pair\b|Price for both/.test(main.slice(main.indexOf('/* 13e.'), main.indexOf('/* 13f.'))));
 });
 
 test('ZELYTE uses the ongoing subscription price; the box-2 free tin is left out', () => {
