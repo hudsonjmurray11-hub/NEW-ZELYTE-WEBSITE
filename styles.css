@@ -32,19 +32,20 @@
 
 /* 01 TOKENS =============================================================== */
 :root{
-  /* The palette. Nothing outside these eight values, and --mint-deep. */
+  /* The palette. Nothing outside these seven values and the deep blue. */
   --chalk:#E9EBEA;
   --asphalt:#0C0E10;
-  --voltage:#2447F5;
   --iron:#45494D;
   --frost:#C7CDD1;
   --white:#FFFFFF;
-  --mint:#4E8FD6;
+  --mint:#4E8FD6;       /* the tin's printed blue; the site fills with the deep blue */
   --cherry:#6E1B2E;
-  /* The one addition: mint deep enough to carry white text (5.44:1; white
-     on --mint is 3.37:1), for buttons and small marks in the product
-     page's mint accent (17f). Used nowhere else. */
-  --mint-deep:#2E6BB2;
+  /* Crispy Mint's one deep blue (white on it 11.45:1, chalk 9.56:1):
+     --mint-panel for fills (the flavor card, the product stage and its
+     swatches), --mint-deep for the product page's buttons and small marks
+     (17f). One value, two jobs. */
+  --mint-panel:#173A66;
+  --mint-deep:#173A66;
 
   /* Hairlines: the same palette colors carried at alpha, not new colors. */
   --hair-light:rgba(69,73,77,.22);
@@ -105,17 +106,17 @@ svg{display:block}
 .skip{
   position:fixed;left:var(--gutter);top:14px;z-index:900;
   transform:translateY(-200%);
-  background:var(--voltage);color:var(--chalk);
+  background:var(--asphalt);color:var(--chalk);
   font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;
   padding:10px 16px;border-radius:var(--r-btn);text-decoration:none;
 }
 .skip:focus{transform:none}
 
-:focus-visible{outline:2px solid var(--voltage);outline-offset:2px;border-radius:2px}
-/* Voltage on asphalt is only ~2.6:1, so dark surfaces flip to chalk on focus
-   and the ring sits on chalk instead. */
+:focus-visible{outline:2px solid var(--asphalt);outline-offset:2px;border-radius:2px}
+/* The ring is asphalt, which vanishes on asphalt, so on dark surfaces the
+   focused thing fills with chalk and the ring turns chalk around it. */
 .is-dark :focus-visible,.footer :focus-visible,.menu :focus-visible{
-  background:var(--chalk);color:var(--asphalt);outline-offset:3px;
+  background:var(--chalk);color:var(--asphalt);outline-color:var(--chalk);outline-offset:3px;
 }
 
 
@@ -142,31 +143,34 @@ h3{margin:0}
 .is-dark .lede{color:var(--frost)}
 p{max-width:68ch}
 /* Links inside prose. Without this the browser's default link blue is the one
-   color on the site outside the palette. Voltage is 5.34:1 on chalk but only
-   2.6:1 on asphalt, so dark surfaces carry chalk — same rule as .btn--ghost. */
+   color on the site outside the palette. Asphalt is 16.15:1 on chalk and
+   vanishes on asphalt, so dark surfaces carry chalk — same rule as .btn--ghost. */
 /* Links are styled through a WHITELIST of parents, never a bare `a{}`. Any new
    prose container has to be added here or its links render browser-default
    blue — a ninth color, straight through the eight-color rule. */
-.lede a,.qa__a a,.uses p a,.legal a,.facts__foot a,.capture__micro a,.timeline p a{color:var(--voltage);text-underline-offset:3px;text-decoration-thickness:1px}
+.lede a,.qa__a a,.uses p a,.legal a,.facts__foot a,.capture__micro a,.timeline p a{color:var(--asphalt);text-underline-offset:3px;text-decoration-thickness:1px}
+.uses__k a{color:inherit}
 .is-dark .lede a,.is-dark .qa__a a,.is-dark .uses p a,.is-dark .legal a,.is-dark .capture__micro a,.is-dark .timeline p a,.wlp .capture__micro a{color:var(--chalk)}
 
 
 /* 04 BUTTONS ============================================================== */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  background:var(--voltage);color:var(--chalk);
+  background:var(--asphalt);color:var(--chalk);
   font-family:var(--data);font-weight:500;font-size:13px;
   letter-spacing:.05em;text-transform:uppercase;
-  padding:14px 24px;border:1px solid var(--voltage);border-radius:var(--r-btn);
+  padding:14px 24px;border:1px solid var(--asphalt);border-radius:var(--r-btn);
   text-decoration:none;cursor:pointer;
   transition:transform 160ms var(--ease),background-color 160ms var(--ease),border-color 160ms var(--ease),color 160ms var(--ease);
 }
-/* Hover lifts the button and darkens it to asphalt (chalk on asphalt is
-   16:1); pressed pushes it back down. On a dark card the hover is chalk. */
-.btn:hover{background:var(--asphalt);border-color:var(--asphalt);transform:translateY(-2px)}
+/* Asphalt with chalk type (16.15:1). Hover lifts the button and lightens it
+   to iron (chalk on iron 7.58:1); pressed pushes it back down. On a dark
+   card the button turns over: chalk with asphalt type, white on hover. */
+.btn:hover{background:var(--iron);border-color:var(--iron);transform:translateY(-2px)}
 .btn:active{transform:translateY(1px) scale(.98);transition-duration:60ms}
-.is-dark .btn:hover{background:var(--chalk);border-color:var(--chalk);color:var(--asphalt)}
-.cta-bar .btn:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
+.is-dark .btn,.menu .btn,.footer .btn{background:var(--chalk);border-color:var(--chalk);color:var(--asphalt)}
+.is-dark .btn:hover,.menu .btn:hover,.footer .btn:hover{background:var(--white);border-color:var(--white);color:var(--asphalt)}
+.cta-bar .btn:hover{background:var(--iron);border-color:var(--iron);color:var(--chalk)}
 .btn--ghost{background:transparent;color:var(--asphalt);border-color:var(--hair-light)}
 .btn--ghost:hover{background:transparent;border-color:var(--asphalt);color:var(--asphalt)}
 .is-dark .btn--ghost{color:var(--chalk);border-color:var(--hair-dark)}
@@ -215,9 +219,10 @@ p{max-width:68ch}
 .split__rule i:first-child,.split__rule i:last-child{height:7px}
 .split__fill{
   position:absolute;left:0;right:0;bottom:-1px;height:1px;
-  background:var(--voltage);
+  background:var(--asphalt);
   transform:scaleX(var(--p,1));transform-origin:left center;
 }
+.is-dark .split__fill,.split--dark .split__fill{background:var(--chalk)}
 .split__labels{
   display:flex;justify-content:space-between;align-items:baseline;gap:12px;
   margin-top:9px;
@@ -436,19 +441,18 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
 }
 
 /* 14 FLAVORS ==============================================================
-   Each flavor card is filled with its own color: Crispy Mint carries white
-   type (3.4:1, so it suits the big type best), Black Cherry carries chalk
-   (11.6:1). The tins are transparent, so they sit straight on the fill.
+   Each flavor card is filled with its own color: Crispy Mint's deep blue
+   carries white type (11.45:1), Black Cherry carries chalk (9.43:1). The tins are transparent, so they sit straight on the fill.
    ========================================================================== */
 .flavors__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.6vw,20px)}
 .sku{
-  --sku:var(--voltage);--sku-ink:var(--chalk);
+  --sku:var(--asphalt);--sku-ink:var(--chalk);
   background:var(--sku);color:var(--sku-ink);
   border-radius:calc(var(--r-card) - 6px);
   padding:clamp(16px,2.8vw,40px);
   display:flex;flex-direction:column;overflow:hidden;
 }
-.sku--mint{--sku:var(--mint);--sku-ink:var(--white)}
+.sku--mint{--sku:var(--mint-panel);--sku-ink:var(--white)}
 .sku--cherry{--sku:var(--cherry);--sku-ink:var(--chalk)}
 .sku__img{display:block;width:auto;max-width:100%;height:clamp(120px,24vw,300px);align-self:center;margin:0 0 clamp(14px,2.4vw,28px)}
 .sku__name{font-family:var(--display);font-size:clamp(1.2rem,3.6vw,2.8rem);text-transform:uppercase;letter-spacing:-.035em;line-height:.95;margin:0}
@@ -489,12 +493,14 @@ a.sku:hover{transform:translateY(-3px)}
 .is-dark .capture__input{background:transparent;color:var(--chalk);border-color:var(--hair-dark)}
 .capture__input::placeholder{color:var(--iron);opacity:.75}
 .is-dark .capture__input::placeholder{color:var(--frost);opacity:.65}
-.capture__input:focus{border-color:var(--voltage)}
+.capture__input:focus{border-color:var(--asphalt)}
 .capture__input[aria-invalid="true"]{border-color:var(--cherry)}
 .capture__micro{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);margin:16px 0 0}
 .is-dark .capture__micro{color:var(--frost)}
 .capture__micro.is-error{color:var(--cherry)}
-.capture__micro.is-ok{color:var(--voltage)}
+.capture__micro.is-ok{color:var(--asphalt)}
+.is-dark .capture__input:focus{border-color:var(--chalk)}
+.is-dark .capture__micro.is-ok{color:var(--chalk)}
 
 
 /* 17c WAITLIST POPUP ======================================================
@@ -566,7 +572,7 @@ body.popup-open{overflow:hidden}
 /* 17d PACK BUILDER ========================================================
    main.js section 13c. It is the popup's .wlp shell with two steppers in it,
    so everything above applies and this adds only the rows. Same eight colors:
-   hairline rows on asphalt, mono numerals, voltage only on the action.
+   hairline rows on asphalt, mono numerals, chalk only on the action.
    ========================================================================== */
 .steps{margin-top:clamp(20px,2.6vw,28px);border-top:1px solid var(--hair-dark)}
 .step{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--hair-dark)}
@@ -597,12 +603,12 @@ body.popup-open{overflow:hidden}
 /* Pills: the only fully round shapes. */
 .pack__save{
   display:inline-block;font-family:var(--data);font-weight:500;font-size:13px;line-height:24px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
-  color:var(--chalk);background:var(--voltage);padding:0 10px;border-radius:999px;
+  color:var(--chalk);background:var(--asphalt);padding:0 10px;border-radius:999px;
 }
 .pack__save[hidden],.pack__vs[hidden],.pack__tag[hidden]{display:none}
 .pack__chips{display:flex;flex-wrap:wrap;gap:8px;order:1;margin-top:auto}
 .pack__chips:not(:has(>:not([hidden]))){display:none}
-#packs .pack__tag{position:static!important;line-height:28px;background:transparent;color:var(--voltage);box-shadow:inset 0 0 0 1px var(--voltage)}
+#packs .pack__tag{position:static!important;line-height:28px;background:transparent;color:var(--asphalt);box-shadow:inset 0 0 0 1px var(--asphalt)}
 #packs .pack__save{line-height:28px;font-size:14px}
 .pack__was{font-family:var(--body);font-weight:500;font-size:18px;color:var(--iron);text-decoration-thickness:2px}
 .pack__was[hidden]{display:none}
@@ -629,9 +635,9 @@ body.popup-open{overflow:hidden}
    sets it; mint without JS). It sets --sku, the flavor fill (the gallery
    stage, the swatches), and --sku-btn / --sku-btn-ink, the solid color of
    every button, step number, selected edge and the ruler's playhead:
-     mint    stage --mint #4E8FD6; buttons --mint-deep #2E6BB2 with white
-             text (5.44:1; white on --mint is only 3.37:1). --mint-deep as
-             text on chalk is 4.54:1, so it can color small labels too.
+     mint    stage --mint-panel, buttons --mint-deep: the one deep blue,
+             #173A66, with white text (11.45:1). As text on chalk it is
+             9.56:1, so it colors small labels too.
      cherry  stage and buttons --cherry with chalk text (9.43:1).
    Colors change over 400ms once the page is live (body.is-live), so a
    flavor from the URL lands without a fade. [data-only="mint|cherry"]
@@ -646,21 +652,20 @@ body.popup-open{overflow:hidden}
    picked.
 
    LIGHT. The one place the site has depth (README, Brand system): this
-   page's stage is lit like a studio (17g) and what you can press here sits
-   on the sheet. All of it is palette colors at alpha, in four tokens:
+   page's stage is lit like a studio (17g) and the cards you choose from sit
+   on the sheet. All of it is palette colors at alpha, in three tokens:
      --lift-1  a card at rest: a hairline-soft shadow
      --lift-2  raised (hover), and the segmented thumb
-     --glow    the chosen card and the button: a shadow in the accent
-     --hi      a 1px light along a colored button's top edge
+     --glow    the chosen card: a shadow in the accent
+   The big button stays flat: the accent, asphalt on hover.
    ========================================================================== */
 body[data-sku]{
   --lift-1:0 1px 1px rgba(12,14,16,.04),0 2px 6px -1px rgba(12,14,16,.08);
   --lift-2:0 1px 2px rgba(12,14,16,.06),0 10px 22px -8px rgba(12,14,16,.22);
   --glow:0 10px 24px -10px color-mix(in srgb,var(--sku-btn) 75%,transparent);
-  --hi:inset 0 1px 0 rgba(255,255,255,.26);
-  --sku:var(--mint);--sku-ink:var(--white);
+  --sku:var(--mint-panel);--sku-ink:var(--white);
   --sku-btn:var(--mint-deep);--sku-btn-ink:var(--white);
-  --sku-wash:#F1F5FB;   /* --mint-deep at 6% on white, for the chosen card */
+  --sku-wash:#F1F3F6;   /* --mint-deep at 6% on white, for the chosen card */
 }
 body[data-sku="cherry"]{
   --sku:var(--cherry);--sku-ink:var(--chalk);
@@ -673,7 +678,7 @@ body.is-live .cta-bar__tin,body.is-live .fl,body.is-live .buy .pack,body.is-live
   transition:background-color 400ms var(--ease),border-color 400ms var(--ease),box-shadow 300ms var(--ease),color 400ms var(--ease),transform 180ms var(--ease);
 }
 body.is-live .buy__btn,body.is-live .cta-bar--buy .btn{
-  transition:background-color 400ms var(--ease),border-color 400ms var(--ease),box-shadow 240ms var(--ease),color 400ms var(--ease),transform 160ms var(--ease);
+  transition:background-color 400ms var(--ease),border-color 400ms var(--ease),color 400ms var(--ease),transform 160ms var(--ease);
 }
 
 .stack__card.prod{overflow:clip;background-image:radial-gradient(120% 55% at 50% 0,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}   /* clip, not hidden: the gallery sticks */
@@ -729,11 +734,11 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
    the square) on its color, lit from above. */
 .fl__sw{
   position:relative;flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:calc(var(--r-ui) - 2px);
-  background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),var(--mint);
+  background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),var(--mint-panel);
   box-shadow:inset 0 -8px 14px -6px rgba(12,14,16,.28);
 }
 .fl[data-pick="cherry"] .fl__sw{background-color:var(--cherry)}
-.fl--mix .fl__sw{background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),linear-gradient(90deg,var(--mint) 50%,var(--cherry) 50%)}
+.fl--mix .fl__sw{background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),linear-gradient(90deg,var(--mint-panel) 50%,var(--cherry) 50%)}
 .fl__sw img{width:60px;height:auto;transition:transform 220ms var(--ease)}
 .fl--mix .fl__sw img{position:absolute;top:12px;width:43px}
 .fl--mix .fl__sw img:first-child{left:-3px;transform:rotate(-8deg)}
@@ -752,7 +757,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .mixer{margin-top:8px;background:var(--white);border:1px solid var(--hair-light);border-radius:var(--r-ui);box-shadow:var(--lift-1)}
 .mixer__row{display:flex;align-items:center;gap:12px;min-height:60px;padding:7px 7px 7px 14px}
 .mixer__row+.mixer__row{border-top:1px solid var(--hair-light)}
-.mixer__dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--mint);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
+.mixer__dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--mint-panel);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
 .mixer__row[data-mix="cherry"] .mixer__dot{background:var(--cherry)}
 .mixer__name{flex:1 1 auto;min-width:0;font-family:var(--display);font-size:15px;line-height:18px;letter-spacing:-.01em;text-transform:uppercase}
 .fl__ctl{display:flex;align-items:center;gap:4px}
@@ -780,7 +785,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .buy .pack:hover{border-color:var(--hair-light);transform:translateY(-1px);box-shadow:var(--lift-2)}
 .buy .pack:active{transform:scale(.98);transition-duration:60ms}
 .buy .pack.is-picked,.buy .pack:has(.pack__in:checked){border-color:var(--sku-btn);outline:0;box-shadow:inset 0 0 0 1px var(--sku-btn),var(--glow);background:var(--sku-wash)}
-.buy .pack:has(.pack__in:focus-visible){outline:2px solid var(--voltage);outline-offset:3px}
+.buy .pack:has(.pack__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:3px}
 .buy .pack__k{grid-column:1;grid-row:1;font-family:var(--display);font-weight:400;font-size:16px;line-height:20px;letter-spacing:-.01em}
 .pack__ship{grid-column:1;grid-row:2;font-size:14px;line-height:18px;font-weight:500;color:var(--iron)}
 .pack__row{grid-column:2;grid-row:1 / 3;display:flex;flex-direction:column;align-items:flex-end}
@@ -815,7 +820,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .seg__opt>span{display:inline-flex;align-items:center;transition:transform 160ms var(--ease)}
 .seg__opt:active>span{transform:scale(.95);transition-duration:60ms}
 .seg__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.seg__opt:has(.seg__in:focus-visible){outline:2px solid var(--voltage);outline-offset:-2px;border-radius:calc(var(--r-ui) - 2px)}
+.seg__opt:has(.seg__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:-2px;border-radius:calc(var(--r-ui) - 2px)}
 .seg--sm .seg__opt{min-height:40px;font-family:var(--body);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
 
 /* PLAN: the segments, then Subscribe's fold: how often, what that comes
@@ -824,7 +829,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .plan__line{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--iron);max-width:none}
 .bonus{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 14px;margin-top:2px}
 .bonus__k{font-size:15px;line-height:20px;font-weight:600;color:var(--asphalt)}
-.bonus__dot{flex:none;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--mint);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
+.bonus__dot{flex:none;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--mint-panel);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
 .bonus__dot--cherry{background:var(--cherry)}
 
 /* Folds (Subscribe's details, the mix steppers): grid rows 1fr -> 0fr
@@ -842,24 +847,13 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .buy .capture__form{max-width:none;flex-direction:column;gap:8px}
 .buy .capture__form .capture__input{flex:0 0 auto;width:100%;min-height:52px;box-shadow:inset 0 1px 2px rgba(12,14,16,.06);transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease)}
 .buy .capture__input:focus{outline:0;border-color:var(--sku-btn);box-shadow:0 0 0 1px var(--sku-btn),0 0 0 5px color-mix(in srgb,var(--sku-btn) 16%,transparent)}
-.buy__btn,.cta-bar--buy .btn{
-  position:relative;overflow:hidden;isolation:isolate;
-  background-color:var(--sku-btn);background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%);
-  border-color:var(--sku-btn);color:var(--sku-btn-ink);
-  box-shadow:var(--hi),inset 0 -2px 0 rgba(12,14,16,.16),var(--glow);
-}
+.buy__btn,.cta-bar--buy .btn{background:var(--sku-btn);border-color:var(--sku-btn);color:var(--sku-btn-ink)}
 .buy__btn{
   width:100%;min-height:56px;padding:0 16px;
   font-family:var(--display);font-weight:400;font-size:18px;line-height:20px;letter-spacing:.01em;
 }
-.buy__btn::after,.cta-bar--buy .btn::after{
-  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(105deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.2) 50%,rgba(255,255,255,0) 70%);
-  transform:translateX(-110%);
-}
-.buy__btn:hover,.cta-bar--buy .btn:hover{background-color:var(--asphalt);border-color:var(--asphalt);color:var(--chalk);transform:translateY(-1px);box-shadow:var(--hi),inset 0 -2px 0 rgba(0,0,0,.3),0 12px 26px -10px rgba(12,14,16,.5)}
-.buy__btn:hover::after,.cta-bar--buy .btn:hover::after{transform:translateX(110%);transition:transform 750ms var(--ease)}
-.buy__btn:active,.cta-bar--buy .btn:active{transform:translateY(1px) scale(.985);box-shadow:inset 0 2px 6px rgba(12,14,16,.3);transition-duration:60ms}
+.buy__btn:hover,.cta-bar--buy .btn:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
+.buy__btn:active{transform:scale(.985);transition-duration:60ms}
 .buy .capture__micro{margin:8px 0 0}
 .buy .capture__micro:empty{display:none}
 .buy .capture__micro.is-ok{color:var(--asphalt);font-weight:500}
@@ -999,7 +993,7 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
   border-radius:inherit;
 }
 .gal__track::-webkit-scrollbar{display:none}
-.gal__track:focus-visible{outline:2px solid var(--voltage);outline-offset:-4px}
+.gal__track:focus-visible{outline:2px solid var(--white);outline-offset:-4px;box-shadow:inset 0 0 0 4px var(--asphalt)}
 .gal.is-scrub .gal__track{scroll-snap-type:none;scroll-behavior:auto}
 @media (pointer:fine){.gal__track{cursor:grab}.gal.is-drag .gal__track{cursor:grabbing}}
 .gal.is-drag .gal__track *{pointer-events:none}
@@ -1076,9 +1070,9 @@ body[data-sku="mint"] .gal__tin--cherry,body[data-sku="cherry"] .gal__tin--mint{
 .gal__card--studio{background:var(--white)}
 
 /* 3 ONE POUCH: the reel's leaders and callouts (18c), drawn on the last
-   frame. Mint inks in asphalt on its pale blue and keeps the mint for the
-   marks; cherry inks in cherry on its pale pink (about 11:1). */
-.gal__card--pouch{--call-ink:var(--asphalt);--call-mark:var(--mint)}
+   frame. Mint inks in asphalt on its pale blue and marks in its deep blue;
+   cherry inks in cherry on its pale pink (about 11:1). */
+.gal__card--pouch{--call-ink:var(--asphalt);--call-mark:var(--mint-deep)}
 body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:var(--cherry)}
 .gal__lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .gal__lines path{fill:none;stroke:var(--call-mark);stroke-width:.25;vector-effect:none}
@@ -1150,10 +1144,8 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
    a button that picks it. The flavor already chosen shows pressed. */
 .gal__both{display:grid;grid-template-columns:1fr 1fr}
 .gal__half{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;padding:clamp(14px,4cqw,28px)}
-/* White on mint is 3.37:1, so only the big name is white; the note and
-   the pressed button are asphalt (5.73:1). */
-.gal__half--mint{background:var(--mint);color:var(--asphalt)}
-.gal__half--mint p b{color:var(--white)}
+/* White on the deep blue (11.45:1), chalk on cherry (9.43:1). */
+.gal__half--mint{background:var(--mint-panel);color:var(--white)}
 .gal__half--cherry{background:var(--cherry);color:var(--chalk)}
 .gal__half img{position:absolute;left:50%;top:10%;width:auto;height:46%;transform:translateX(-50%) rotate(-6deg);transition:transform 420ms var(--ease)}
 .gal__half--cherry img{transform:translateX(-50%) rotate(6deg)}
@@ -1162,12 +1154,12 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
 .gal__half p b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(1.2rem,4.8cqw,2.4rem);line-height:.9;letter-spacing:-.035em;text-transform:uppercase}
 .gal__pick{
   min-height:44px;padding:0 14px;border-radius:var(--r-ui);cursor:pointer;
-  background:var(--asphalt);color:var(--chalk);border:1px solid var(--asphalt);
+  background:var(--chalk);color:var(--asphalt);border:1px solid var(--chalk);
   font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 18px -8px rgba(12,14,16,.6);
   transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease),box-shadow 160ms var(--ease);
 }
-.gal__pick:hover{background:var(--chalk);color:var(--asphalt);border-color:var(--chalk)}
+.gal__pick:hover{background:var(--white);color:var(--asphalt);border-color:var(--white)}
 .gal__pick[aria-pressed="true"]{background:transparent;color:inherit;border-color:currentColor;box-shadow:none}
 .gal__pick[aria-pressed="true"]::before{content:'✓ ';}
 .gal__pick:active{transform:scale(.97);transition-duration:60ms}
@@ -1245,18 +1237,19 @@ body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:v
      track lets the pointer through to the canvas (drag turns the tin, a tap
      moves on) except on its buttons.
    - A cut (13f) dips the canvas and the words to 0 for 160ms.
-   - Words on the fill: asphalt on mint (5.73:1), chalk on cherry.
+   - Words on the fill: white on the deep blue (11.45:1), chalk on cherry
+     (9.43:1).
    Without .is-3d none of this applies and 17g is the whole gallery.
    ========================================================================== */
 .gal__bg{display:none;position:absolute;inset:0;pointer-events:none}
 .gal__dark,.gal__split{position:absolute;inset:0}
 .gal__dark{background:var(--asphalt);opacity:var(--dk,0)}
-.gal__split{background:linear-gradient(90deg,var(--mint) 50%,var(--cherry) 50%);clip-path:inset(0 calc(50% - var(--sp,0) * 50%))}
+.gal__split{background:linear-gradient(90deg,var(--mint-panel) 50%,var(--cherry) 50%);clip-path:inset(0 calc(50% - var(--sp,0) * 50%))}
 .gal__gl{position:absolute;inset:0;visibility:hidden}
 .gal__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .gal__ride,.gal__leads{display:none}
 
-.gal.is-3d{--call-ink:var(--asphalt);--call-mark:var(--white)}
+.gal.is-3d{--call-ink:var(--white);--call-mark:var(--white)}
 body[data-sku="cherry"] .gal.is-3d{--call-ink:var(--chalk);--call-mark:var(--chalk)}
 .gal.is-3d .gal__bg{display:block;z-index:0}
 .gal.is-3d .gal__gl{visibility:visible;z-index:1}
@@ -1299,8 +1292,6 @@ body[data-sku="cherry"] .gal.is-3d{--call-ink:var(--chalk);--call-mark:var(--cha
   color:var(--sku-ink);pointer-events:none;
 }
 .gal.is-3d .gal__box .gal__k{color:inherit;opacity:.86}
-/* Small words on mint are asphalt (5.73:1); white is for the big line. */
-body[data-sku="mint"] .gal.is-3d .gal__box .gal__k{color:var(--asphalt);opacity:1}
 .gal.is-3d .gal__boxline{margin:6px 0 0;max-width:22ch;font-size:clamp(1.15rem,4.6cqw,2.1rem);line-height:.95;letter-spacing:-.035em}
 .gal.is-3d .gal__nums{display:none}
 .gal.is-3d .gal__ride{display:block;position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity 200ms linear}
@@ -1355,12 +1346,14 @@ body[data-sku="mint"] .gal.is-3d .gal__box .gal__k{color:var(--asphalt);opacity:
 .mode__btn:active{transform:scale(.96)}
 .is-dark .mode__btn{color:var(--frost)}
 .is-dark .mode__btn:hover{color:var(--chalk)}
-/* chalk on voltage — 5.32:1, the same pairing the primary button uses. */
-.mode__btn.is-on,.is-dark .mode__btn.is-on{background:var(--voltage);color:var(--chalk)}
+/* Chalk on asphalt (16.15:1), the primary button's pairing; turned over
+   on a dark card. */
+.mode__btn.is-on{background:var(--asphalt);color:var(--chalk)}
+.is-dark .mode__btn.is-on{background:var(--chalk);color:var(--asphalt)}
 
 .timeline{list-style:none;margin:clamp(28px,3.6vw,48px) 0 0;padding:0;display:grid;gap:0}
 .timeline li{display:grid;grid-template-columns:88px 1fr;gap:clamp(16px,2.4vw,32px);padding:18px 0;border-top:1px solid var(--hair-dark)}
-.timeline__y{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;color:var(--voltage)}
+.timeline__y{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;color:var(--chalk)}
 .timeline p{margin:0;color:var(--frost);font-size:1rem}
 
 
@@ -1411,7 +1404,7 @@ body[data-sku="mint"] .gal.is-3d .gal__box .gal__k{color:var(--asphalt);opacity:
   height:calc(100svh - var(--frame));min-height:520px;
   padding:calc(var(--nav-h) + clamp(16px,3vh,32px)) 0 clamp(18px,3vh,32px);
 }
-.reel--mint{--reel-bg:#E4EEF8;--reel-bg2:#EBF2FA;--reel-ink:var(--asphalt);--reel-accent:var(--mint)}
+.reel--mint{--reel-bg:#E4EEF8;--reel-bg2:#EBF2FA;--reel-ink:var(--asphalt);--reel-accent:var(--mint-deep)}
 .stack__item--reel.is-live .reel{position:sticky;top:0;min-height:0}
 
 .reel__copy{flex:none}
@@ -1694,11 +1687,11 @@ html.js .reveal.is-now{transition:none}
 }
 .num dt{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
 .num dd{margin:0;font-family:var(--data);font-weight:500;font-size:clamp(2.3rem,5.4vw,4.5rem);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--asphalt)}
-.num--lead{grid-column:1/-1;background:var(--voltage);border-color:var(--voltage)}
+.num--lead{grid-column:1/-1;background:var(--asphalt);border-color:var(--asphalt)}
 .num--lead dt,.num--lead dd{color:var(--chalk)}
 .inside__line{margin:clamp(20px,2.8vw,32px) 0 0;font-weight:600;font-size:clamp(18px,1.6vw,22px)}
 .inside__more{margin:4px 0 0}
-.inside__more a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--voltage);text-underline-offset:4px}
+.inside__more a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt);text-underline-offset:4px}
 
 /* Why a pouch (dark): four tiles, each with a big mono index. */
 .why{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;gap:clamp(10px,1.4vw,16px)}
@@ -1743,20 +1736,20 @@ html.js .reveal.is-now{transition:none}
 .pack__tag{
   position:absolute!important;top:clamp(20px,2.8vw,36px);right:calc(clamp(20px,2.8vw,36px) + 36px);
   font-family:var(--data);font-weight:500;font-size:13px;line-height:24px;letter-spacing:.05em;text-transform:uppercase;
-  color:var(--chalk);background:var(--voltage);padding:0 10px;border-radius:999px;
+  color:var(--chalk);background:var(--asphalt);padding:0 10px;border-radius:999px;
 }
-/* Selected: voltage edge, a faint voltage wash, a filled dot, and its CTA is
-   the solid one. The other pack's CTA steps back to the outline style. */
-.pack.is-picked,.pack:has(.pack__in:checked){border-color:var(--voltage);outline:2px solid var(--voltage);outline-offset:-2px;background:rgba(36,71,245,.06)}
-.pack.is-picked .pack__dot,.pack:has(.pack__in:checked) .pack__dot{border:7px solid var(--voltage)}
+/* Selected: an asphalt edge, a faint asphalt wash, a filled dot, and its
+   CTA is the solid one. The other pack's CTA steps back to the outline style. */
+.pack.is-picked,.pack:has(.pack__in:checked){border-color:var(--asphalt);outline:2px solid var(--asphalt);outline-offset:-2px;background:rgba(12,14,16,.04)}
+.pack.is-picked .pack__dot,.pack:has(.pack__in:checked) .pack__dot{border:7px solid var(--asphalt)}
 .pack:not(.is-picked) .pack__btn{background:transparent;color:var(--asphalt);border-color:var(--iron)}
 .pack:not(.is-picked) .pack__btn:hover{background:var(--asphalt);color:var(--chalk);border-color:var(--asphalt)}
-.pack:has(.pack__in:focus-visible){outline:2px solid var(--voltage);outline-offset:3px}
+.pack:has(.pack__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:3px}
 
 /* Flavor cards answer the pointer: the tin turns a little toward you. */
 .sku__img{transition:transform 320ms var(--ease)}
 .sku:hover .sku__img{transform:scale(1.05) rotate(-4deg)}
-.qa__btn:hover{color:var(--voltage)}
+.qa__btn:hover{color:var(--iron)}
 
 .packs__line{margin:12px 0 0}
 .packs + .packs__line{margin-top:clamp(20px,2.6vw,28px)}
@@ -1861,7 +1854,7 @@ html.js .reveal.is-now{transition:none}
 /* 22e HOW ZELYTE COMPARES (index.html #compare) ==========================
    A scorecard: headline, one price line, the source note, the Subscribe /
    Buy once pill (section 18's .mode, run by main.js 12b), then one compact
-   table with ZELYTE as the single solid voltage column, and a closed
+   table with ZELYTE as the single solid asphalt column, and a closed
    "How we priced this". Same card padding, wrap and h2 as every other home
    card; sized so the whole card fits a 1440x900 screen (and so pins, like
    #how). "Price for both" is the last row and the loudest.
@@ -1870,14 +1863,14 @@ html.js .reveal.is-now{transition:none}
    hidden with visibility, not display, so the toggle never moves anything.
 
    Below 768 each row is its own white tile: the label, ZELYTE as a full
-   voltage block, then the other three side by side, each named from
+   asphalt block, then the other three side by side, each named from
    data-brand. The pill sticks under the nav while the card is on screen;
    overflow:clip (not hidden) keeps the card's rounded clip without making
    it a scroll container, which would stop the pill sticking.
    ========================================================================== */
 #compare{overflow:hidden;overflow:clip}
 .cmp__line{margin:clamp(12px,1.4vw,18px) 0 0;font-weight:600;font-size:clamp(18px,1.6vw,22px);line-height:1.3;color:var(--asphalt)}
-.cmp__v{color:var(--voltage)}
+.cmp__v{color:var(--asphalt)}
 .cmp__src{margin:6px 0 0;font-family:var(--data);font-size:13px;line-height:1.5;letter-spacing:.02em;color:var(--iron)}
 .cmp__modes{display:flex;justify-content:center;margin-top:clamp(14px,1.8vw,22px)}
 .cmp__modes .mode{margin-top:0}
@@ -1899,8 +1892,8 @@ html.js .reveal.is-now{transition:none}
 .cmp__k{display:block;font-family:var(--data);font-weight:500;font-size:13px;line-height:1.35;letter-spacing:.06em;text-transform:uppercase;color:var(--asphalt)}
 .cmp__cap{display:block;margin-top:2px;font-size:14px;line-height:1.3;color:var(--iron)}
 .cmp__t td{font-family:var(--data);font-size:15px;line-height:1.35;color:var(--asphalt)}
-/* The ZELYTE column: one voltage band from header to last row. */
-.cmp__t .is-us{background:var(--voltage);color:var(--white);border-bottom-color:rgba(255,255,255,.22)}
+/* The ZELYTE column: one asphalt band from header to last row. */
+.cmp__t .is-us{background:var(--asphalt);color:var(--white);border-bottom-color:rgba(255,255,255,.22)}
 .cmp__t thead .is-us{border-radius:10px 10px 0 0}
 .cmp__t tbody tr:last-child .is-us{border-radius:0 0 10px 10px}
 .cmp__us{font-family:var(--display);font-size:clamp(16px,1.5vw,20px);letter-spacing:-.01em;color:var(--white)}
@@ -1910,7 +1903,7 @@ html.js .reveal.is-now{transition:none}
 .cmp__t tbody tr:nth-last-child(2)>*{border-bottom:2px solid var(--asphalt)}
 .cmp__t tbody tr:nth-last-child(2)>.is-us{border-bottom-color:rgba(255,255,255,.5)}
 .cmp__t tbody tr:last-child>*{border-bottom:0}
-.cmp__main th,.cmp__main td{height:84px;background:rgba(36,71,245,.05)}
+.cmp__main th,.cmp__main td{height:84px;background:rgba(12,14,16,.04)}
 .cmp__main .cmp__k{font-size:14px}
 .cmp__p{font-family:var(--display);font-size:clamp(24px,2.3vw,32px);line-height:1;letter-spacing:-.02em}
 .cmp__p .is-na{align-self:center;font-family:var(--body);font-weight:500;font-size:14px;letter-spacing:0;line-height:1.2;color:var(--iron)}
@@ -1920,7 +1913,7 @@ html.js .reveal.is-now{transition:none}
 .cmp__how{margin-top:clamp(8px,1vw,12px)}
 .cmp__how summary{
   display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;
-  font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--voltage);
+  font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt);
 }
 .cmp__how summary::-webkit-details-marker{display:none}
 .cmp__how summary::after{content:'+';font-size:16px;line-height:1}
@@ -1930,7 +1923,7 @@ html.js .reveal.is-now{transition:none}
 .cmp__how-list b{font-weight:600;color:var(--asphalt)}
 .cmp__how-k{margin:0;font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
 .cmp__how-src{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 22px}
-.cmp__how-src a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:13px;color:var(--voltage);text-underline-offset:3px;text-decoration-thickness:1px}
+.cmp__how-src a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:13px;color:var(--asphalt);text-underline-offset:3px;text-decoration-thickness:1px}
 
 @media (max-width:767px){
   .cmp__modes{
@@ -1954,14 +1947,14 @@ html.js .reveal.is-now{transition:none}
     padding:6px 8px;border-radius:8px!important;text-align:left;font-size:14px;line-height:1.3;background:var(--chalk)
   }
   .cmp__t td::before{content:attr(data-brand);font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
-  /* ZELYTE: the full-width voltage block, brand left, value right. */
-  .cmp__t td.is-us{grid-column:1/-1;display:block;padding:9px 12px;font-size:16px;text-align:right;background:var(--voltage)}
+  /* ZELYTE: the full-width asphalt block, brand left, value right. */
+  .cmp__t td.is-us{grid-column:1/-1;display:block;padding:9px 12px;font-size:16px;text-align:right;background:var(--asphalt)}
   .cmp__t td.is-us{line-height:24px}
   .cmp__t td.is-us::before{float:left;line-height:24px;color:var(--white)}
   .cmp__main td.is-us::before{line-height:34px}
   .cmp__t td.is-us small{text-align:right}
   /* Price for both: the loudest tile. */
-  .cmp__main{border:2px solid var(--voltage)!important;box-shadow:0 6px 18px rgba(36,71,245,.14)}
+  .cmp__main{border:2px solid var(--asphalt)!important;box-shadow:0 6px 18px rgba(12,14,16,.14)}
   .cmp__main .cmp__k{font-size:15px}
   .cmp__main td .cmp__p{font-size:22px}
   .cmp__main td.is-us .cmp__p{font-size:34px}
@@ -2026,12 +2019,12 @@ html.js .reveal.is-now{transition:none}
 }
 .legal__toc a::before{
   counter-increment:toc;content:counter(toc,decimal-leading-zero);
-  color:var(--voltage);flex:0 0 auto;
+  color:var(--asphalt);flex:0 0 auto;
 }
 .legal__toc a:hover{color:var(--asphalt)}
 .legal h2{
   font-family:var(--data);font-weight:500;font-size:13px;
-  letter-spacing:.05em;text-transform:uppercase;color:var(--voltage);
+  letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt);
   margin:clamp(38px,4.4vw,58px) 0 12px;
   padding-top:clamp(18px,2.2vw,26px);
   border-top:1px solid var(--hair-light);
@@ -2055,7 +2048,7 @@ html.js .reveal.is-now{transition:none}
 /* Callout for the one or two lines a reader must not miss — the caffeine
    ceiling in Terms, the return window in Shipping. */
 .legal__note{
-  border-left:2px solid var(--voltage);
+  border-left:2px solid var(--asphalt);
   padding:2px 0 2px 16px;margin:0 0 16px;
 }
 .legal__note p{margin:0;color:var(--asphalt)}

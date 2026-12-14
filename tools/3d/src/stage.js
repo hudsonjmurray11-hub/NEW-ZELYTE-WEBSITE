@@ -35,7 +35,7 @@ const inOutCubic = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math
 const outBack = t => { t = clamp(t); const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
 // The stage colors (styles.css tokens), for the light the tin picks up.
-const INK = {mint: '#4E8FD6', cherry: '#6E1B2E', asphalt: '#0C0E10', both: '#9AA3B5'};
+const INK = {mint: '#173A66', cherry: '#6E1B2E', asphalt: '#0C0E10', both: '#9AA3B5'};
 const TIN_H = 25.15;                              // a closed tin, with a hair of air
 const JITTER = [[0, 0, 0], [.5, 17, -.4], [-.6, -11, .5], [.4, 26, .3], [-.3, -7, -.5]];   // x mm, yaw deg, z mm: a hand-made stack
 

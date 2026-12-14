@@ -85,10 +85,10 @@ On the product page (`shop.html`, it has the buy box) every CTA goes to
 
 Each flavor is drawn in its own color: the homepage flavor cards, and on the
 product page the gallery stage, the buttons and every selected edge (the
-accent, below). Crispy Mint (`--mint`) carries white type, Black Cherry
-(`--cherry`) carries chalk; set by `--sku-ink` on `.sku--mint` and its
-cherry pair. White on mint is 3.37:1, so it is kept to big display type;
-buttons use `--mint-deep` instead.
+accent, below). Crispy Mint's deep blue (`--mint-panel`, #173A66) carries
+white type (11.45:1), Black Cherry (`--cherry`) carries chalk (9.43:1); set
+by `--sku-ink` on `.sku--mint` and its cherry pair. Mint buttons use
+`--mint-deep`, the same #173A66.
 
 Prices, `SHIPPING_LINE` and `SHIP_DATE` render wherever an element carries
 `data-cfg="KEY"`. The element may carry the value as authored text, so the
@@ -176,11 +176,10 @@ every button, step number, selected edge and the ruler's playhead:
 
 | Flavor | Stage | Buttons | Contrast |
 |---|---|---|---|
-| Crispy Mint | `--mint` #4E8FD6 | `--mint-deep` #2E6BB2, white text | 5.44:1 (white on `--mint` is only 3.37:1); `--mint-deep` on chalk 4.54:1 |
+| Crispy Mint | `--mint-panel` #173A66 | `--mint-deep` #173A66, white text | 11.45:1; `--mint-deep` on chalk 9.56:1 |
 | Black Cherry | `--cherry` | `--cherry`, chalk text | 9.43:1 |
 
-Small text on the mint stage is asphalt; white there is only for large
-display type. Colors change over 400ms once the page is live, so a flavor
+Words on the stage are white on mint and chalk on cherry, small text too. Colors change over 400ms once the page is live, so a flavor
 from the URL lands without a fade. `[data-only="mint|cherry"]` shows only in
 that flavor, and a lazy image hidden that way never loads, so a visitor
 never downloads the other flavor's photos.
@@ -284,7 +283,7 @@ faded by the playhead. Space on the stage, time on the ruler:
 | 05:00 | the lid lifts off 18 pouches (`Open_Lid`), the hero pouch starts to rise | the caption strip |
 | 10:00 | the one pouch, close up (`Lift_Pouch`) | the four callouts, their leaders ending on the pouch and following it as it turns |
 | 15:00 | the pouch goes small to the top right; the stage fades to asphalt | the clock and the steps |
-| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid, centred and about three quarters of the stage | a caption where the flavor name sits: "Every 2 months · Free shipping" (asphalt on mint), then "5 Crispy Mint + 1 free Black Cherry" |
+| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid, centred and about three quarters of the stage | a caption where the flavor name sits: "Every 2 months · Free shipping", then "5 Crispy Mint + 1 free Black Cherry" |
 | 25:00 | the stack lifts away; a mint and a cherry tin turn on the split mint \| cherry stage | names and Pick buttons |
 
 - **The ruler is time.** Between marks the scene is in between: at 02:30
@@ -348,7 +347,7 @@ Over the wire (brotli), measured from `assets/3d`:
 | tin.glb (shared geometry, both clips) | 441 KB | 249 KB | then |
 | lead flavor's lid + wrap | 94 KB | 91 KB | then (first frame) |
 | its bottom label, the other flavor | 282 KB | 282 KB | on idle after the first frame |
-| poster-mint / poster-cherry | 73 / 74 KB | | with the page (shop.html's tins) |
+| poster-mint / poster-cherry | 72 / 74 KB | | with the page (shop.html's tins) |
 
 **Rebuilding.** Node 22+, from `tools/3d` (no network needed: `node_modules`
 was filled from the local npm cache and is git-ignored; on a new machine
@@ -892,21 +891,27 @@ back. Orders already placed stay in Shopify for manual cancellation or refund.
 
 ## Brand system
 
-Eight colors in `:root`, plus `--mint-deep` (#2E6BB2), a darker mint that
-exists only so mint buttons can carry white text (5.44:1); it is the
-product page's mint button and accent color, never a fill. Two derived
+Seven colors in `:root` (chalk, asphalt, iron, frost, white, mint, cherry)
+and Crispy Mint's one deep blue, #173A66, under two names: `--mint-panel`
+for fills (the homepage flavor card, the product stage and its swatches)
+and `--mint-deep` for the product page's mint buttons and small marks.
+`--mint` (#4E8FD6) is the tin's printed blue; the site no longer fills with
+it. There is no electric blue (the old `--voltage`, #2447F5, decided
+December 14, 2026): every button, link, focus ring and highlight that used
+it is asphalt, and on dark cards the button turns over to chalk with
+asphalt type. Button hover is iron (chalk on iron 7.58:1). Two derived
 hairline tokens carry `--iron` and `--frost` at alpha; same colors, not new
 ones. No gradients, shadows, glows, or blur anywhere, with one exception:
 
 **The product page has light** (`shop.html`; styles.css 17f-17h, decided
 December 14, 2026). Its 3D stage is lit like a studio (a soft spot high in
 the middle, the floor falling away, a faint vignette and grain), and what
-you can press there sits on the sheet: cards rest on a soft shadow and lift
-on hover, the chosen card and the button glow in the flavor accent, the
-segmented track is recessed under a raised thumb, and the buy button is lit
-from above with a sheen on hover. All of it is white or asphalt (or the
-accent) at alpha, in four tokens (`--lift-1`, `--lift-2`, `--glow`,
-`--hi`); no new colors, no blur. Every other page stays flat.
+you can choose from sits on the sheet: cards rest on a soft shadow and lift
+on hover, the chosen card glows in the flavor accent, and the segmented
+track is recessed under a raised thumb. The buy button stays flat: the
+accent, asphalt on hover. All of it is white or asphalt (or the accent) at
+alpha, in three tokens (`--lift-1`, `--lift-2`, `--glow`); no new colors,
+no blur. Every other page stays flat.
 
 - **Display** — Archivo Black, headlines only, all caps, `-0.03em`, `0.95`
 - **Body** — Barlow 400/500/600, sentence case, `1.5`, max `68ch`
