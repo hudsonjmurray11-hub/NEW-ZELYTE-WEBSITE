@@ -250,8 +250,8 @@
      config.js is reported, then replaced.
 
      [data-sales="closed"|"open"] shows only while SALES_OPEN says so: the
-     product page's "No payment today" note and its FAQ answer. The closed
-     one is authored visible, the open one hidden.
+     product page's notes under the button and its "When am I charged?"
+     answer. The open one is authored visible, the closed one hidden.
      ---------------------------------------------------------------------- */
   var CFG = window.ZELYTE_CONFIG || {};
 
@@ -1214,20 +1214,15 @@
       var picked = $('input[name="flavor"]:checked', form);
       var flavor = picked ? picked.value : null;
       var source = form.dataset.source;
-      /* The order builder's form saves the exact order with the address
-         (section 13d's orderChoice) and stays on the page. */
+      /* The buy box's "email me updates" form stays on the page and saves
+         the flavor the box is mostly in (section 13d's orderChoice) with
+         the address. It saves NO order: pre-orders are real Shopify orders
+         now, and the reserved-order columns (sql/launch_signups_order.sql)
+         only allow the old 3- and 5-tin packs, so sending a single tin
+         there would be rejected and lose the signup. */
       var isOrder = form.classList.contains('order__form') && typeof orderChoice === 'function';
       var extra = null;
-      if (isOrder) {
-        var c = orderChoice();
-        flavor = c.flavor;
-        source = 'order:' + SHOP_PRICES[c.pack].tins + ':mint' + c.mint + '-cherry' + c.cherry + ':' + c.plan + (c.every ? ':' + c.every : '') +
-          (c.bonus ? ':bonus-' + c.bonus : '');
-        extra = {
-          pack: c.pack, plan: c.plan, every_months: c.every, mint_qty: c.mint, cherry_qty: c.cherry, bonus_flavor: c.bonus,
-          page: location.pathname, cart_url: c.url, selected_at: new Date().toISOString()
-        };
-      }
+      if (isOrder) flavor = orderChoice().flavor;
       input.removeAttribute('aria-invalid');
       btn.disabled = true;
       say('Submitting…');
@@ -1238,7 +1233,7 @@
         if (isOrder) {
           rememberPopup('signed');
           form.hidden = true;
-          say("You're on the list. We'll email you when your box is ready.", 'ok');
+          say("You're on the list. We'll email you when the first batch ships.", 'ok');
           return;
         }
         /* A real save earns the confirmation page. The STUBBED path — no
@@ -1281,10 +1276,11 @@
   $$('form[data-signup]').forEach(wireSignup);
 
 
-  /* 13b. WAITLIST POPUP ===================================================
-     The same launch-list ask as #capture, for the visitor who leaves before
-     ever scrolling that far. One ask, dismissible, remembered — it does not
-     come back once it has been answered either way.
+  /* 13b. PRE-ORDER POPUP ==================================================
+     For the visitor who leaves before ever reaching the product page: the
+     pre-order button first, and under it the same small "email me updates"
+     form as #signup. One ask, dismissible, remembered — it does not come
+     back once it has been answered either way (the button counts).
 
      GATED ON `data-waitlist-popup` on <body>, which the eight marketing pages
      carry and nothing else does. An attribute rather than a list of filenames
@@ -1345,11 +1341,25 @@
         close.setAttribute('aria-label', 'Close');
         panel.appendChild(close);
 
-        /* The final sign-up's copy, word for word. */
-        var h = el('h2', 'display wlp__h', 'First batch ships ' + (CFG.SHIP_DATE || '') + '.');
+        /* The final sign-up's copy, word for word. While sales are closed
+           it is the email ask alone. */
+        var open = CFG.SALES_OPEN === true;
+        var h = el('h2', 'display wlp__h', open ? 'Pre-orders are open.' : 'First batch ships ' + (CFG.SHIP_DATE || '') + '.');
         h.id = 'wlp-h';
         panel.appendChild(h);
-        panel.appendChild(el('p', 'lede', "It's a limited run. People on the list order first."));
+        panel.appendChild(el('p', 'lede', open
+          ? 'First batch ships ' + (CFG.SHIP_DATE || '') + ". It's a limited run."
+          : "It's a limited run. People on the list hear first."));
+        if (open) {
+          var buy = el('a', 'btn wlp__buy', CFG.CTA_LABEL);
+          buy.href = ctaHref();
+          buy.addEventListener('click', function () {
+            rememberPopup('dismissed');
+            track('cta_clicked', { where: 'popup', href: buy.getAttribute('href') || '', page: location.pathname });
+          });
+          panel.appendChild(buy);
+          panel.appendChild(el('p', 'wlp__or', 'Not ready? Get an email when it ships.'));
+        }
 
         var form = el('form', 'capture__form');
         form.setAttribute('data-signup', 'popup-status');
@@ -1370,7 +1380,7 @@
         input.required = true;
         form.appendChild(input);
 
-        var submit = el('button', 'btn', CFG.CTA_LABEL);
+        var submit = el('button', open ? 'btn btn--ghost' : 'btn', CFG.UPDATES_LABEL || CFG.CTA_LABEL);
         submit.type = 'submit';
         form.appendChild(submit);
         panel.appendChild(form);
@@ -1491,25 +1501,28 @@
 
 
   /* 13c. PACK BUILDER + CHECKOUT ===========================================
-     "3 tins of your choice" means the flavor split has to be chosen before
-     paying, so a Buy button opens a small sheet instead of going straight to
-     Shopify: two steppers that always add up to the pack, the purchase option,
-     the price, and a Checkout button that creates a Shopify cart from
-     CFG.SHOP and opens its secure checkout. Each flavor mix is its own variant,
-     so the split arrives on the order as the line item itself.
+     A pack is 1, 3 or 5 tins in any split of the two flavors, so the split
+     has to be settled before paying. The PRE-ORDER button opens a small
+     sheet instead of going straight to Shopify. The sheet is the cart: two
+     steppers that always add up to the pack, the price, what shipping costs,
+     the estimated ship date and when the card is charged, and a button that
+     creates a Shopify cart from CFG.SHOP and opens its secure checkout. Each
+     flavor mix is its own variant, so the split arrives on the order as the
+     line item itself. The ship date rides on the cart line as a visible
+     attribute, so Shopify's checkout and the order show it too.
 
-     GATED TWICE. On the packs section existing, like every other block here, and on
-     SALES_OPEN in config.js — until launch the authored "Notify me" and its
-     href="#capture" stand untouched on every host, localhost included.
-     checkout() re-checks the flag itself, so nothing can create a cart
-     while sales are closed.
+     GATED TWICE. On the buy box existing, like every other block here, and
+     on SALES_OPEN in config.js. checkout() re-checks the flag itself, so
+     nothing can create a cart while sales are closed.
 
-     With JS off nothing here runs and the authored href is the fallback,
-     which is why the anchors keep it.
+     SUBSCRIPTIONS (config.js) is off: every order is one time, the sheet
+     shows no purchase option and no selling plan is ever sent. The
+     subscription code below runs again when it is turned on.
 
-     PRICES ARE DISPLAY ONLY. Shopify prices every order from the variant and
-     the selling plan. The cart request carries neither a price nor a discount.
-     The sheet's price line reads config.js, which has to agree with Shopify.
+     PRICES ARE DISPLAY ONLY. Shopify prices every order from the variant
+     (and the selling plan). The cart request carries neither a price nor a
+     discount. The sheet's price line reads config.js, which has to agree
+     with Shopify.
 
      Built with the popup's .wlp shell (section 13b) and the same focus trap,
      so it reads as the same object. The popup will not open over a sheet:
@@ -1519,20 +1532,24 @@
     var n = parseFloat(String(v || '').replace(/[^0-9.]/g, ''));
     return isNaN(n) ? null : n;
   }
+  /* THE OFFER, from config.js. Three packs: a single tin, 3 tins, 5 tins.
+     The price of a pouch is never stored: it is the pack price over its
+     tins times the pouches in a tin (formula.js perTin): $11 / 18 for a
+     single tin. Savings are measured against the single tin's price.
+     SHIPPING: no flat fee anywhere. Single tins and 3-packs pay the
+     carrier-calculated rate at Shopify checkout; 5-packs ship free.
+     With SUBSCRIPTIONS on, a 3- or 5-pack can also renew at its _SUB price
+     at every frequency, a 5-tin subscription gets FREE_TINS extra tins in
+     box FREE_TIN_BOX, and FOUNDING_PRICE_LOCK adds the locked-price line;
+     the single tin is never a subscription. The 13c sheet, the 13d buy box
+     and the homepage comparison all read these. */
+  var SUBS = CFG.SUBSCRIPTIONS === true;
   var SHOP_PRICES = {
-    pro:   { tins: 3, one: dollars(CFG.PRICE_3), sub: dollars(CFG.PRICE_3_SUB) },
-    elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
+    single: { tins: 1, one: dollars(CFG.PRICE_1), sub: null },
+    pro:    { tins: 3, one: dollars(CFG.PRICE_3), sub: SUBS ? dollars(CFG.PRICE_3_SUB) : null },
+    elite:  { tins: 5, one: dollars(CFG.PRICE_5), sub: SUBS ? dollars(CFG.PRICE_5_SUB) : null }
   };
-
-  /* THE OFFER, from config.js. Every subscription delivery costs the pack's
-     _SUB price at every frequency. 5 tins ship free; every 3-tin order,
-     subscriptions included, pays SHIP_3. A 5-tin subscription gets
-     FREE_TINS extra tins in box FREE_TIN_BOX (the second delivery), in a
-     flavor the customer picks; nothing else gets a free tin.
-     FOUNDING_PRICE_LOCK adds the locked-price line. Savings are measured
-     against the 3-tin one-time price per tin ($33 / 3 = $11). The 13c
-     sheet, the 13d builder and the homepage packs all read these. */
-  var POUCHES = (F && F.perTin) || 18;
+  var POUCHES = (F && F.perTin) || 0;
   var FREE_TINS = Math.max(0, parseInt(CFG.FREE_TINS, 10) || 0);
   var FREE_BOX = Math.max(1, parseInt(CFG.FREE_TIN_BOX, 10) || 2);
   var priceLock = CFG.FOUNDING_PRICE_LOCK === true;
@@ -1547,24 +1564,27 @@
     return '$' + (n % 1 ? n.toFixed(2) : String(n));
   }
   function cents(n) { return Math.round(n * 100) / 100; }
+  function tinsLabel(n) { return n + (n === 1 ? ' tin' : ' tins'); }
+  /* Only 5-packs ship free. Everything else pays the carrier's rate for
+     the address, which only Shopify checkout knows: the site never shows a
+     shipping amount. */
   function shipsFree(pack) { return pack === 'elite'; }
-  function shipCost(pack) {
-    if (shipsFree(pack)) return 0;
-    var n = parseFloat(String(CFG.SHIP_3 || '').replace(/[^0-9.]/g, ''));
-    return isNaN(n) ? 0 : n;
-  }
-  function freeTins(pack, mode) { return pack === 'elite' && mode === 'sub' ? FREE_TINS : 0; }
+  function shipWords(pack) { return shipsFree(pack) ? 'Free shipping' : 'Shipping calculated at checkout'; }
+  function canSubscribe(pack) { return SUBS && SHOP_PRICES[pack].sub > 0; }
+  function freeTins(pack, mode) { return pack === 'elite' && mode === 'sub' && canSubscribe(pack) ? FREE_TINS : 0; }
   function freeTinLabel(n) { return n + ' free tin' + (n > 1 ? 's' : ''); }
   function freqLabel(m) { return m === 1 ? 'every month' : 'every ' + m + ' months'; }
   function freqShort(m) { return m === 1 ? 'month' : m + ' months'; }   // "$42 / 2 months"
-  function packPrice(pack, mode) { return SHOP_PRICES[pack][mode === 'sub' ? 'sub' : 'one']; }
-  /* What the customer pays for one delivery: the pack plus its shipping. */
-  function orderTotal(pack, mode) { return cents(packPrice(pack, mode) + shipCost(pack)); }
-  /* The savings basis: one tin at the 3-tin one-time price ($11). */
-  function tinBase() { var b = SHOP_PRICES.pro; return b.one > 0 ? b.one / b.tins : 0; }
+  function packPrice(pack, mode) { return SHOP_PRICES[pack][mode === 'sub' && canSubscribe(pack) ? 'sub' : 'one']; }
+  /* What the site can total: the pack. Shipping (where it is not free) and
+     tax are added by Shopify at checkout. */
+  function orderTotal(pack, mode) { return cents(packPrice(pack, mode)); }
+  /* The savings basis: the single tin ($11). */
+  function tinBase() { var b = SHOP_PRICES.single; return b.one > 0 ? b.one / b.tins : 0; }
   function perTin(pack, mode) { return cents(packPrice(pack, mode) / SHOP_PRICES[pack].tins); }
-  /* The price of one pouch, shipping aside: $0.47 on a 5-tin subscription. */
-  function perPouch(pack, mode) { return cents(packPrice(pack, mode) / (SHOP_PRICES[pack].tins * POUCHES)); }
+  /* The price of one pouch, shipping aside: the pack price over its
+     pouches. A single tin is $11 / 18. */
+  function perPouch(pack, mode) { return POUCHES > 0 ? cents(packPrice(pack, mode) / (SHOP_PRICES[pack].tins * POUCHES)) : null; }
   function saveVsTin(pack, mode) {
     var s = cents(SHOP_PRICES[pack].tins * tinBase() - packPrice(pack, mode));
     return s > 0 ? s : 0;
@@ -1591,26 +1611,38 @@
   }
 
   /* The full auto-renewal disclosure (the order builder's "Terms" and the
-     checkout sheet). The short line next to the button says the same in
-     one sentence. */
+     checkout sheet), only while SUBSCRIPTIONS is on. The short line next to
+     the button says the same in one sentence. */
   function renewText(pack, every) {
     var p = SHOP_PRICES[pack], free = freeTins(pack, 'sub');
     every = every || FREQS[0];
-    return 'Renews ' + freqLabel(every) + ' at ' + money(p.sub) + ' for ' + p.tins + ' tins, ' +
-      (shipsFree(pack) ? 'shipped free, plus any tax,' : 'plus ' + money(shipCost(pack)) + ' shipping and any tax,') + ' until you cancel.' +
+    return 'Renews ' + freqLabel(every) + ' at ' + money(p.sub) + ' for ' + tinsLabel(p.tins) + ', ' +
+      (shipsFree(pack) ? 'shipped free, plus any tax,' : 'plus the carrier-calculated shipping shown at checkout and any tax,') + ' until you cancel.' +
       (free ? ' Box ' + FREE_BOX + ' includes ' + freeTinLabel(free) + ' in the flavor you picked.' : '') +
       (priceLock ? ' Founding price: ' + money(p.sub) + ', locked while you stay subscribed.' : '') +
       ' Skip, swap or cancel any time from your account, before your next renewal date.';
   }
+  /* What a one-time pre-order costs to ship, in full: the sheet's terms and
+     the buy box's note. This is the FAQ's rule (config.js SHIPPING_LINE),
+     said for one pack. */
+  function shipText(pack) {
+    return shipsFree(pack)
+      ? 'Free shipping: we cover the full cost.'
+      : 'You pay the full carrier-calculated shipping rate for your address, shown at checkout before you pay.';
+  }
+  /* The estimated ship date and when the card is charged: next to the
+     button, in the sheet, and on the Shopify cart line. */
+  var SHIP_DATE = String(CFG.SHIP_DATE || '');
+  function shipsText() { return 'Estimated ship date: ' + SHIP_DATE + '. Your card is charged today.'; }
 
   /* PACK CARDS (the buy box's), all from config.js prices.
      Subscribe strikes through the same pack's one-time price ([data-was]),
      the only price struck anywhere: one someone can actually pay for the
      same tins. A card may also carry a SAVE $X chip ([data-save], the
-     saving against $11 a tin), a per-tin line ([data-vs]: "$8.40 a tin vs
-     $11 in the 3-pack") and a FREE SHIPPING chip ([data-freeship], 5 tins
-     only); each is painted only where it exists. The buy box today shows
-     the struck price alone. */
+     saving against $11 a tin), a per-tin line ([data-vs]: "$10 a tin vs
+     $11 for a single tin") and a FREE SHIPPING chip ([data-freeship], 5
+     tins only); each is painted only where it exists. With SUBSCRIPTIONS
+     off nothing is ever struck. */
   function paintPack(packEl, pack, mode) {
     var p = SHOP_PRICES[pack], sub = mode === 'sub';
     var was = $('[data-was]', packEl), vs = $('[data-vs]', packEl), chip = $('[data-save]', packEl), ship = $('[data-freeship]', packEl);
@@ -1630,7 +1662,7 @@
     if (vs) {
       vs.hidden = false;
       vs.textContent = money(perTin(pack, mode)) + ' a tin' +
-        (pack !== 'pro' && tinBase() ? ' vs ' + money(tinBase()) + ' in the ' + SHOP_PRICES.pro.tins + '-pack' : '');
+        (pack !== 'single' && tinBase() ? ' vs ' + money(tinBase()) + ' for a single tin' : '');
     }
     if (ship) ship.hidden = !shipsFree(pack);
   }
@@ -1644,7 +1676,7 @@
   if (bundles && salesOpen) {
     (function () {
       var sheet = null, panel = null, lastFocus = null;
-      var state = { pack: 'pro', mode: 'one', every: FREQS[0], mint: 0, cherry: 0, bonus: null };
+      var state = { pack: 'single', mode: 'one', every: FREQS[0], mint: 0, cherry: 0, bonus: null };
       var ui = {};
       var activeCheckout = null;
 
@@ -1710,7 +1742,7 @@
         close.setAttribute('aria-label', 'Close');
         panel.appendChild(close);
 
-        panel.appendChild(el('p', 'eyebrow', 'Build your pack'));
+        panel.appendChild(el('p', 'eyebrow', 'Your pre-order'));
         ui.h = el('h2', 'display wlp__h');
         ui.h.id = 'pack-h';
         panel.appendChild(ui.h);
@@ -1725,6 +1757,7 @@
         var mode = el('div', 'mode');
         mode.setAttribute('role', 'group');
         mode.setAttribute('aria-label', 'Purchase option');
+        ui.mode = mode;
         ui.modeBtns = [['one', 'One time'], ['sub', 'Subscribe']].map(function (m) {
           var b = el('button', 'mode__btn', m[1]);
           b.type = 'button';
@@ -1742,8 +1775,11 @@
         panel.appendChild(ui.price);
         ui.terms = el('p', 'pack__terms');
         panel.appendChild(ui.terms);
+        /* The estimated ship date and the charge, right above the button. */
+        ui.ships = el('p', 'pack__ships');
+        panel.appendChild(ui.ships);
 
-        ui.go = el('button', 'btn pack__go', 'Checkout');
+        ui.go = el('button', 'btn pack__go', CFG.CTA_LABEL || 'Checkout');
         ui.go.type = 'button';
         ui.go.addEventListener('click', checkout);
         panel.appendChild(ui.go);
@@ -1774,8 +1810,9 @@
       function paint() {
         var p = SHOP_PRICES[state.pack];
         var sub = state.mode === 'sub';
-        ui.h.textContent = p.tins + ' tins.';
-        ui.lede.textContent = 'Split it however you like. Same formula in both.';
+        ui.h.textContent = tinsLabel(p.tins) + '.';
+        ui.lede.textContent = p.tins === 1 ? 'Pick your flavor. Same formula in both.' : 'Split it however you like. Same formula in both.';
+        ui.mode.hidden = !canSubscribe(state.pack);
         ['mint', 'cherry'].forEach(function (k) {
           var other = k === 'mint' ? 'cherry' : 'mint';
           ui[k].n.textContent = String(state[k]);
@@ -1791,15 +1828,16 @@
         });
         ui.go.disabled = !!activeCheckout;
         ui.go.setAttribute('aria-busy', activeCheckout ? 'true' : 'false');
-        ui.price.textContent = money(p[state.mode]) + (sub ? ' / ' + freqShort(state.every) : '') +
-          (shipsFree(state.pack) ? ' \u00b7 free shipping' : ' + ' + money(shipCost(state.pack)) + ' shipping');
+        ui.price.textContent = money(packPrice(state.pack, state.mode)) + (sub ? ' / ' + freqShort(state.every) : '') +
+          (shipsFree(state.pack) ? ' \u00b7 free shipping' : ' + shipping');
         /* The auto-renewal disclosure sits next to the button that agrees to
            it, in plain words, before any payment — which is what the FTC's
            negative-option rule and the state auto-renewal laws ask for. */
         ui.terms.textContent = sub
           ? renewText(state.pack, state.every)
-          : 'One delivery. Shipping options and charges are shown at checkout before you pay.';
-        ui.go.textContent = sub ? 'Subscribe' : 'Checkout';
+          : 'One delivery. ' + shipText(state.pack);
+        ui.ships.textContent = shipsText();
+        ui.go.textContent = sub ? 'Subscribe' : (CFG.CTA_LABEL || 'Checkout');
       }
 
       function open(pack, mode, from, mix, every, bonus) {
@@ -1808,7 +1846,8 @@
         if (!sheet) build();
         cancelCheckout();
         every = FREQS.indexOf(Number(every)) > -1 ? Number(every) : FREQS[0];
-        var requestedSubscription = mode === 'sub';
+        var requestedSubscription = mode === 'sub' && canSubscribe(pack);
+        if (mode === 'sub' && !requestedSubscription) mode = 'one';
         if (requestedSubscription && !sellingPlan(pack, every)) mode = 'one';
         /* A mix from the order builder is used as is, if it adds up. */
         var tins = SHOP_PRICES[pack].tins;
@@ -1855,6 +1894,7 @@
          Shopify does not sell yet. A plain id per pack (the old shape) is a
          monthly plan. */
       function sellingPlan(pack, every) {
+        if (!canSubscribe(pack)) return null;
         var shop = CFG.SHOP || {};
         var plans = shop.SELLING_PLAN && shop.SELLING_PLAN[pack];
         every = Number(every) || 1;
@@ -1939,6 +1979,11 @@
           headers['X-Shopify-Storefront-Access-Token'] = publicToken;
         }
         var line = { merchandiseId: variant, quantity: 1 };
+        /* The estimated ship date rides on the line as a visible property:
+           Shopify shows it under the item in checkout, on the order and in
+           the confirmation email. From config.js SHIP_DATE, like every
+           other place the date appears. */
+        if (SHIP_DATE) line.attributes = [{ key: 'Estimated ship date', value: SHIP_DATE }];
         if (plan) line.sellingPlanId = plan;
         /* The free tin in box FREE_BOX (5-tin subscriptions only) rides on
            the line as a hidden property (the leading underscore hides it
@@ -1946,7 +1991,7 @@
            packer. No pick in the builder: the flavor they have fewer of. */
         if (plan && freeTins(state.pack, state.mode)) {
           var bonus = state.bonus || (state.mint < state.cherry ? 'mint' : 'cherry');
-          line.attributes = [{ key: '_free_tin_flavor', value: bonus === 'mint' ? 'Crispy Mint' : 'Black Cherry' }];
+          line.attributes = (line.attributes || []).concat([{ key: '_free_tin_flavor', value: bonus === 'mint' ? 'Crispy Mint' : 'Black Cherry' }]);
         }
         try {
           var response = await fetch('https://' + domain + '/api/2026-07/graphql.json', {
@@ -2030,41 +2075,39 @@
   }
 
   /* 13d. THE BUY BOX =======================================================
-     shop.html, the one product page (markup: .buy.order[data-order]). Three
+     shop.html, the one product page (markup: .buy.order[data-order]). Two
      steps, then the button:
 
-       1. Flavor: three tiles, Crispy Mint | Black Cherry | Mix both. A
-          flavor puts every tin in it; Mix both opens the mixer, a [− n +]
+       1. Flavor: Crispy Mint | Black Cherry | Mix both. A flavor puts every
+          tin in it; Mix both (3 and 5 tins only) opens the mixer, a [− n +]
           stepper a flavor. The steppers are linked: one more of one is one
           fewer of the other (the 13c sheet's rule), so the counts always add
           up to the pack and there is nothing to get wrong.
-       2. Pack: 3 or 5 tins, the one-time price struck on Subscribe.
-       3. Plan: Subscribe, with how often as three segments and, on 5
-          tins, the free tin in box 2 and its flavor (two segments); or One
-          time.
+       2. Pack: a single tin, 3 tins or 5 tins, each with what it costs to
+          ship (free on 5 tins, the carrier's rate at checkout otherwise).
+       (3. Plan: Subscribe or One time. Hidden while SUBSCRIPTIONS is off in
+          config.js; every order is then one time.)
+
+     Under the steps, the order line (pouches and the price of a pouch,
+     worked out from the pack price) and the PRE-ORDER button with the
+     estimated ship date beside it. The button hands the order to the 13c
+     sheet. Under that, the small "email me updates" form (section 13).
+     With SALES_OPEN false the button is hidden and the form is all there
+     is.
 
      The flavor the box is mostly in leads: it sets <body data-sku>, which
      paints the gallery stage, the buttons and every selected edge (CSS
-     17f). Packs are 3 or 5 tins, so there is never a tie.
+     17f). Packs are 1, 3 or 5 tins, so there is never a tie.
 
-     Starting state, from the URL (the homepage pack buttons, the old flavor
-     pages' redirects and the launch email link all land here):
-     ?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry.
-     plan=one (older links) means once; ?flavor=crispy-mint|black-cherry
-     (also mint|cherry) puts every tin in that flavor when no counts are
-     given. Anything missing or invalid falls back to the default: 5 tins
-     of Crispy Mint on Subscribe, the best-fit frequency (every 2 months for
-     5 tins), and the free tin in the flavor with fewer tins (Black Cherry
-     on a tie), so they try both. Every change after that is written back
-     with history.replaceState, so the address always rebuilds this order.
-
-     The best-fit frequency follows the pack, and the free tin follows the
-     mix, until the visitor picks one themselves (or the link named one).
-
-     Checkout is closed (SALES_OPEN false), so the button is the email form
-     and section 13 saves the choice with the address (orderChoice). With
-     SALES_OPEN true the form gives way to a Subscribe / Buy button that
-     hands the order to the 13c sheet.
+     Starting state, from the URL (the homepage flavor cards, the old flavor
+     pages' redirects and links saved by the old reserve form all land
+     here): ?pack=1|3|5&mint=N&cherry=N (and &plan=sub|once&every=1|2|3
+     &bonus=mint|cherry while SUBSCRIPTIONS is on). ?flavor=crispy-mint|
+     black-cherry (also mint|cherry) puts every tin in that flavor when no
+     counts are given. Anything missing or invalid falls back to the
+     default: one tin of Crispy Mint. Every change after that is written
+     back with history.replaceState, so the address always rebuilds this
+     order.
 
      Each paint also dispatches `zelyte:order` on document with the order
      (orderNow() returns the same), which the gallery (13f) draws its
@@ -2094,10 +2137,11 @@
       function otherOf(k) { return k === 'mint' ? 'cherry' : 'mint'; }
 
       var st = {
-        pack: q.pack === '3' ? 'pro' : 'elite',
-        mode: q.plan === 'once' || q.plan === 'one' ? 'one' : 'sub',
+        pack: q.pack === '5' ? 'elite' : q.pack === '3' ? 'pro' : 'single',
+        mode: SUBS && 'plan' in q && q.plan !== 'once' && q.plan !== 'one' ? 'sub' : 'one',
         every: 0, mint: 0, cherry: 0, everyChosen: false, bonus: 'cherry', bonusChosen: false
       };
+      if (!canSubscribe(st.pack)) st.mode = 'one';
       if (q.bonus === 'mint' || q.bonus === 'cherry') { st.bonus = q.bonus; st.bonusChosen = true; }
       /* The free tin, until they pick: the flavor with fewer tins, so they
          try both; Black Cherry on a tie. */
@@ -2134,7 +2178,8 @@
         bonusLine: one('[data-bonus-line]'), bonusPre: one('[data-bonus-pre]'),
         btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
-        tlink: one('.sum__tlink')
+        tlink: one('.sum__tlink'),
+        line: one('[data-order-line]'), ship: one('[data-order-ship]')
       };
       var pps = $$('[data-pp]', order);
       var picks = $$('[data-pick]');   // the tiles, and the gallery's last frame
@@ -2179,11 +2224,11 @@
       /* Mix both: the mixer opens under the tiles, the pack split toward
          the lead flavor (5 is 3 + 2, 3 is 2 + 1). A flavor tile closes it
          again. Open on arrival when the link is mixed. */
-      var mixOpen = st.mint > 0 && st.cherry > 0;
+      var mixOpen = st.mint > 0 && st.cherry > 0 && SHOP_PRICES[st.pack].tins > 1;
       if (ui.mixToggle) {
         ui.mixToggle.addEventListener('click', function () {
-          if (mixOpen) return;
           var tins = SHOP_PRICES[st.pack].tins, k = lead();
+          if (mixOpen || tins < 2) return;
           mixOpen = true;
           if (!(st.mint && st.cherry) && tins > 1) { st[k] = Math.ceil(tins / 2); st[otherOf(k)] = tins - st[k]; }
           changed();
@@ -2200,6 +2245,8 @@
           var tins = SHOP_PRICES[st.pack].tins;
           st.mint = Math.round(st.mint / was * tins);
           st.cherry = tins - st.mint;
+          if (tins < 2 || !(st.mint && st.cherry)) mixOpen = false;
+          if (!canSubscribe(st.pack)) st.mode = 'one';
           if (!st.everyChosen) st.every = bestFit(tins);
           changed();
           track('pack_selected', snap());
@@ -2210,7 +2257,7 @@
       planIns.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked) return;
-          st.mode = r.value === 'sub' ? 'sub' : 'one';
+          st.mode = r.value === 'sub' && canSubscribe(st.pack) ? 'sub' : 'one';
           changed();
           track('plan_selected', snap());
         });
@@ -2260,19 +2307,18 @@
 
       function query() {
         var tins = SHOP_PRICES[st.pack].tins, sub = st.mode === 'sub';
-        return 'pack=' + tins + '&plan=' + (sub ? 'sub' : 'once') + (sub ? '&every=' + st.every : '') +
+        return 'pack=' + tins + (SUBS ? '&plan=' + (sub ? 'sub' : 'once') : '') + (sub ? '&every=' + st.every : '') +
           '&mint=' + st.mint + '&cherry=' + st.cherry + (freeTins(st.pack, st.mode) ? '&bonus=' + st.bonus : '');
       }
       function syncUrl() {
         if (!window.history || !history.replaceState) return;
         try { history.replaceState(history.state, '', location.pathname + '?' + query() + location.hash); } catch (e) {}
       }
-      /* The buttons carry what one delivery costs: the pack plus its
-         shipping ($4.99 on 3 tins). The bar's is the short form. */
-      function label(short) {
+      /* The buttons carry the pack's price. Shipping is never in it: it is
+         free on 5 tins and worked out by the carrier at checkout otherwise. */
+      function label() {
         var sub = st.mode === 'sub', t = money(orderTotal(st.pack, st.mode));
-        if (salesOpen) return (sub ? 'Subscribe · ' : 'Buy · ') + t;
-        return (short ? 'Reserve · ' : 'Reserve my box · ') + t;
+        return (sub ? 'Subscribe' : (CFG.CTA_LABEL || 'Pre-order')) + ' · ' + t;
       }
       function setInert(node, on) {
         if (!node) return;
@@ -2323,8 +2369,8 @@
         return {
           pack: st.pack, tins: p.tins, mode: st.mode, every: st.mode === 'sub' ? st.every : null,
           mint: st.mint, cherry: st.cherry, lead: lead(), bonus: free ? st.bonus : null, free: free,
-          pouches: p.tins * POUCHES, perPouch: money(perPouch(st.pack, st.mode)),
-          ship: shipsFree(st.pack) ? 'Free' : money(shipCost(st.pack)), total: money(orderTotal(st.pack, st.mode)),
+          pouches: p.tins * POUCHES, perPouch: perPouch(st.pack, st.mode) === null ? '' : money(perPouch(st.pack, st.mode)),
+          ship: shipsFree(st.pack) ? 'Free' : 'At checkout', total: money(orderTotal(st.pack, st.mode)),
           names: NAMES
         };
       }
@@ -2352,7 +2398,8 @@
           if (SHOP_PRICES[b[0]]) n.textContent = money(perPouch(b[0], b[1] === 'sub' ? 'sub' : 'one'));
         });
 
-        /* Plan */
+        /* Plan: only where the pack can be a subscription at all. */
+        if (planEl) planEl.hidden = !canSubscribe(st.pack);
         planIns.forEach(function (r) { r.checked = (r.value === 'sub') === sub; });
         if (planEl) planEl.classList.toggle('is-once', !sub);
         shut(planBody, !sub);
@@ -2383,30 +2430,36 @@
           b.setAttribute('aria-pressed', all && !(mixOpen && order.contains(b)) ? 'true' : 'false');
         });
         order.classList.toggle('is-mix', mixOpen);
+        order.classList.toggle('is-single', tins < 2);
+        if (ui.mixToggle) ui.mixToggle.hidden = tins < 2;
         ui.mixBodies.forEach(function (n) { shut(n, !mixOpen); });
         if (ui.mixToggle) {
           ui.mixToggle.setAttribute('aria-pressed', mixOpen ? 'true' : 'false');
           ui.mixToggle.setAttribute('aria-expanded', mixOpen ? 'true' : 'false');
         }
 
-        var shipFree = shipsFree(st.pack), ship = shipCost(st.pack);
+        var shipFree = shipsFree(st.pack);
         var text = label();
         put(ui.btn, text);
         if (go) go.textContent = text;
+        /* The order line: pouches and what one costs, from the pack price. */
+        var pp = perPouch(st.pack, st.mode);
+        if (ui.line) put(ui.line, tinsLabel(tins) + ' · ' + (tins * POUCHES) + ' pouches' + (pp === null ? '' : ' · ' + money(pp) + ' a pouch'));
+        if (ui.ship) ui.ship.textContent = shipText(st.pack);
         if (ui.termsLine) ui.termsLine.hidden = !sub;
         if (ui.termsShort) {
-          ui.termsShort.textContent = 'Renews at ' + money(p.sub) + (shipFree ? '' : ' + ' + money(ship) + ' shipping') + ' ' +
-            freqLabel(st.every) + ' until you cancel.';
+          ui.termsShort.textContent = sub ? 'Renews at ' + money(p.sub) + (shipFree ? '' : ' + shipping') + ' ' +
+            freqLabel(st.every) + ' until you cancel.' : '';
         }
         if (ui.terms) {
-          ui.terms.textContent = renewText(st.pack, st.every);
+          ui.terms.textContent = sub ? renewText(st.pack, st.every) : '';
           if (!sub) { ui.terms.hidden = true; if (ui.tlink) ui.tlink.setAttribute('aria-expanded', 'false'); }
         }
 
         /* The bar */
-        if (barK) barK.textContent = tins + ' tins · ' + (st.mint && st.cherry ? 'Mint + Cherry' : NAMES[k0]);
-        if (barV) barV.textContent = money(orderTotal(st.pack, st.mode)) + (sub ? ' / ' + freqShort(st.every) : ' one time');
-        if (barBtn) barBtn.textContent = label(true);
+        if (barK) barK.textContent = tinsLabel(tins) + ' · ' + (st.mint && st.cherry ? 'Mint + Cherry' : NAMES[k0]);
+        if (barV) barV.textContent = money(orderTotal(st.pack, st.mode)) + (sub ? ' / ' + freqShort(st.every) : shipFree ? ' · free shipping' : ' + shipping');
+        if (barBtn) barBtn.textContent = salesOpen ? (sub ? 'Subscribe' : (CFG.CTA_LABEL || 'Pre-order')) : (CFG.UPDATES_LABEL || 'Email me');
 
         var d = detail(), ev;
         try { ev = new CustomEvent('zelyte:order', { detail: d }); }
@@ -2436,7 +2489,7 @@
         var c = orderChoice(), d = {
           pack: c.pack, tins: SHOP_PRICES[c.pack].tins, plan: c.plan, every: c.every,
           mint: c.mint, cherry: c.cherry, bonus: c.bonus,
-          shipping: shipCost(c.pack), total: orderTotal(c.pack, st.mode), page: location.pathname
+          shipping: shipsFree(c.pack) ? 'free' : 'carrier', total: orderTotal(c.pack, st.mode), page: location.pathname
         };
         if (where) d.where = where;
         return d;
@@ -2448,7 +2501,6 @@
       if (go) go.addEventListener('click', function () { track('cta_clicked', snap(fromBar ? 'bar' : 'order')); });
 
       if (salesOpen && go) {
-        if (form) form.hidden = true;
         go.hidden = false;
         go.addEventListener('click', function () {
           var detail = { pack: st.pack, mode: st.mode, every: st.every, mint: st.mint, cherry: st.cherry,
@@ -2459,8 +2511,8 @@
           go.dispatchEvent(ev);
         });
       }
-      /* The bar's button takes the visitor to the same button in the buy
-         box: the email field while sales are closed, checkout after. */
+      /* The bar's button is the buy box's own: it opens the order sheet.
+         While sales are closed it goes to the email field instead. */
       if (barBtn) {
         barBtn.addEventListener('click', function (e) {
           if (!(salesOpen && go)) track('cta_clicked', snap('bar'));
@@ -2491,15 +2543,21 @@
      config.js (SHOP_PRICES, section 13c) and its formula from formula.js.
 
      Same basis for every brand. Price per pouch is the best pack price
-     divided by the pouches in it: "sub" on the ongoing subscription price,
-     "one" on the one-time price. No first-order promo on either side. Each
-     brand is priced on its own, one pouch each: no brand is added to
-     another. Rounded once, by money(). Ultra sells by subscription only, so
-     its "one" is null and reads "Subscription only".
+     divided by the pouches in it: "one" on the one-time price, "sub" on the
+     ongoing subscription price. No first-order promo and no shipping on
+     either side. Each brand is priced on its own, one pouch each: no brand
+     is added to another. Rounded once, by money(). Ultra sells by
+     subscription only, so its "one" is null and reads "Subscription only".
+
+     ZELYTE's packs are the single tin, 3 tins and 5 tins; the table shows
+     the lowest and the notes list all three, each worked out from its
+     price ($11 / 18 for the single tin). While SUBSCRIPTIONS is off ZELYTE
+     has no "sub" price, the card is authored .is-mode-one with no toggle,
+     and only one-time prices show.
 
      compareRows() is pure, between the markers, so scripts/test-compare.mjs
-     can run it on the real data files. The toggle is section 12b's; this
-     only fills the cells and the "How we priced this" notes. No animation.
+     can run it on the real data files. This only fills the cells and the
+     "How we priced this" notes. No animation.
      ====================================================================== */
   /* compareRows:start */
   function compareRows(C, prices, perTin, money) {
@@ -2508,12 +2566,15 @@
       list.forEach(function (x) { if (x && x.v != null && (m === null || x.v < m.v)) m = x; });
       return m;
     }
-    var us = { sub: null, one: null };
+    var us = { sub: null, one: null }, usPacks = { sub: [], one: [] };
     ['sub', 'one'].forEach(function (mode) {
-      us[mode] = best(['pro', 'elite'].map(function (k) {
+      Object.keys(prices).forEach(function (k) {
         var p = prices[k], n = p.tins * perTin;
-        return p[mode] > 0 ? { v: p[mode] / n, how: p.tins + ' tins, $' + p[mode] + ' / ' + n + ' pouches' } : null;
-      }));
+        if (p[mode] > 0 && n > 0) {
+          usPacks[mode].push({ v: p[mode] / n, how: p.tins + (p.tins === 1 ? ' tin' : ' tins') + ', $' + p[mode] + ' / ' + n + ' pouches' });
+        }
+      });
+      us[mode] = best(usPacks[mode]);
     });
     var each = {};
     C.order.forEach(function (id) {
@@ -2534,7 +2595,7 @@
       }
       each[id] = { sub: sub, one: one };
     });
-    return { us: us, each: each };
+    return { us: us, usPacks: usPacks, each: each };
   }
   /* compareRows:end */
 
@@ -2582,21 +2643,37 @@
     function line(name, sub, one) {
       var li = node('li');
       li.appendChild(node('b', name + ' '));
-      li.appendChild(document.createTextNode(
-        'Subscribe ' + (sub ? money(sub.v) + ' a pouch (' + sub.how + ')' : 'not offered') + '. ' +
-        'Buy once ' + (one ? money(one.v) + ' a pouch (' + one.how + ')' : 'not offered: subscription only') + '.'));
+      /* One-time prices only while we sell no subscription. A brand that
+         sells by subscription only has no price in the table; its ongoing
+         subscription price is given here so nothing is hidden. */
+      li.appendChild(document.createTextNode(SUBS
+        ? 'Subscribe ' + (sub ? money(sub.v) + ' a pouch (' + sub.how + ')' : 'not offered') + '. ' +
+          'Buy once ' + (one ? money(one.v) + ' a pouch (' + one.how + ')' : 'not offered: subscription only') + '.'
+        : (one ? money(one.v) + ' a pouch (' + one.how + ').'
+          : 'Subscription only, so no one-time price' + (sub ? '. On subscription: ' + money(sub.v) + ' a pouch (' + sub.how + ').' : '.'))));
       return li;
     }
     var list = node('ul', '', 'cmp__how-list');
-    list.appendChild(line('ZELYTE', R.us.sub, R.us.one));
+    if (SUBS) list.appendChild(line('ZELYTE', R.us.sub, R.us.one));
+    else {
+      /* Every ZELYTE pack, each from its own price; the table shows the
+         lowest. */
+      var ours = node('li');
+      ours.appendChild(node('b', 'ZELYTE '));
+      ours.appendChild(document.createTextNode(R.usPacks.one.map(function (x) {
+        return money(x.v) + ' a pouch (' + x.how + ')';
+      }).join('; ') + '. The table shows the lowest.'));
+      list.appendChild(ours);
+    }
     C.order.forEach(function (id) { list.appendChild(line(C.brands[id].name, R.each[id].sub, R.each[id].one)); });
     how.appendChild(list);
 
     var notes = node('ul', '', 'cmp__how-list');
     var left = [];
     C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
-    notes.appendChild(node('li', 'We left out our free tin (box ' + FREE_BOX + " of a 5-tin subscription) and every brand's first-order promos" +
-      (left.length ? ' (' + left.join('; ') + ')' : '') + '.'));
+    notes.appendChild(node('li', (SUBS ? 'We left out our free tin (box ' + FREE_BOX + ' of a 5-tin subscription) and' : 'We left out shipping for every brand, and') +
+      " every brand's first-order promos" + (left.length ? ' (' + left.join('; ') + ')' : '') + '.'));
+    if (!SUBS) notes.appendChild(node('li', "Every price is the brand's regular one-time price for its best-priced pack."));
     C.order.forEach(function (id) {
       var s = C.brands[id].subscribe || {};
       if (s.promo) notes.appendChild(node('li', C.brands[id].name + "'s price is a " + s.promo + ' (' + s.promoPct + '% off at ' + s.promoMinCans + '+ cans; $' + s.listPerCan + ' a can before it). ' + (C.brands[id].oneTime ? '' : 'It sells by subscription only.')));
@@ -3056,8 +3133,9 @@
             }
           }
         }
-        /* "5 Crispy Mint + 1 free Black Cherry": the chip over the free tin
-           says which box it comes in. */
+        /* "3 Crispy Mint + 2 Black Cherry" (and, on a 5-tin subscription,
+           "+ 1 free Black Cherry": the chip over the free tin says which
+           box it comes in). */
         var parts = [];
         ['mint', 'cherry'].forEach(function (k) { if (d[k]) parts.push(d[k] + ' ' + d.names[k]); });
         if (box.line) {
@@ -3067,8 +3145,8 @@
         if (box.n) box.n.textContent = 'Box ' + FREE_BOX + ' · ';
         if (box.free) box.free.textContent = d.free > 1 ? d.free + ' free' : 'free';
         if (box.when) {
-          box.when.textContent = (d.every ? (d.every === 1 ? 'Every month' : 'Every ' + d.every + ' months') : 'One time') +
-            ' · ' + (d.ship === 'Free' ? 'Free shipping' : '+ ' + d.ship + ' shipping');
+          box.when.textContent = (d.every ? (d.every === 1 ? 'Every month' : 'Every ' + d.every + ' months') + ' · ' : '') +
+            'Ships ' + SHIP_DATE;
         }
         if (box.pouches) box.pouches.textContent = String(d.pouches);
         if (box.pp) box.pp.textContent = d.perPouch;

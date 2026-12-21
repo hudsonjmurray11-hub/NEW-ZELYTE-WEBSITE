@@ -42,7 +42,7 @@
                            and small links on black (5.71:1). Never small type
                            on light (2.82:1 on chalk). */
   --cherry:#6E1B2E;
-  /* Zelyte blue: the "Get early access" buttons and the 40mg tile. White
+  /* Zelyte blue: the primary ("Pre-order") buttons and the 40mg tile. White
      on it 4.90:1; chalk is only 4.09:1, so type on it is white. */
   --blue:#1A6FD6;
   /* Navy, the one deep blue (white on it 11.45:1, chalk 9.56:1): the
@@ -180,7 +180,7 @@ p{max-width:68ch}
 .cta-bar .btn:hover{background:var(--iron);border-color:var(--iron);color:var(--chalk)}
 .btn--ghost{background:transparent;color:var(--asphalt);border-color:var(--hair-light)}
 .btn--ghost:hover{background:transparent;border-color:var(--asphalt);color:var(--asphalt)}
-/* "Get early access" in Zelyte blue: the navbar and hero buttons and their
+/* The primary button ("Pre-order") in Zelyte blue: the navbar and hero buttons and their
    phone stand-ins (the sticky bar and the menu). White on it 4.90:1; hover
    deepens to navy (11.45:1). On the black phone menu hover turns over to
    white with blue type. The product page keeps its outline nav button
@@ -189,8 +189,10 @@ p{max-width:68ch}
 .btn.nav__cta,.btn.hero__btn,.cta-bar:not(.cta-bar--buy) .btn,.menu .btn.menu__cta{background:var(--blue);border-color:var(--blue);color:var(--white)}
 .btn.nav__cta:hover,.btn.hero__btn:hover,.cta-bar:not(.cta-bar--buy) .btn:hover{background:var(--navy);border-color:var(--navy);color:var(--white)}
 .menu .btn.menu__cta:hover{background:var(--white);border-color:var(--white);color:var(--blue)}
-.is-dark .btn--ghost{color:var(--chalk);border-color:var(--hair-dark)}
-.is-dark .btn--ghost:hover{border-color:var(--chalk)}
+/* The ghost stays a ghost on a dark card: `.is-dark .btn` above would
+   otherwise fill it chalk under its own chalk type. */
+.is-dark .btn--ghost{background:transparent;color:var(--chalk);border-color:var(--hair-dark)}
+.is-dark .btn--ghost:hover{background:transparent;color:var(--chalk);border-color:var(--chalk)}
 
 
 /* 05 LOCKUP ===============================================================
@@ -574,6 +576,9 @@ a.sku:hover{transform:translateY(-3px)}
 .wlp h2.wlp__h{font-size:clamp(28px,3.4vw,40px);margin:6px 0 0}
 .wlp .lede{margin-top:12px}
 .wlp .capture__form{margin-top:clamp(18px,2.2vw,24px);max-width:none}
+.wlp__buy{margin-top:clamp(18px,2.2vw,24px);width:100%}
+.wlp__or{margin:clamp(18px,2.2vw,24px) 0 0;font-size:15px;line-height:20px;color:var(--frost)}
+.wlp__or+.capture__form{margin-top:10px}
 .wlp .capture__micro{margin-top:14px}
 .wlp .capture__micro.is-error{color:var(--chalk);border-left:2px solid var(--frost);padding-left:10px}
 
@@ -608,6 +613,7 @@ body.popup-open{overflow:hidden}
 .wlp .mode{margin-top:clamp(18px,2.2vw,24px)}
 .pack__price{font-family:var(--display);font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em;line-height:1;margin:clamp(18px,2.2vw,24px) 0 0;color:var(--chalk)}
 .pack__terms{margin:10px 0 0;font-size:1rem;color:var(--frost)}
+.pack__ships{margin:10px 0 0;font-size:1rem;font-weight:600;color:var(--chalk)}
 .pack__go{margin-top:clamp(18px,2.2vw,24px);width:100%}
 .pack__go:disabled{opacity:.6;cursor:default}
 
@@ -736,6 +742,7 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
    flavor with its stepper. The pressed tile carries the edge, and its tin
    turns when picked. */
 .fls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.order.is-single .fls{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fl{
   position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   min-width:0;min-height:104px;padding:11px 8px 9px;
@@ -793,10 +800,10 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 /* PACK: the homepage pack card (22b), cut to three lines: how many, the
    price (the same pack's one-time price struck on Subscribe), shipping.
    The card's edge is the choice; the radio is invisible over it. */
-.buy .packs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}
+.buy .packs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:0}
 .buy .pack{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:2px;
-  padding:13px 14px;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-items:center;row-gap:6px;
+  padding:12px 12px 13px;
 }
 .buy .pack{box-shadow:var(--lift-1)}
 .buy .pack:hover{border-color:var(--hair-light);transform:translateY(-1px);box-shadow:var(--lift-2)}
@@ -804,9 +811,9 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .buy .pack.is-picked,.buy .pack:has(.pack__in:checked){border-color:var(--sku-btn);outline:0;box-shadow:inset 0 0 0 1px var(--sku-btn),var(--glow);background:var(--sku-wash)}
 .buy .pack:has(.pack__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:3px}
 .buy .pack__k{grid-column:1;grid-row:1;font-family:var(--display);font-weight:400;font-size:16px;line-height:20px;letter-spacing:-.01em}
-.pack__ship{grid-column:1;grid-row:2;font-size:14px;line-height:18px;font-weight:500;color:var(--iron)}
-.pack__row{grid-column:2;grid-row:1 / 3;display:flex;flex-direction:column;align-items:flex-end}
-.buy .pack__amt{font-size:30px;line-height:30px}
+.pack__ship{grid-column:1;grid-row:3;font-size:14px;line-height:18px;font-weight:500;color:var(--iron)}
+.pack__row{grid-column:1;grid-row:2;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:8px}
+.buy .pack__amt{font-size:30px;line-height:32px}
 .buy .pack__was{font-size:14px;line-height:16px;text-decoration-thickness:1.5px}
 
 /* Segmented controls: equal segments on a faint track, and a white thumb
@@ -875,6 +882,26 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .buy .capture__micro:empty{display:none}
 .buy .capture__micro.is-ok{color:var(--asphalt);font-weight:500}
 .buy__note{margin:10px 0 0;font-size:14px;line-height:20px;color:var(--iron)}
+.buy__note:empty{display:none}
+/* The order line over the button: tins, pouches, the price of a pouch. */
+.buy__line{margin:0 0 10px;font-family:var(--data);font-size:13px;line-height:20px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.buy__line:empty{display:none}
+/* A whole line of text does not bump the way a single number does. */
+.buy__line.is-bump{animation:none}
+/* The estimated ship date, right under the button. */
+.buy__ships{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:15px;line-height:20px;font-weight:500;color:var(--asphalt)}
+.buy__ships svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--sku-btn);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.buy__ships b{font-weight:600}
+/* The secondary option: a small "email me updates" form, one row. */
+.upd{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair-light)}
+.upd__k{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:500;color:var(--iron)}
+.buy .capture__form.upd__form{flex-direction:row;flex-wrap:nowrap;gap:8px}
+.buy .capture__form.upd__form .capture__input{flex:1 1 auto;width:auto;min-height:44px;padding:10px 12px;font-size:14px}
+.upd__btn{flex:none;min-height:44px;padding:0 14px;white-space:nowrap}
+@media (max-width:420px){
+  .buy .capture__form.upd__form{flex-wrap:wrap}
+  .upd__btn{width:100%}
+}
 .sum__terms{margin:0;font-size:14px;line-height:20px;color:var(--iron)}
 .sum__tlink{
   display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-12px 0;padding:0 4px;
@@ -940,11 +967,10 @@ h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spac
   .fl__sw img{width:56px}
   .fl--mix .fl__sw img{top:12px;width:40px}
   .fl__name{font-size:14px;line-height:16px}
-  .buy .pack{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;row-gap:6px;padding:12px 14px 13px}
-  .buy .pack__k{grid-row:1}
-  .pack__row{grid-column:1;grid-row:2;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:8px}
-  .pack__ship{grid-row:3;white-space:nowrap}
-  .buy .pack__amt{font-size:30px;line-height:32px}
+  .buy .pack{padding:11px 10px 12px}
+  .buy .pack__k{font-size:15px}
+  .pack__ship{font-size:13px;line-height:17px}
+  .buy .pack__amt{font-size:26px;line-height:28px}
   .bonus{grid-template-columns:minmax(0,1fr)}
   .trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
   .trust li{flex-direction:column;gap:6px;text-align:center;white-space:normal;line-height:18px}
@@ -1807,6 +1833,9 @@ html.js .reveal.is-now{transition:none}
   height:128%;width:auto;fill:var(--iron);opacity:.55;pointer-events:none;
 }
 .signup .capture__form{margin-top:clamp(22px,3vw,32px);max-width:560px}
+.signup__buy{margin-top:clamp(22px,3vw,32px);min-width:220px}
+.signup__or{margin:clamp(24px,3.2vw,36px) 0 0;font-size:15px;line-height:20px;color:var(--frost)}
+.signup .capture__form.signup__form{margin-top:10px;max-width:480px}
 
 
 /* 22d HOMEPAGE LAYOUT ====================================================

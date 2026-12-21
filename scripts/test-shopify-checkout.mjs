@@ -23,9 +23,12 @@ function element() {
   };
 }
 const prices = {
+  single: { tins: 1, one: 11, sub: null },
   pro: { tins: 3, one: 33, sub: 30 },
   elite: { tins: 5, one: 50, sub: 45 }
 };
+const SHIP_DATE = 'February 2027';
+const SHIP_ATTR = { key: 'Estimated ship date', value: SHIP_DATE };
 function shop() {
   const variants = {};
   let next = 101;
@@ -45,13 +48,20 @@ function success(body) {
   } } };
 }
 function response(body) { return { ok: true, status: 200, json: async () => body }; }
-function setup({ config = shop(), fetchImpl, salesOpen = true } = {}) {
+// `subs` is config.js SUBSCRIPTIONS. The site ships with it off; most tests
+// here turn it on so the kept subscription path stays covered.
+function setup({ config = shop(), fetchImpl, salesOpen = true, subs = true } = {}) {
   const calls = [], redirects = [], timers = new Map(), listeners = {}, events = [];
   let timerId = 0;
   const context = {
-    CFG: { SALES_OPEN: salesOpen, SHOP: config }, SHOP_PRICES: prices, SHOP_SHIP: { standard: 5, express: 15 },
-    freeTins: (pack, mode) => pack === 'elite' && mode === 'sub' ? 1 : 0,
-    shipsFree: pack => pack === 'elite', shipCost: pack => pack === 'elite' ? 0 : 4.99, renewText: (pack, every) => 'Renews: ' + pack + ' ' + every,
+    CFG: { SALES_OPEN: salesOpen, SHOP: config, CTA_LABEL: 'Pre-order' }, SHOP_PRICES: prices, SHIP_DATE,
+    canSubscribe: pack => subs && prices[pack].sub > 0,
+    packPrice: (pack, mode) => prices[pack][mode === 'sub' && subs && prices[pack].sub > 0 ? 'sub' : 'one'],
+    tinsLabel: n => n + (n === 1 ? ' tin' : ' tins'),
+    shipText: pack => pack === 'elite' ? 'Free shipping: we cover the full cost.' : 'You pay the full carrier-calculated shipping rate.',
+    shipsText: () => 'Estimated ship date: ' + SHIP_DATE + '. Your card is charged today.',
+    freeTins: (pack, mode) => subs && pack === 'elite' && mode === 'sub' ? 1 : 0,
+    shipsFree: pack => pack === 'elite', renewText: (pack, every) => 'Renews: ' + pack + ' ' + every,
     FREQS: [1, 2, 3], money: n => '$' + n, freqShort: m => m === 1 ? 'month' : m + ' months',
     freqLabel: m => m === 1 ? 'every month' : 'every ' + m + ' months',
     bundles: element(), location: { pathname: '/index.html' }, URL, AbortController, Event,
@@ -73,7 +83,7 @@ function setup({ config = shop(), fetchImpl, salesOpen = true } = {}) {
   return { api: context.fixture, calls, redirects, timers, listeners, events };
 }
 
-test('all ten flavor variants work for one-time and monthly carts without transferring member data', async () => {
+test('all twelve flavor variants work for one-time and monthly carts without transferring member data', async () => {
   const env = setup();
   for (const [pack, { tins }] of Object.entries(prices)) {
     for (let mint = tins; mint >= 0; mint--) {
@@ -88,14 +98,14 @@ test('all ten flavor variants work for one-time and monthly carts without transf
         assert.deepEqual(Object.keys(call.body.variables.input), ['lines']);
         assert.equal(line.quantity, 1);
         assert.match(line.merchandiseId, /^gid:\/\/shopify\/ProductVariant\/\d+$/);
-        assert.equal(!!line.sellingPlanId, mode === 'sub');
+        assert.equal(!!line.sellingPlanId, mode === 'sub' && pack !== 'single');   // a single tin is never a subscription
         assert.equal(env.api.busy(), false);
         assert.equal(env.api.ui.go.disabled, false);
       }
     }
   }
-  assert.equal(env.calls.length, 20);
-  assert.equal(env.redirects.length, 20);
+  assert.equal(env.calls.length, 24);
+  assert.equal(env.redirects.length, 24);
   assert.equal(env.timers.size, 0);
 });
 
@@ -289,7 +299,7 @@ test('SALES_OPEN false: checkout never creates a cart or redirects', async () =>
   assert.equal(env.redirects.length, 0);
 });
 
-test('a 5-tin subscription carries the free-tin flavor as a hidden line property; nothing else does', async () => {
+test('every line carries the ship date; a 5-tin subscription also carries the free-tin flavor, hidden', async () => {
   const env = setup();
   const lineFor = async (pack, mode, mix, bonus) => {
     env.api.open(pack, mode, null, mix, 2, bonus);
@@ -297,14 +307,78 @@ test('a 5-tin subscription carries the free-tin flavor as a hidden line property
     return env.calls.at(-1).body.variables.input.lines[0];
   };
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 3, cherry: 2 }, 'mint')).attributes,
-    [{ key: '_free_tin_flavor', value: 'Crispy Mint' }]);
+    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Crispy Mint' }]);
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 3, cherry: 2 }, 'cherry')).attributes,
-    [{ key: '_free_tin_flavor', value: 'Black Cherry' }]);
+    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Black Cherry' }]);
   // no pick (e.g. the sheet switched to Subscribe): the flavor they have fewer of
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 1, cherry: 4 })).attributes,
-    [{ key: '_free_tin_flavor', value: 'Crispy Mint' }]);
+    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Crispy Mint' }]);
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 4, cherry: 1 }, 'bogus')).attributes,
-    [{ key: '_free_tin_flavor', value: 'Black Cherry' }]);
-  assert.equal((await lineFor('elite', 'one', { mint: 3, cherry: 2 }, 'mint')).attributes, undefined);
-  assert.equal((await lineFor('pro', 'sub', { mint: 2, cherry: 1 }, 'mint')).attributes, undefined);
+    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Black Cherry' }]);
+  assert.deepEqual((await lineFor('elite', 'one', { mint: 3, cherry: 2 }, 'mint')).attributes, [SHIP_ATTR]);
+  assert.deepEqual((await lineFor('pro', 'sub', { mint: 2, cherry: 1 }, 'mint')).attributes, [SHIP_ATTR]);
+  assert.deepEqual((await lineFor('single', 'one', { mint: 0, cherry: 1 })).attributes, [SHIP_ATTR]);
+});
+
+test('the single tin: one variant a flavor, quantity one, never a selling plan', async () => {
+  const env = setup({ subs: false });
+  env.api.open('single', 'one', null, { mint: 1, cherry: 0 });
+  assert.equal(env.api.ui.h.textContent, '1 tin.');
+  await env.api.checkout();
+  env.api.open('single', 'one', null, { mint: 0, cherry: 1 });
+  await env.api.checkout();
+  const [mint, cherry] = env.calls.map(c => c.body.variables.input.lines);
+  assert.deepEqual(mint, [{ merchandiseId: 'gid://shopify/ProductVariant/' + shop().VARIANTS.single['1-0'], quantity: 1, attributes: [SHIP_ATTR] }]);
+  assert.deepEqual(cherry, [{ merchandiseId: 'gid://shopify/ProductVariant/' + shop().VARIANTS.single['0-1'], quantity: 1, attributes: [SHIP_ATTR] }]);
+  assert.equal(env.redirects.length, 2);
+  // The request carries no price, discount, buyer identity or note.
+  for (const call of env.calls) assert.deepEqual(Object.keys(call.body.variables.input), ['lines']);
+});
+
+test('an empty single-tin variant ID cannot check out: no request, a clear message', async () => {
+  const config = shop(); config.VARIANTS.single = { '1-0': '', '0-1': '' };
+  const env = setup({ config, subs: false });
+  env.api.open('single', 'one', null, { mint: 1, cherry: 0 });
+  await env.api.checkout();
+  assert.equal(env.calls.length, 0);
+  assert.equal(env.redirects.length, 0);
+  assert.match(env.api.ui.status.textContent, /not available for checkout yet/);
+  assert.equal(env.api.ui.go.disabled, false);
+  // The packs are unaffected.
+  env.api.open('pro', 'one'); await env.api.checkout();
+  assert.equal(env.calls.length, 1);
+});
+
+test('SUBSCRIPTIONS off: every order is one time, with no purchase option and no selling plan', async () => {
+  const env = setup({ subs: false });
+  for (const pack of ['single', 'pro', 'elite']) {
+    env.api.open(pack, 'sub', null, null, 2, 'mint');
+    assert.equal(env.api.getState().mode, 'one');
+    assert.equal(env.api.ui.mode.hidden, true);
+    assert.equal(env.api.ui.go.textContent, 'Pre-order');
+    assert.equal(env.api.ui.status.textContent, env.api.ui.micro);
+    env.api.getState().mode = 'sub';   // forced: still no plan to send
+    await env.api.checkout();
+  }
+  assert.equal(env.calls.length, 0);   // a forced subscription is refused, never sent as one
+  for (const pack of ['single', 'pro', 'elite']) { env.api.open(pack, 'one'); await env.api.checkout(); }
+  assert.equal(env.calls.length, 3);
+  for (const call of env.calls) {
+    assert.equal(call.body.variables.input.lines[0].sellingPlanId, undefined);
+    assert.deepEqual(call.body.variables.input.lines[0].attributes, [SHIP_ATTR]);
+  }
+});
+
+test('the sheet is the cart: price, shipping, the ship date and the charge, before the button', () => {
+  const env = setup({ subs: false });
+  env.api.open('single', 'one');
+  assert.equal(env.api.ui.price.textContent, '$11 + shipping');
+  assert.equal(env.api.ui.terms.textContent, 'One delivery. You pay the full carrier-calculated shipping rate.');
+  assert.equal(env.api.ui.ships.textContent, 'Estimated ship date: February 2027. Your card is charged today.');
+  env.api.open('pro', 'one');
+  assert.equal(env.api.ui.price.textContent, '$33 + shipping');
+  env.api.open('elite', 'one');
+  assert.match(env.api.ui.price.textContent, /^\$50 . free shipping$/);
+  assert.equal(env.api.ui.terms.textContent, 'One delivery. Free shipping: we cover the full cost.');
+  assert.equal(env.api.ui.ships.textContent, 'Estimated ship date: February 2027. Your card is charged today.');
 });

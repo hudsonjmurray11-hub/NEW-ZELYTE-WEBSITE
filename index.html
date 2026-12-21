@@ -104,7 +104,7 @@
 <!-- Sticky mobile CTA. main.js section 2b shows it only while no other CTA
      is on screen, and never over the footer. -->
 <div class="cta-bar" id="cta-bar">
-  <span class="cta-bar__text">3 tins · <span data-cfg="PRICE_3"></span></span>
+  <span class="cta-bar__text">1 tin · <span data-cfg="PRICE_1"></span></span>
   <a class="btn" data-cta></a>
 </div>
 
@@ -228,25 +228,19 @@
        A scorecard against ZALT, Wip and Ultra. Every number is filled by
        main.js section 13e: competitors from competitors.js (sources and
        dates there and in README "Comparison"), ZELYTE from config.js and
-       formula.js. The Subscribe / Buy once toggle is section 12b's: it sets
-       .is-mode-sub / .is-mode-one on this card, and both prices sit in the
-       same grid cell, so switching never moves anything. -->
-  <section class="stack__card is-mode-sub" id="compare" aria-labelledby="compare-h">
+       formula.js. One-time prices only (.is-mode-one) while config.js
+       SUBSCRIPTIONS is off: ZELYTE sells no subscription, so there is no
+       Subscribe / Buy once toggle. Both price spans stay in each cell for
+       the day it returns. -->
+  <section class="stack__card is-mode-one" id="compare" aria-labelledby="compare-h">
     <div class="wrap reveal">
         <h2 class="display" id="compare-h">One pouch does both.</h2>
-        <p class="cmp__line"><span data-formula="perTin">18</span> pouches a tin. Caffeine + electrolytes from <span class="cmp__v"><span class="m-sub" data-cmp="us:sub"></span><span class="m-one" data-cmp="us:one"></span></span>.</p>
-        <p class="cmp__src">Prices from each brand's site, checked <span data-cmp="checked"></span>. Same basis for every brand.</p>
-
-        <div class="cmp__modes">
-          <div class="mode" role="group" aria-label="Price basis">
-            <button class="mode__btn is-on" type="button" data-mode="sub" aria-pressed="true">Subscribe</button>
-            <button class="mode__btn" type="button" data-mode="one" aria-pressed="false">Buy once</button>
-          </div>
-        </div>
+        <p class="cmp__line"><span data-formula="perTin">18</span> pouches a tin. Caffeine + electrolytes from <span class="cmp__v"><span class="m-sub" data-cmp="us:sub"></span><span class="m-one" data-cmp="us:one"></span></span> a pouch.</p>
+        <p class="cmp__src">One-time prices from each brand's site, checked <span data-cmp="checked"></span>. Same basis for every brand, shipping not included.</p>
 
         <div class="cmp">
           <table class="cmp__t">
-            <caption class="visually-hidden">ZELYTE compared with ZALT, Wip and Ultra pouches. Prices follow the Subscribe or Buy once choice.</caption>
+            <caption class="visually-hidden">ZELYTE compared with ZALT, Wip and Ultra pouches. Prices are one-time prices per pouch.</caption>
             <thead>
               <tr>
                 <td></td>
@@ -317,7 +311,10 @@
       </div>
   </section>
 
-  <!-- ============ 8 QUESTIONS + FINAL SIGN-UP ============ -->
+  <!-- ============ 8 QUESTIONS + PRE-ORDER / EMAIL UPDATES ============
+       The closing block: the PRE-ORDER button first, then the small
+       "email me updates" form (main.js 13), which writes to the same list
+       the old launch form did. -->
   <section class="stack__card" id="faq" aria-labelledby="faq-h">
     <div class="wrap reveal">
         <h2 class="display" id="faq-h">Questions</h2>
@@ -343,30 +340,32 @@
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q5" aria-expanded="false" aria-controls="a5">When does it ship, and what does shipping cost?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a5" hidden><p>The first batch ships in <span data-cfg="SHIP_DATE"></span>, in the US only. <span data-cfg="SHIPPING_LINE"></span></p></div>
+            <div class="qa__a" id="a5" hidden><p>The first batch is estimated to ship in <span data-cfg="SHIP_DATE"></span>, in the US only. <span data-cfg="SHIPPING_LINE"></span> There is no flat shipping fee.</p></div>
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q6" aria-expanded="false" aria-controls="a6">Can I return it?<span class="qa__i" aria-hidden="true"></span></button></h3>
             <div class="qa__a" id="a6" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> within 30 days and we'll refund your first order.</p></div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">How do I skip, swap or cancel?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a7" hidden><p>From your account, any time before your next renewal.</p></div>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">Can I cancel my pre-order?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a7" hidden><p>Yes. Email <a href="mailto:hudsonjmurray11@gmail.com">hudsonjmurray11@gmail.com</a> with your order number any time before it ships and we will refund it in full, shipping included.</p></div>
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q8" aria-expanded="false" aria-controls="a8">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a8" hidden><p>When you order, then on each renewal at the frequency you picked.</p></div>
+            <div class="qa__a" id="a8" hidden><p>When you place your pre-order. Your card is charged in full at checkout: the price of your pack, plus the shipping and any tax shown there. Your order then ships in <span data-cfg="SHIP_DATE"></span>.</p></div>
           </div>
         </div>
       <div class="signup is-dark" id="signup">
         <span id="capture"></span><!-- old links, including the ones in the policy text -->
         <svg class="signup__mark" viewBox="0 0 552 754" aria-hidden="true" focusable="false"><use href="#strike"/></svg>
         <h2 class="display" id="signup-h">First batch ships <span data-cfg="SHIP_DATE"></span>.</h2>
-        <p class="lede">It's a limited run. People on the list order first.</p>
-        <form class="capture__form" data-signup="signup-status" novalidate>
+        <p class="lede">It's a limited run. Pre-orders are open now.</p>
+        <a class="btn signup__buy" data-cta></a>
+        <p class="signup__or" id="signup-or">Not ready? Get an email when it ships.</p>
+        <form class="capture__form signup__form" data-signup="signup-status" aria-labelledby="signup-or" novalidate>
           <label class="visually-hidden" for="email">Email address</label>
           <input class="capture__input" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
-          <button class="btn" type="submit" data-cta-label></button>
+          <button class="btn btn--ghost" type="submit" data-cfg="UPDATES_LABEL"></button>
         </form>
         <p class="capture__micro" id="signup-status" role="status" aria-live="polite">One email when it ships. No spam.</p>
       </div>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>document.documentElement.className+=' js'</script>
 <title>ZELYTE: Electrolyte + caffeine pouches, Crispy Mint and Black Cherry</title>
-<meta name="description" content="Electrolytes and caffeine in one pouch: 40mg caffeine and 55mg sodium, 18 pouches a tin, no nicotine, zero sugar. Crispy Mint and Black Cherry. First batch ships January 2027.">
+<meta name="description" content="Electrolytes and caffeine in one pouch: 40mg caffeine and 55mg sodium, 18 pouches a tin, no nicotine, zero sugar. Crispy Mint and Black Cherry. Pre-order a single tin, a 3-pack or a 5-pack.">
 <meta name="theme-color" content="#0C0E10">
 <meta property="og:type" content="product">
 <meta property="og:site_name" content="ZELYTE">
@@ -30,8 +30,9 @@
 <link rel="stylesheet" href="styles.css">
 <noscript><style>.qa__a[hidden]{display:block!important}</style></noscript>
 <!-- The product, for search. The formula values are checked against
-     formula.js on localhost (main.js 1b, check 4); the prices against
-     config.js (main.js 1c). -->
+     formula.js on localhost (main.js 1b, check 4); the offer's lowPrice
+     (a single tin), highPrice (the 5-pack) and offerCount against config.js
+     by scripts/test-site-copy.mjs. -->
 <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -57,9 +58,9 @@
     "offers": {
       "@type": "AggregateOffer",
       "priceCurrency": "USD",
-      "lowPrice": "29.00",
+      "lowPrice": "11.00",
       "highPrice": "50.00",
-      "offerCount": 4,
+      "offerCount": 3,
       "availability": "https://schema.org/PreOrder",
       "url": "https://www.takezelyte.com/shop.html"
     }
@@ -89,7 +90,7 @@
       <a href="science.html">Science</a>
       <a href="/#faq">Questions</a>
     </nav>
-    <a class="btn nav__cta" data-cta href="#order">Get early access</a>
+    <a class="btn nav__cta" data-cta href="#order">Pre-order</a>
     <button class="nav__toggle" id="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
   </div>
 </header>
@@ -99,8 +100,8 @@
      keeps its words, tin and button in step with the order. -->
 <div class="cta-bar cta-bar--buy" id="cta-bar">
   <span class="cta-bar__tin" aria-hidden="true"><img data-only="mint" src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img data-only="cherry" src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"></span>
-  <span class="cta-bar__text"><b data-bar-k>5 tins · Crispy Mint</b><span data-bar-v>$42 / 2 months</span></span>
-  <a class="btn" href="#order" data-bar-btn>Reserve · $42</a>
+  <span class="cta-bar__text"><b data-bar-k>1 tin · Crispy Mint</b><span data-bar-v></span></span>
+  <a class="btn" href="#order" data-bar-btn>Pre-order</a>
 </div>
 
 <div class="menu" id="menu" hidden>
@@ -108,7 +109,7 @@
     <a href="science.html">Science</a>
     <a href="/#faq">Questions</a>
   </nav>
-  <a class="btn menu__cta" data-cta href="#order">Get early access</a>
+  <a class="btn menu__cta" data-cta href="#order">Pre-order</a>
 </div>
 
 <main id="main">
@@ -116,7 +117,7 @@
 
   <!-- ============ THE PRODUCT: the gallery left, the buy box right ============ -->
   <div class="stack__item">
-    <section class="stack__card prod is-mode-sub" aria-labelledby="buy-h">
+    <section class="stack__card prod is-mode-one" aria-labelledby="buy-h">
       <div class="wrap prod__grid">
 
         <!-- THE GALLERY (main.js 13f, styles.css 17g). Six frames on the
@@ -205,18 +206,21 @@
                 <div class="gal__card gal__card--white gal__box">
                   <!-- main.js 13f draws the visitor's own mix here. -->
                   <div class="gal__boxtins" data-gal-tins aria-hidden="true">
-                    <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><span class="gal__plus">+</span><span class="gal__bonus"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><span class="gal__chip">Box 2</span></span>
+                    <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
                   </div>
                   <span class="gal__ride" data-gl-chip aria-hidden="true"><span class="gal__chip"><span class="gal__chip-k" data-gal-boxn>Box 2 · </span><span data-gal-free>free</span></span></span>
                   <!-- The words: in the card's own column in the strip
                        (display:contents), a chalk panel beside the 3D stack. -->
                   <div class="gal__panel">
-                    <p class="gal__k" data-gal-when>Every 2 months</p>
-                    <p class="gal__boxline" data-gal-line>5 Crispy Mint + 1 free Black Cherry in box 2</p>
+                    <!-- Every value here is written by main.js 13f from the
+                         order: the ship date from config.js, the price of a
+                         pouch from the pack price over its pouches. -->
+                    <p class="gal__k" data-gal-when></p>
+                    <p class="gal__boxline" data-gal-line>1 Crispy Mint</p>
                     <dl class="gal__nums">
-                      <div><dt>Pouches</dt><dd data-gal-pouches>90</dd></div>
-                      <div><dt>A pouch</dt><dd data-gal-pp>$0.47</dd></div>
-                      <div><dt>Shipping</dt><dd data-gal-ship>Free</dd></div>
+                      <div><dt>Pouches</dt><dd data-gal-pouches></dd></div>
+                      <div><dt>A pouch</dt><dd data-gal-pp></dd></div>
+                      <div><dt>Shipping</dt><dd data-gal-ship>At checkout</dd></div>
                     </dl>
                   </div>
                 </div>
@@ -265,12 +269,13 @@
           </div>
         </div>
 
-        <!-- THE BUY BOX (main.js 13d, styles.css 17f). Flavor, pack, plan,
+        <!-- THE BUY BOX (main.js 13d, styles.css 17f). Flavor, pack,
              button: one line each, nothing said twice. Authored in its
-             default state (5 tins of Crispy Mint on Subscribe, every 2
-             months) with every price, date and label in the markup, so it
-             reads right without JS; main.js overwrites each value from
-             config.js and formula.js. -->
+             default state (one tin of Crispy Mint, one time) with each pack
+             price in the markup; main.js overwrites each from config.js.
+             The ship date and the price of a pouch are never authored:
+             config.js SHIP_DATE is the one place the date is written, and
+             a pouch is the pack price over its pouches (main.js 13c). -->
         <div class="buy order" id="order" data-order data-buybox>
           <h1 class="display buy__h" id="buy-h">Electrolytes and caffeine in one pouch.</h1>
           <p class="buy__lede">One under your top lip before you train, for up to 25 minutes.</p>
@@ -281,10 +286,10 @@
             <li><b>0</b> sugar</li>
           </ul>
 
-          <!-- FLAVOR. Three tiles: a flavor puts every tin in it; Mix both
-               opens the mixer under them, a stepper a flavor, the pack split
-               3 + 2 to start. One more of one is one fewer of the other, so
-               the counts always add up to the pack. -->
+          <!-- FLAVOR. A flavor puts every tin in it; Mix both (3 and 5
+               tins; hidden on a single tin) opens the mixer under them, a
+               stepper a flavor. One more of one is one fewer of the other,
+               so the counts always add up to the pack. -->
           <fieldset class="buy__step">
             <legend class="buy__k">Flavor</legend>
             <div class="fls" role="group" aria-label="Flavor">
@@ -296,7 +301,7 @@
                 <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" decoding="async"></span>
                 <span class="fl__name">Black Cherry<span class="visually-hidden">, every tin</span></span>
               </button>
-              <button class="fl fl--mix" type="button" data-mix-toggle aria-pressed="false" aria-expanded="false" aria-controls="mixer">
+              <button class="fl fl--mix" type="button" data-mix-toggle aria-pressed="false" aria-expanded="false" aria-controls="mixer" hidden>
                 <span class="fl__sw" aria-hidden="true"><img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" decoding="async"><img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" decoding="async"></span>
                 <span class="fl__name">Mix both</span>
               </button>
@@ -308,7 +313,7 @@
                   <span class="mixer__name" id="mix-mint">Crispy Mint</span>
                   <span class="fl__ctl">
                     <button class="fl__btn" type="button" data-step="-1" aria-label="One less Crispy Mint">&#8722;</button>
-                    <output class="fl__n" aria-labelledby="mix-mint" aria-live="polite">5</output>
+                    <output class="fl__n" aria-labelledby="mix-mint" aria-live="polite">1</output>
                     <button class="fl__btn" type="button" data-step="1" aria-label="One more Crispy Mint" disabled>+</button>
                   </span>
                 </div>
@@ -325,37 +330,46 @@
             </div></div>
           </fieldset>
 
-          <!-- PACK. paintPack (main.js 13c) strikes the same pack's one-time
-               price on Subscribe; both price sets are in the markup and the
-               card's mode class shows one. -->
+          <!-- PACK. A single tin, 3 tins or 5 tins, each with what it costs
+               to ship: free on 5 tins, the carrier's rate at checkout on the
+               rest. No flat fee is shown anywhere. The 3- and 5-tin cards
+               keep both price sets (.m-one / .m-sub); the card's mode class
+               shows one, and it is one-time while SUBSCRIPTIONS is off. -->
           <fieldset class="buy__step">
             <legend class="buy__k">Pack</legend>
             <div class="packs buy__packs">
+              <label class="pack is-picked" for="o-pack-1">
+                <input class="pack__in" type="radio" name="o-pack" id="o-pack-1" value="single" checked>
+                <span class="pack__k">1 tin</span>
+                <span class="pack__ship">+ shipping</span>
+                <span class="pack__row"><span class="pack__amt" data-cfg="PRICE_1">$11</span></span>
+              </label>
               <label class="pack" for="o-pack-3">
                 <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro">
                 <span class="pack__k">3 tins</span>
-                <span class="pack__ship">+ <span data-cfg="SHIP_3">$4.99</span> shipping</span>
-                <span class="pack__row"><s class="pack__was" data-was><span class="visually-hidden">One-time price </span>$33</s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_3_SUB">$29</span><span class="m-one" data-cfg="PRICE_3">$33</span></span></span>
+                <span class="pack__ship">+ shipping</span>
+                <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_3_SUB">$29</span><span class="m-one" data-cfg="PRICE_3">$33</span></span></span>
               </label>
-              <label class="pack is-picked" for="o-pack-5">
-                <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite" checked>
+              <label class="pack" for="o-pack-5">
+                <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite">
                 <span class="pack__k">5 tins</span>
                 <span class="pack__ship">Free shipping</span>
-                <span class="pack__row"><s class="pack__was" data-was><span class="visually-hidden">One-time price </span>$50</s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_5_SUB">$42</span><span class="m-one" data-cfg="PRICE_5">$50</span></span></span>
+                <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_5_SUB">$42</span><span class="m-one" data-cfg="PRICE_5">$50</span></span></span>
               </label>
             </div>
           </fieldset>
 
-          <!-- PLAN. Subscribe or One time. Subscribe opens how often (best
-               fit first) and, on 5 tins, the free tin in box 2 with its
-               flavor. -->
-          <fieldset class="buy__step plan" data-plan>
+          <!-- PLAN. Hidden while SUBSCRIPTIONS is off in config.js: every
+               order is one time. With it on, main.js 13d shows this step
+               for 3 and 5 tins: Subscribe opens how often (best fit first)
+               and, on 5 tins, the free tin in box 2 with its flavor. -->
+          <fieldset class="buy__step plan is-once" data-plan hidden>
             <legend class="buy__k">Plan</legend>
             <div class="seg">
-              <label class="seg__opt" for="o-plan-sub"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub" checked><span>Subscribe</span></label>
-              <label class="seg__opt" for="o-plan-one"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-one" value="once"><span>One time</span></label>
+              <label class="seg__opt" for="o-plan-sub"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub"><span>Subscribe</span></label>
+              <label class="seg__opt" for="o-plan-one"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-one" value="once" checked><span>One time</span></label>
             </div>
-            <div class="fold" data-plan-body>
+            <div class="fold is-shut" data-plan-body inert aria-hidden="true">
               <div class="fold__in">
                 <div class="plan__more">
                   <div class="seg seg--sm" data-every role="radiogroup" aria-label="Ships every">
@@ -363,8 +377,8 @@
                     <label class="seg__opt"><input class="seg__in" type="radio" name="o-every" value="2" checked><span>2 months</span></label>
                     <label class="seg__opt"><input class="seg__in" type="radio" name="o-every" value="3"><span>3 months</span></label>
                   </div>
-                  <p class="plan__line" data-every-hint>About 1–2 pouches a day.</p>
-                  <div class="bonus" data-bonus-line>
+                  <p class="plan__line" data-every-hint></p>
+                  <div class="bonus" data-bonus-line hidden>
                     <span class="bonus__k" id="bonus-k" data-bonus-pre>Free tin in box 2</span>
                     <div class="seg seg--sm bonus__seg" role="radiogroup" aria-labelledby="bonus-k">
                       <label class="seg__opt"><input class="seg__in" type="radio" name="o-bonus" value="mint"><span><i class="bonus__dot bonus__dot--mint" aria-hidden="true"></i>Crispy Mint</span></label>
@@ -376,29 +390,37 @@
             </div>
           </fieldset>
 
-          <!-- THE BUTTON. Checkout is closed (SALES_OPEN false), so the email
-               reserves this exact box: main.js 13 saves it with the order and
-               a link that rebuilds it. With SALES_OPEN true the form gives
-               way to the Subscribe / Buy button, which hands the order to the
-               13c checkout sheet. The renewal terms stay next to it. -->
+          <!-- THE BUTTON. PRE-ORDER with the pack's price, and the
+               estimated ship date right beside it. It opens the order sheet
+               (main.js 13c: the mix, the price, shipping, the ship date,
+               the charge), whose button goes to Shopify checkout. Under it,
+               the small "email me updates" form: main.js 13 saves the email
+               and the flavor to the same list as before, and nothing else.
+               With SALES_OPEN false the button and its notes are hidden
+               and the form is all there is. -->
           <div class="buy__go">
-            <form class="capture__form order__form" data-signup="order-status" data-source="order" novalidate>
-              <label class="visually-hidden" for="order-email">Email address</label>
-              <input class="capture__input" id="order-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
-              <button class="btn buy__btn" type="submit" data-order-btn>Reserve my box · $42</button>
-            </form>
-            <button class="btn buy__btn order__go" type="button" data-order-go hidden></button>
-            <p class="capture__micro" id="order-status" role="status" aria-live="polite"></p>
-            <p class="buy__note" data-sales="closed">No payment today. We email you this box when ordering opens.</p>
-            <p class="buy__note" data-sales="open" hidden>Secure checkout by Shopify. Launch codes go in on the next page.</p>
-            <p class="sum__terms" data-order-terms-line><span data-order-terms-short>Renews at $42 every 2 months until you cancel.</span> <button class="sum__tlink" type="button" aria-expanded="false" aria-controls="order-terms">Terms</button></p>
+            <p class="buy__line" data-order-line></p>
+            <button class="btn buy__btn order__go" type="button" data-order-go data-sales="open">Pre-order</button>
+            <p class="buy__ships" data-sales="open"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Estimated ship date: <b data-cfg="SHIP_DATE"></b>. Charged today.</span></p>
+            <p class="buy__note" data-sales="open" data-order-ship></p>
+            <p class="buy__note" data-sales="closed" hidden>Pre-orders are not open yet. Leave your email and we will tell you when they are.</p>
+            <p class="sum__terms" data-order-terms-line hidden><span data-order-terms-short></span> <button class="sum__tlink" type="button" aria-expanded="false" aria-controls="order-terms">Terms</button></p>
             <p class="sum__full" id="order-terms" data-order-terms hidden></p>
+            <div class="upd">
+              <p class="upd__k" id="upd-k">Not ready? Get an email when it ships.</p>
+              <form class="capture__form order__form upd__form" data-signup="order-status" data-source="updates" aria-labelledby="upd-k" novalidate>
+                <label class="visually-hidden" for="order-email">Email address</label>
+                <input class="capture__input" id="order-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
+                <button class="btn btn--ghost upd__btn" type="submit" data-cfg="UPDATES_LABEL">Email me updates</button>
+              </form>
+              <p class="capture__micro" id="order-status" role="status" aria-live="polite"></p>
+            </div>
           </div>
 
           <ul class="trust">
-            <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Ships <span data-cfg="SHIP_DATE">January 2027</span></span></li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Ships <span data-cfg="SHIP_DATE"></span></span></li>
             <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 8a6 6 0 1 1 1 6M4 3.5V8h4.5"/></svg><a href="shipping.html#returns">30-day refund</a></li>
-            <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="M7.5 7.5l5 5M12.5 7.5l-5 5"/></svg><span>Cancel anytime</span></li>
+            <li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="M7.5 7.5l5 5M12.5 7.5l-5 5"/></svg><span>Cancel before it ships</span></li>
           </ul>
         </div>
 
@@ -447,10 +469,10 @@
   </div>
 
   <!-- ============ QUESTIONS ============
-       The section 5a accordion. Every answer is in the markup in full
-       (config and formula values authored, JS refreshes them). "Do I pay
-       today?" has a closed and an open answer; main.js 1c shows the one
-       that matches SALES_OPEN. -->
+       The section 5a accordion. The ship date and the shipping rule are
+       filled from config.js (SHIP_DATE, SHIPPING_LINE), so each is written
+       once. "When am I charged?" has an open and a closed answer; main.js
+       1c shows the one that matches SALES_OPEN. -->
   <div class="stack__item">
     <section class="stack__card" id="faq" aria-labelledby="faq-h">
       <div class="wrap">
@@ -458,30 +480,30 @@
         <div class="faq__list">
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q1" aria-expanded="true" aria-controls="a1">When does it ship?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a1"><p>The first batch ships in <span data-cfg="SHIP_DATE">January 2027</span>, to US addresses only. <span data-cfg="SHIPPING_LINE">Free US shipping on every 5-tin order. 3-tin orders ship for $4.99, subscriptions included.</span></p></div>
+            <div class="qa__a" id="a1"><p>The first batch is estimated to ship in <span data-cfg="SHIP_DATE"></span>, to US addresses only. If that date moves we will email you, and you can cancel for a full refund.</p></div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q2" aria-expanded="false" aria-controls="a2">Do I pay anything today?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a2" hidden>
-              <p data-sales="closed">No. Reserving saves your box and your email, and nothing is charged. When ordering opens we email you a link that rebuilds this exact box, and you pay at checkout then.</p>
-              <p data-sales="open" hidden>Yes, at checkout. A subscription then renews on the same date every 1, 2 or 3 months, whichever you picked, until you cancel.</p>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q2" aria-expanded="false" aria-controls="a2">What does shipping cost?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a2" hidden><p><span data-cfg="SHIPPING_LINE"></span> There is no flat shipping fee.</p></div>
+          </div>
+          <div class="qa">
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q3" aria-expanded="false" aria-controls="a3">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a3" hidden>
+              <p data-sales="open">When you place your pre-order. Your card is charged in full at checkout: the price of your pack, plus the shipping and any tax shown there. Your order then ships in <span data-cfg="SHIP_DATE"></span>.</p>
+              <p data-sales="closed" hidden>Nothing yet: pre-orders are not open. When they open, you are charged in full at checkout.</p>
             </div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q3" aria-expanded="false" aria-controls="a3">How long does a box last?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a3" hidden><p>A tin holds <span data-formula="perTin">18</span> pouches, so 5 tins is <span data-formula="perTin.x5">90</span>. At one or two a day that's about two months, which is why a 5-tin subscription ships every 2 months unless you pick another schedule. You can change it any time.</p></div>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q4" aria-expanded="false" aria-controls="a4">Can I cancel my pre-order?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a4" hidden><p>Yes. Email <a href="mailto:hudsonjmurray11@gmail.com">hudsonjmurray11@gmail.com</a> with your order number any time before it ships and we will refund it in full, shipping included. Once it has shipped, the <a href="shipping.html#returns">returns policy</a> applies.</p></div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q4" aria-expanded="false" aria-controls="a4">Can I mix flavors?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a4" hidden><p>Yes. Split your tins any way you like with the + and &#8722; buttons; the total always matches your pack. On a subscription, swap the split from your account before your next renewal.</p></div>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q5" aria-expanded="false" aria-controls="a5">How long does a tin last?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a5" hidden><p>A tin holds <span data-formula="perTin">18</span> pouches. At one a day that is <span data-formula="perTin">18</span> days; at two a day, half that. A 5-pack is <span data-formula="perTin.x5">90</span> pouches.</p></div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q5" aria-expanded="false" aria-controls="a5">What's the free tin?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a5" hidden><p>Every 5-tin subscription gets one extra tin in its second delivery, in the flavor you pick. It starts as the flavor you have fewer of, so you get to try both. It's a one-time extra; 3-tin subscriptions and one-time orders don't include it.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q6" aria-expanded="false" aria-controls="a6">How do I skip, swap or cancel?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a6" hidden><p>From your account, any time before your next renewal. There's no fee and no minimum number of deliveries.</p></div>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q6" aria-expanded="false" aria-controls="a6">Can I mix flavors?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a6" hidden><p>Yes, in a 3-pack or a 5-pack. Choose Mix both and split the tins any way you like with the + and &#8722; buttons; the total always matches your pack. A single tin is one flavor.</p></div>
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">Can I return it?<span class="qa__i" aria-hidden="true"></span></button></h3>

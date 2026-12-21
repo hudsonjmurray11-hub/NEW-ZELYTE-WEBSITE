@@ -14,6 +14,94 @@ does not apply `vercel.json`, so the retired URLs 404 locally instead of
 redirecting (the two old flavor pages are stubs that redirect themselves, so
 they work locally too).
 
+## Pre-orders (December 20, 2026)
+
+**This section is the current state. Where an older passage below disagrees
+with it (subscription prices, "$4.99 shipping", "Reserve", the Subscribe /
+Buy once toggle, "January 2027"), this section is right and the older passage
+describes what returns when `SUBSCRIPTIONS` is switched back on.**
+
+The site takes real pre-orders through Shopify checkout. Branch
+`preorders-single-tin`.
+
+| Pack | Price | Shipping | A pouch (worked out, never stored) |
+|---|---|---|---|
+| Single tin | $11 (`PRICE_1`) | Carrier-calculated at checkout, paid by the customer | $11 / 18 = $0.61 |
+| 3-pack | $33 (`PRICE_3`) | Carrier-calculated at checkout, paid by the customer | $33 / 54 = $0.61 |
+| 5-pack | $50 (`PRICE_5`) | Free: we cover the full cost | $50 / 90 = $0.56 |
+
+- **One button.** `CTA_LABEL` is `Pre-order` on every primary button.
+  `SALES_OPEN` is `true`. On `shop.html` the button opens the order sheet
+  (main.js 13c: the mix, the price, shipping, the ship date, the charge) and
+  its button creates the Shopify cart and goes to checkout.
+- **Three packs.** The buy box's Pack step is 1, 3 or 5 tins; the default is
+  one tin of Crispy Mint. A single tin is one flavor (`SHOP.VARIANTS.single`
+  `'1-0'` Crispy Mint, `'0-1'` Black Cherry); 3 and 5 tins mix as before.
+  **The two single-tin variant IDs are empty in `config.js` until the $11
+  product exists in Shopify.** Until then the sheet says the pack is not
+  available and sends nothing, and the launch-gate test fails.
+- **One-time only.** `SUBSCRIPTIONS: false` hides the Plan step, every
+  subscription price and the comparison's Subscribe / Buy once toggle, and
+  no selling plan is ever sent. The subscription code, prices, selling-plan
+  IDs and free-tin rules are all still there behind that one switch.
+- **Shipping has no flat fee.** `SHIPPING_LINE` is the whole rule and the
+  FAQ's answer on both pages: "Single tins and 3-packs: you pay the full
+  carrier-calculated rate for your address, shown at checkout. 5-packs: free
+  shipping, we cover the full cost." The site never shows a shipping amount;
+  totals and buttons carry the pack price only. `SHIP_3` is gone.
+- **The ship date is `SHIP_DATE` in `config.js` and nowhere else**
+  ("February 2027"). Every page shows it through an empty
+  `data-cfg="SHIP_DATE"` element; main.js uses it for the buy box, the sheet,
+  the popup, the gallery and the Shopify cart line (a visible line property,
+  "Estimated ship date", so checkout, the order and the confirmation email
+  show it). No meta description holds a date.
+- **The charge.** In full at Shopify checkout. The FAQ ("When am I
+  charged?"), the sheet, `terms.html` §04 and `shipping.html` §03 and §06 all
+  say so, and that a pre-order can be cancelled for a full refund before it
+  ships.
+- **The email list is the secondary option.** The same Supabase table
+  (`launch_signups`), the same insert-only anon policy, no schema change and
+  no row touched. Three small "Email me updates" forms (`UPDATES_LABEL`):
+  under the buy box (`source: 'updates'`, saves the lead flavor, stays on
+  the page), in the homepage's closing block and in the popup. They send
+  `email`, `flavor` and `source` only. The reserved-order columns
+  (`pack`, `plan`, `cart_url`…) are no longer written: their check
+  constraint only allows the old 3- and 5-tin packs.
+- **The comparison** shows one-time prices. ZELYTE's cell is its lowest
+  pack ($0.56, the 5-pack), the same rule as every other brand; "How we
+  priced this" lists all three packs, each from its own price.
+
+Tests (the glob matters: `scripts/` also holds two scripts that talk to
+Supabase and Shopify):
+
+```bash
+node --test scripts/test-*.mjs
+```
+
+55 tests; 54 pass. The one that fails is the launch gate in
+`test-site-copy.mjs`, until the two single-tin variant IDs are in
+`config.js`.
+
+**Shopify admin, by hand, before this goes live:**
+
+1. Create the single tin: one product at $11.00 with two variants, Crispy
+   Mint and Black Cherry. Publish it to the Headless channel. Paste the two
+   variant IDs into `SHOP.VARIANTS.single`.
+2. Shipping. Today Standard is $4.99 and free from $35 (see "Shopify
+   settings that match the offer" below). That is wrong now: four single
+   tins or two 3-packs would ship free and everything else pays a flat fee.
+   Set carrier-calculated rates for the single tin and the 3-pack (this
+   needs real weights and box sizes on the variants), and put the 5-pack in
+   its own shipping profile with a free rate. Check a mixed cart at
+   checkout.
+3. Inventory: turn on "Continue selling when out of stock" on every
+   variant, or leave inventory untracked, so pre-orders are not refused.
+4. Payments: capture automatically at checkout (the site says the card is
+   charged when the order is placed).
+5. Remove the storefront password when checkout should be reachable.
+6. Leave the Pro and Elite selling plans alone; nothing sends them while
+   `SUBSCRIPTIONS` is false.
+
 ## Files
 
 ```
@@ -99,53 +187,36 @@ date); on localhost section 1c warns when that text disagrees with
 config.js, then replaces it. `[data-sales="closed"|"open"]` shows only while
 `SALES_OPEN` matches (the closed one is authored visible).
 
-**Prices (config.js; Shopify selling plans must match these numbers):**
-3 tins `PRICE_3` $33, or `PRICE_3_SUB` $29 on Subscribe. 5 tins `PRICE_5`
-$50, or `PRICE_5_SUB` $42 on Subscribe. The same price at every frequency.
+**Prices (config.js; Shopify must match these numbers):** a single tin
+`PRICE_1` $11, 3 tins `PRICE_3` $33, 5 tins `PRICE_5` $50. With
+`SUBSCRIPTIONS` on, 3 tins renew at `PRICE_3_SUB` $29 and 5 tins at
+`PRICE_5_SUB` $42, the same price at every frequency.
 
 | Key | Value | What it does |
 |---|---|---|
-| `FREE_TINS` | `1` | Extra tins for a **5-tin subscription only**, in the flavor the customer picks. `0` hides every mention. |
-| `FREE_TIN_BOX` | `2` | The delivery that carries the free tin: box 2 (the first renewal). |
-| `FOUNDING_PRICE_LOCK` | `true` | Shows "Founding price, locked while you're subscribed." and the timeline's third step. |
-| `FREQUENCIES_MONTHS` | `[1, 2, 3]` | The "Deliver every" options (at most three). Same price for each. |
-| `SHIP_3` | `'$4.99'` | Shipping on every 3-tin order, one time or subscription. 5 tins ship free. `SHIPPING_LINE` is written from it. |
-| `SHOP.SELLING_PLAN` | `{ pro: {1,2,3}, elite: {1,2,3} }` | One Shopify selling plan per pack per frequency. An empty slot means that frequency cannot check out yet (the sheet offers the pack once instead). |
+| `CTA_LABEL` | `'Pre-order'` | Every primary button. |
+| `UPDATES_LABEL` | `'Email me updates'` | The secondary email forms' button. |
+| `SHIP_DATE` | `'February 2027'` | The estimated ship date, everywhere. The only place it is written. |
+| `SHIPPING_LINE` | see above | The shipping rule: the FAQ answer and `shipping.html` §01. |
+| `SALES_OPEN` | `true` | The one switch for purchasing. |
+| `SUBSCRIPTIONS` | `false` | The switch for Subscribe. Off: one-time orders only. |
+| `FREE_TINS` | `1` | (Subscriptions only.) Extra tins for a 5-tin subscription, in the flavor the customer picks. |
+| `FREE_TIN_BOX` | `2` | (Subscriptions only.) The delivery that carries the free tin. |
+| `FOUNDING_PRICE_LOCK` | `true` | (Subscriptions only.) Shows the locked-price line. |
+| `FREQUENCIES_MONTHS` | `[1, 2, 3]` | (Subscriptions only.) The "Deliver every" options. |
+| `SHOP.VARIANTS` | `{ single, pro, elite }` | Mint-cherry counts to variant IDs. `single` is empty until the product exists. |
+| `SHOP.SELLING_PLAN` | `{ pro: {1,2,3}, elite: {1,2,3} }` | (Subscriptions only.) One selling plan per pack per frequency. |
 
 **The offer rules**, all worked out in main.js 13c (`shipsFree`,
-`shipCost`, `freeTins`, `saveVsTin`, `perTin`, `orderTotal`):
+`shipText`, `perPouch`, `saveVsTin`, `perTin`, `orderTotal`,
+`canSubscribe`):
 
-- Shipping is free on every 5-tin order; every 3-tin order pays $4.99,
-  subscriptions included. `SHIPPING_LINE` reads "Free US shipping on every
-  5-tin order. 3-tin orders ship for $4.99, subscriptions included."
-- Savings are measured against $11 a tin (`PRICE_3` ÷ 3): 3 tins Subscribe
-  "Save $4", 5 tins one time "Save $5", 5 tins Subscribe "Save $13";
-  3 tins one time shows no saving.
-- A crossed-out price is only ever the same pack's one-time price, shown
-  on Subscribe (~~$33~~ $29, ~~$50~~ $42). 5 tins one time has no strike;
-  its card says "$10 a tin vs $11 in the 3-pack".
-- The total, the button and the sticky bar include the $4.99 where it
-  applies (3 tins: $33.99 today on Subscribe, $37.99 one time). Pack and plan
-  cards show pack prices.
-
-| | 3 Subscribe | 3 one time | 5 Subscribe | 5 one time |
-|---|---|---|---|---|
-| Pack card | ~~$33~~ $29 · SAVE $4 · $9.67 a tin | $33 · $11 a tin | ~~$50~~ $42 · SAVE $13 · $8.40 a tin vs $11 in the 3-pack | $50 · SAVE $5 · $10 a tin vs $11 in the 3-pack |
-| Shipping | $4.99 | $4.99 | Free | Free |
-| Free tin | no | no | 1, in box 2 | no |
-| Total | Today $33.99 | Total $37.99 | Today $42 | Total $50 |
-
-The renewal disclosure behind the buy box's "Terms" button and in the pack
-sheet comes from `renewText(pack, every)`: "Renews every 2 months at $42 for
-5 tins, shipped free, plus any tax, until you cancel. Box 2 includes 1 free
-tin in the flavor you picked." (3 tins: "…at $29 for 3 tins, plus $4.99
-shipping and any tax, …"). The sheet's price line says "free shipping" or
-"+ $4.99 shipping" by the same `shipsFree()` rule. There is no first-cycle
-discount.
-
-At launch: set `CTA_LABEL` to `Preorder` and `SALES_OPEN` to `true`. Leave
-`CTA_HREF` on `/shop.html`: the buy box's email form turns into a
-Subscribe / Buy button. Note that `CTA_LABEL` also labels the email form's submit buttons.
+- Shipping is free on 5 tins only. A single tin and 3 tins pay the
+  carrier's rate, which only Shopify checkout knows. No amount is shown.
+- The price of a pouch is the pack price over its tins times `perTin`
+  (formula.js): `perPouch(pack, mode)`. Nothing stores it.
+- Savings are measured against the single tin (`PRICE_1`, $11 a tin).
+- The button and the sticky bar carry the pack price ("PRE-ORDER · $11").
 
 ### The product page (shop.html)
 
@@ -1154,20 +1225,21 @@ tart." (it is sweet; the site used to say "not sweet"), and the product
 page never says "nothing sweet" or "never candy". "Zero sugar" is an ingredient
 fact and stays.
 
-Shipping copy is `SHIPPING_LINE` in `config.js`: "Free US shipping on every
-5-tin order. 3-tin orders ship for $4.99, subscriptions included."
-Shopify's saved rates ($8 standard, free at $70+,
-$15 express) must be changed to match before sales open. The homepage FAQ's
-refund answer ("refund your first order") is broader than `shipping.html`
+Shipping copy is `SHIPPING_LINE` in `config.js` (see **Pre-orders** at the
+top). Shopify's saved rates ($4.99 Standard, free from $35, $15 Express)
+must be changed to match before this goes live. The homepage FAQ's refund
+answer ("refund your first order") is broader than `shipping.html`
 (unopened tins, buyer pays return postage); reconcile the two before launch.
 
-| Pack | One time | Subscribe |
+| Pack | One time | Subscribe (off) |
 |---|---|---|
+| 1 tin | $11 | not offered |
 | 3 tins | $33 | $29 |
 | 5 tins | $50 | $42 (box 2 adds 1 free tin) |
 
-There is no 1-tin SKU. Shopify's product names are still "Pro Pack" and
-"Elite Pack"; the site calls them 3 tins and 5 tins.
+The single tin has no Shopify product yet. Shopify's product names for the
+packs are still "Pro Pack" and "Elite Pack"; the site calls them 3 tins and
+5 tins.
 
 ## Still to do
 
