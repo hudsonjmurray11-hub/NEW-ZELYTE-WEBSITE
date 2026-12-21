@@ -20,8 +20,39 @@ they work locally too).
 with it ("$4.99 shipping", "Reserve", "January 2027", a 5-tin default, the
 renewal date counted from checkout), this section is right.**
 
-The site takes real pre-orders through Shopify checkout. Branch
-`preorders-single-tin`.
+**The site is a waitlist again (December 21, 2026).** `SALES_OPEN` is
+`false` in `config.js`. Everything below about pre-orders is built, tested
+and switched off. Branch `preorders-single-tin`.
+
+While `SALES_OPEN` is `false`:
+
+- Every primary button reads `Get early access` (`CTA_LABEL_CLOSED`) and
+  goes to the product page.
+- The email form is the only action: on the homepage's closing block, in
+  the buy box and in the popup. Its button (`[data-form-btn]`) is solid and
+  reads `Get early access`. It saves the email, the flavor and the source
+  to `launch_signups`, as before. The old "Reserve my box" form that saved
+  a pack is not back.
+- The buy box still shows the flavors, the three packs and their prices,
+  with "Pre-orders are not open yet. Leave your email and we will tell you
+  when they are." in place of the order button.
+- Every `[data-sales="closed"]` block shows and every `[data-sales="open"]`
+  block is hidden (main.js 1c): the homepage's closing block, both "When am
+  I charged?" answers, and step 02 on `waitlist-confirmed.html`.
+- Nothing can create a Shopify cart: there is no order button or order
+  sheet, and `checkout()` returns at once.
+
+**To open pre-orders:** work through the Shopify checklist below first,
+then change one line, `SALES_OPEN: true`. The button label, the open-only
+blocks, the order button and the order sheet all follow it. Nothing else
+needs editing. `scripts/test-site-copy.mjs` checks both directions.
+
+**Going live is by hand.** Pushing a branch only builds a Vercel preview.
+The live site changes when a build is promoted to production in Vercel.
+The pre-order build was promoted on December 20, 2026 and replaced by the
+waitlist build on December 21.
+
+What the site does once the switch is on:
 
 | Pack | One time | Subscribe | Shipping | A pouch (worked out, never stored) |
 |---|---|---|---|---|
@@ -29,8 +60,8 @@ The site takes real pre-orders through Shopify checkout. Branch
 | 3-pack | $33 (`PRICE_3`) | $29 (`PRICE_3_SUB`) | Carrier-calculated at checkout, paid by the customer | $0.61 one time, $0.54 subscribed |
 | 5-pack | $50 (`PRICE_5`) | $42 (`PRICE_5_SUB`) | Free: we cover the full cost | $0.56 one time, $0.47 subscribed |
 
-- **One button.** `CTA_LABEL` is `Pre-order` on every primary button.
-  `SALES_OPEN` is `true`. On `shop.html` the button opens the order sheet
+- **One button.** `CTA_LABEL` is `Pre-order` (`CTA_LABEL_OPEN`) on every
+  primary button. On `shop.html` the button opens the order sheet
   (main.js 13c: the mix, the price, shipping, the ship date, the charge) and
   its button creates the Shopify cart and goes to checkout.
 - **Three packs.** The buy box's Pack step is 1, 3 or 5 tins; the default is
@@ -96,9 +127,11 @@ Supabase and Shopify):
 node --test scripts/test-*.mjs
 ```
 
-61 tests, all pass. The launch gate in `test-site-copy.mjs` fails if any
-slot in `SHOP.VARIANTS` is empty, or repeats another slot's ID, while
-`SALES_OPEN` is `true`.
+63 tests, all pass. Two of them hold the switch: the label follows
+`SALES_OPEN` in both directions, and no page says pre-orders are open
+outside a `data-sales="open"` element. The launch gate in
+`test-site-copy.mjs` fails if any slot in `SHOP.VARIANTS` is empty, or
+repeats another slot's ID, while `SALES_OPEN` is `true`.
 
 **Shopify admin, by hand, before this goes live:**
 
@@ -225,7 +258,8 @@ Prices, `SHIPPING_LINE` and `SHIP_DATE` render wherever an element carries
 page reads right without JS (shop.html authors every price and the ship
 date); on localhost section 1c warns when that text disagrees with
 config.js, then replaces it. `[data-sales="closed"|"open"]` shows only while
-`SALES_OPEN` matches (the closed one is authored visible).
+`SALES_OPEN` matches (the open one is authored visible, the closed one
+`hidden`).
 
 **Prices (config.js; Shopify must match these numbers):** a single tin
 `PRICE_1` $11, 3 tins `PRICE_3` $33, 5 tins `PRICE_5` $50. With
@@ -234,11 +268,13 @@ config.js, then replaces it. `[data-sales="closed"|"open"]` shows only while
 
 | Key | Value | What it does |
 |---|---|---|
-| `CTA_LABEL` | `'Pre-order'` | Every primary button. |
-| `UPDATES_LABEL` | `'Email me updates'` | The secondary email forms' button. |
+| `CTA_LABEL_CLOSED` | `'Get early access'` | Every primary button, and the email forms' button, while `SALES_OPEN` is `false`. |
+| `CTA_LABEL_OPEN` | `'Pre-order'` | Every primary button while `SALES_OPEN` is `true`. |
+| `CTA_LABEL` | worked out | One of the two above, set at the bottom of `config.js`. Never written by hand. |
+| `UPDATES_LABEL` | `'Email me updates'` | The email forms' button while `SALES_OPEN` is `true`. |
 | `SHIP_DATE` | `'February 2027'` | The estimated ship date, everywhere. The only place it is written. |
 | `SHIPPING_LINE` | see above | The shipping rule: the FAQ answer and `shipping.html` §01. |
-| `SALES_OPEN` | `true` | The one switch for purchasing. |
+| `SALES_OPEN` | `false` | The one switch: `false` is the waitlist, `true` opens pre-orders. |
 | `SUBSCRIPTIONS` | `true` | The switch for Subscribe on 3 and 5 tins. Off: one-time orders only. |
 | `PREORDER` | `true` | The first batch has not shipped: a subscription's first renewal is promised one interval after its first box ships. Set to `false` once it has. |
 | `FREE_TINS` | `1` | (Subscriptions only.) Extra tins for a 5-tin subscription, in the flavor the customer picks. |
@@ -959,7 +995,7 @@ www console returns a `checkoutUrl` that shows "Opening soon" in a private
 window, and an unauthenticated `POST /api/klaviyo-sync` returns 403.
 
 **Opening sales**, only on the owner's go: remove the storefront password
-first, then commit `SALES_OPEN: true` (and the new `CTA_LABEL`) to
+first, then commit `SALES_OPEN: true` (the button label follows it) to
 `new-site`. On www, in a private window, prove the journey: choose a mix,
 reach checkout with the exact variant and plan, complete one monthly and one
 one-time order, then manage both from the Shopify account link.

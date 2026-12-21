@@ -20,12 +20,21 @@
 
    Where to find them: Supabase dashboard > Settings > API.
 
-   SALES_OPEN is the ONE switch for purchasing, on every host including
-   localhost. While it is false nothing can create a Shopify cart or reach
-   checkout, and the buy box (shop.html) offers only the email-updates form.
-   While it is true the buy box's PRE-ORDER button opens the order sheet
-   (the cart: the mix, the price, shipping and the ship date) and its button
-   creates a Shopify cart and opens Shopify checkout.
+   SALES_OPEN is the ONE switch between the waitlist and pre-orders, on
+   every host including localhost.
+   While it is false the site is a WAITLIST: every primary button reads
+   CTA_LABEL_CLOSED, the email form is the only action, every
+   [data-sales="closed"] block shows, and nothing can create a Shopify cart
+   or reach checkout.
+   While it is true PRE-ORDERS ARE OPEN: every primary button reads
+   CTA_LABEL_OPEN, every [data-sales="open"] block shows, the buy box's
+   button opens the order sheet (the cart: the mix, the price, shipping and
+   the ship date) and its button creates a Shopify cart and opens Shopify
+   checkout. Before setting it to true, work through README "Pre-orders":
+   the Shopify shipping rates, the subscription routine and the store
+   password all have to be ready first.
+   CTA_LABEL is worked out from the switch at the bottom of this file. Do
+   not write it by hand.
 
    SUBSCRIPTIONS is the switch for Subscribe. While it is true a 3-pack or
    a 5-pack can be bought once or on subscription (the buy box's Plan step
@@ -55,15 +64,19 @@
    site, and the pack builder does not forward any personal data.
 
    THE FIRST BLOCK IS THE SITE'S COPY. main.js section 1c reads it: CTA_LABEL
-   and CTA_HREF drive every primary button, and every [data-cfg] element shows
-   the value it names. No page or script holds its own copy of any of these.
+   (CTA_LABEL_OPEN or CTA_LABEL_CLOSED, by SALES_OPEN) and CTA_HREF drive
+   every primary button, and every [data-cfg] element shows the value it
+   names. The email forms' button ([data-form-btn]) reads UPDATES_LABEL while
+   sales are open and CTA_LABEL while they are closed. No page or script
+   holds its own copy of any of these.
    A CTA_HREF that is an #anchor points at the homepage from every other page.
    On a page with the order builder every CTA goes to the builder instead.
    ========================================================================== */
 window.ZELYTE_CONFIG = {
-  CTA_LABEL: 'Pre-order',              // every primary button (styled in capitals)
-  CTA_HREF: '/shop.html',              // the order page: flavor, pack and checkout
-  UPDATES_LABEL: 'Email me updates',   // the secondary email form's button
+  CTA_LABEL_OPEN: 'Pre-order',           // every primary button while SALES_OPEN is true (styled in capitals)
+  CTA_LABEL_CLOSED: 'Get early access',  // every primary button, and the email forms' button, while it is false
+  CTA_HREF: '/shop.html',                // the order page: flavor, pack and (while open) checkout
+  UPDATES_LABEL: 'Email me updates',     // the email forms' button while SALES_OPEN is true
   /* PRICES AND THE OFFER. The site only displays these; Shopify charges
      them, so its variant prices, shipping rates and fulfilment must match.
      PRICE_1 is a single tin, PRICE_3 the 3-pack, PRICE_5 the 5-pack.
@@ -96,7 +109,7 @@ window.ZELYTE_CONFIG = {
   SHIP_DATE: 'February 2027',
 
   SUPABASE_URL: 'https://yyutliqftvhmkvxgwpxz.supabase.co',
-  SALES_OPEN: true,
+  SALES_OPEN: false,   // false: waitlist. true: pre-orders open. See the top of this file.
   SHOP: {
     DOMAIN: 'zrzdws-4z.myshopify.com',
     STOREFRONT_TOKEN: '216ba8007f5bd7a51d6d70e29a604938', // Public client-side token, limited Storefront scopes
@@ -120,3 +133,6 @@ window.ZELYTE_CONFIG = {
   },
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5dXRsaXFmdHZobWt2eGd3cHh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4NjgzNDgsImV4cCI6MjEwMTQ0NDM0OH0.9ZAxg-CEoR1h9SKeHbyPJY6F9CNil4rdhK3BeHmGETw'
 };
+/* The one label every primary button shows, from the switch. */
+window.ZELYTE_CONFIG.CTA_LABEL = window.ZELYTE_CONFIG.SALES_OPEN === true
+  ? window.ZELYTE_CONFIG.CTA_LABEL_OPEN : window.ZELYTE_CONFIG.CTA_LABEL_CLOSED;

@@ -250,8 +250,14 @@
      config.js is reported, then replaced.
 
      [data-sales="closed"|"open"] shows only while SALES_OPEN says so: the
-     product page's notes under the button and its "When am I charged?"
-     answer. The open one is authored visible, the closed one hidden.
+     product page's notes under the button, both "When am I charged?"
+     answers, the homepage's closing block and the confirmation page's
+     second step. The open one is authored visible, the closed one hidden.
+
+     [data-form-btn] is an email form's button. While sales are closed the
+     form is the page's main action: the button reads CTA_LABEL and is
+     solid. While they are open it is the quiet second option: it reads
+     UPDATES_LABEL and is a ghost button.
      ---------------------------------------------------------------------- */
   var CFG = window.ZELYTE_CONFIG || {};
 
@@ -272,6 +278,13 @@
     n.hidden = (n.dataset.sales === 'open') !== (CFG.SALES_OPEN === true);
   });
   $$('[data-cta],[data-cta-label]').forEach(function (n) { n.textContent = CFG.CTA_LABEL || ''; });
+  function formLabel() {
+    return CFG.SALES_OPEN === true ? (CFG.UPDATES_LABEL || CFG.CTA_LABEL || '') : (CFG.CTA_LABEL || CFG.UPDATES_LABEL || '');
+  }
+  $$('[data-form-btn]').forEach(function (n) {
+    n.textContent = formLabel();
+    n.classList.toggle('btn--ghost', CFG.SALES_OPEN === true);
+  });
   $$('[data-cta]').forEach(function (n) { n.setAttribute('href', ctaHref()); });
 
 
@@ -1380,7 +1393,7 @@
         input.required = true;
         form.appendChild(input);
 
-        var submit = el('button', open ? 'btn btn--ghost' : 'btn', CFG.UPDATES_LABEL || CFG.CTA_LABEL);
+        var submit = el('button', open ? 'btn btn--ghost' : 'btn', formLabel());
         submit.type = 'submit';
         form.appendChild(submit);
         panel.appendChild(form);
@@ -2510,7 +2523,7 @@
         /* The bar */
         if (barK) barK.textContent = tinsLabel(tins) + ' · ' + (st.mint && st.cherry ? 'Mint + Cherry' : NAMES[k0]);
         if (barV) barV.textContent = money(orderTotal(st.pack, st.mode)) + (sub ? ' / ' + freqShort(st.every) : shipFree ? ' · free shipping' : ' + shipping');
-        if (barBtn) barBtn.textContent = salesOpen ? (sub ? 'Subscribe' : (CFG.CTA_LABEL || 'Pre-order')) : (CFG.UPDATES_LABEL || 'Email me');
+        if (barBtn) barBtn.textContent = salesOpen ? (sub ? 'Subscribe' : (CFG.CTA_LABEL || 'Pre-order')) : formLabel();
 
         var d = detail(), ev;
         try { ev = new CustomEvent('zelyte:order', { detail: d }); }

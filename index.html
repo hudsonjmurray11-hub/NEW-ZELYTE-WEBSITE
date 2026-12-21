@@ -318,10 +318,11 @@
       </div>
   </section>
 
-  <!-- ============ 8 QUESTIONS + PRE-ORDER / EMAIL UPDATES ============
-       The closing block: the PRE-ORDER button first, then the small
-       "email me updates" form (main.js 13), which writes to the same list
-       the old launch form did. -->
+  <!-- ============ 8 QUESTIONS + THE CLOSING BLOCK ============
+       config.js SALES_OPEN decides what the closing block is (main.js 1c).
+       Closed, the waitlist: the email form alone, as the main action.
+       Open: the PRE-ORDER button first, then the same form as the small
+       "email me updates" option. Both write to the same list (main.js 13). -->
   <section class="stack__card" id="faq" aria-labelledby="faq-h">
     <div class="wrap reveal">
         <h2 class="display" id="faq-h">Questions</h2>
@@ -359,20 +360,21 @@
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q8" aria-expanded="false" aria-controls="a8">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a8" hidden><p>When you place your pre-order. Your card is charged in full at checkout: the price of your pack, plus the shipping and any tax shown there. Your order is then estimated to ship in <span data-cfg="SHIP_DATE"></span>. If you subscribe, your first renewal is charged 1, 2 or 3 months after your first box ships, to match the schedule you picked, and never before it ships.</p></div>
+            <div class="qa__a" id="a8" hidden><p data-sales="open">When you place your pre-order. Your card is charged in full at checkout: the price of your pack, plus the shipping and any tax shown there. Your order is then estimated to ship in <span data-cfg="SHIP_DATE"></span>. If you subscribe, your first renewal is charged 1, 2 or 3 months after your first box ships, to match the schedule you picked, and never before it ships.</p><p data-sales="closed" hidden>Nothing yet: pre-orders are not open. When they open, you are charged in full at checkout.</p></div>
           </div>
         </div>
       <div class="signup is-dark" id="signup">
         <span id="capture"></span><!-- old links, including the ones in the policy text -->
         <svg class="signup__mark" viewBox="0 0 552 754" aria-hidden="true" focusable="false"><use href="#strike"/></svg>
         <h2 class="display" id="signup-h">First batch ships <span data-cfg="SHIP_DATE"></span>.</h2>
-        <p class="lede">It's a limited run. Pre-orders are open now.</p>
-        <a class="btn signup__buy" data-cta></a>
-        <p class="signup__or" id="signup-or">Not ready? Get an email when it ships.</p>
-        <form class="capture__form signup__form" data-signup="signup-status" aria-labelledby="signup-or" novalidate>
+        <p class="lede" data-sales="open">It's a limited run. Pre-orders are open now.</p>
+        <p class="lede" data-sales="closed" hidden>It's a limited run. People on the list order first.</p>
+        <a class="btn signup__buy" data-cta data-sales="open"></a>
+        <p class="signup__or" data-sales="open">Not ready? Get an email when it ships.</p>
+        <form class="capture__form signup__form" data-signup="signup-status" aria-labelledby="signup-h" novalidate>
           <label class="visually-hidden" for="email">Email address</label>
           <input class="capture__input" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
-          <button class="btn btn--ghost" type="submit" data-cfg="UPDATES_LABEL"></button>
+          <button class="btn btn--ghost" type="submit" data-form-btn></button>
         </form>
         <p class="capture__micro" id="signup-status" role="status" aria-live="polite">One email when it ships. No spam.</p>
       </div>

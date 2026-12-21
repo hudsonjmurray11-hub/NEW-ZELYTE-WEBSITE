@@ -1,6 +1,6 @@
 // What the pages say, checked against config.js: the ship date is written in
 // one place, the shipping rule has no flat fee and no free shipping outside
-// the 5-pack, the pre-order button replaced the waitlist button, and the
+// the 5-pack, SALES_OPEN alone picks the waitlist or pre-orders, and the
 // prices in the markup are config.js's. The last test is the launch gate:
 // every pack and mix has its own Shopify variant ID while sales are open.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -56,17 +56,64 @@ test('shipping: no flat fee anywhere, and free shipping only on 5-packs', () => 
   for (const f of ['index.html', 'shop.html', 'shipping.html']) assert.match(read(f), /data-cfg="SHIPPING_LINE"/, f);
 });
 
-test('the primary button is PRE-ORDER; the waitlist button is gone', () => {
-  assert.equal(CFG.CTA_LABEL, 'Pre-order');
-  assert.equal(CFG.SALES_OPEN, true);
-  for (const f of shipped) assert.ok(!/get early access|reserve my box|Reserve ·/i.test(visible(f)), f);
-  // The email list stays as the secondary option, on the two pages that had a form.
+test('ONE SWITCH: SALES_OPEN picks the waitlist or pre-orders, the button label follows it', () => {
+  assert.equal(CFG.CTA_LABEL_OPEN, 'Pre-order');
+  assert.equal(CFG.CTA_LABEL_CLOSED, 'Get early access');
+  assert.equal(typeof CFG.SALES_OPEN, 'boolean');
+  assert.equal(CFG.CTA_LABEL, CFG.SALES_OPEN ? 'Pre-order' : 'Get early access');
+  // The same file with the switch the other way gives the other label.
+  const src = read('config.js'), now = 'SALES_OPEN: ' + CFG.SALES_OPEN + ',';
+  assert.equal(src.split(now).length, 2, 'config.js sets SALES_OPEN once');
+  const other = { window: {} };
+  vm.createContext(other);
+  vm.runInContext(src.replace(now, 'SALES_OPEN: ' + !CFG.SALES_OPEN + ','), other);
+  assert.equal(other.window.ZELYTE_CONFIG.CTA_LABEL, CFG.SALES_OPEN ? 'Get early access' : 'Pre-order');
+  // No page writes either label, or the old reserve button, by hand: main.js 1c fills [data-cta].
+  for (const f of [...pages, 'main.js', 'competitors.js']) assert.ok(!/get early access|reserve my box|Reserve ·/i.test(visible(f)), f);
+});
+
+test('nothing says pre-orders are open unless SALES_OPEN shows it, and each such page has waitlist wording', () => {
+  const claim = /pre-orders are open(?! yet)|place your pre-order|pre-order now/i;
+  // "While pre-orders are open, ..." in the policies is a condition, not a claim.
+  const conditional = /While pre-orders are open/g;
+  const openOnly = /<(\w+)\b[^>]*\bdata-sales="open"[^>]*>[\s\S]*?<\/\1>/g;
+  const withClaims = [];
+  for (const f of pages) {
+    const html = visible(f).replace(conditional, '');
+    if (claim.test(html)) withClaims.push(f);
+    const left = html.replace(openOnly, '');
+    assert.ok(!claim.test(left), f + ' says pre-orders are open outside a data-sales="open" element: ' + (left.match(claim) || [])[0]);
+    // An open-only element is authored visible, a closed-only one hidden (main.js 1c swaps them).
+    for (const tag of html.match(/<\w+\b[^>]*\bdata-sales="(?:open|closed)"[^>]*>/g) || []) {
+      assert.equal(/\shidden(?=[\s>])/.test(tag), /data-sales="closed"/.test(tag), f + ': ' + tag);
+    }
+  }
+  assert.deepEqual(withClaims.sort(), ['index.html', 'shop.html', 'waitlist-confirmed.html']);
+  for (const f of withClaims) assert.match(read(f), /data-sales="closed"/, f + ' has no waitlist wording');
+  // The homepage's closing block: the lede and the button are open-only, with a waitlist lede beside them.
+  const home = read('index.html');
+  assert.match(home, /<p class="lede" data-sales="closed" hidden>It's a limited run\. People on the list order first\.<\/p>/);
+  assert.match(home, /<a class="btn signup__buy" data-cta data-sales="open"><\/a>/);
+  // Both "When am I charged?" answers have the same waitlist answer.
+  for (const f of ['index.html', 'shop.html']) {
+    assert.match(read(f), /<p data-sales="closed" hidden>Nothing yet: pre-orders are not open\. When they open, you are charged in full at checkout\.<\/p>/, f);
+  }
+  // main.js: the popup's "Pre-orders are open." is chosen by the switch, and checkout re-checks it.
+  assert.match(read('main.js'), /open \? 'Pre-orders are open\.' : 'First batch ships '/);
+  assert.match(read('main.js'), /if \(CFG\.SALES_OPEN !== true\) return;\s*\/\/ sales closed: never create a cart/);
+});
+
+test('the email form is on the homepage and the product page, and its button follows the switch', () => {
   assert.equal(CFG.UPDATES_LABEL, 'Email me updates');
   for (const f of ['index.html', 'shop.html']) {
-    assert.match(read(f), /<form[^>]*data-signup=/, f);
-    assert.match(read(f), /data-cfg="UPDATES_LABEL"/, f);
+    assert.match(read(f), /<form[^>]*data-signup=[^>]*>(?:(?!<\/form>)[\s\S])*<button[^>]*type="submit"[^>]*data-form-btn/, f);
+    assert.ok(!/data-cfg="UPDATES_LABEL"/.test(read(f)), f);
   }
   assert.match(read('shop.html'), /data-source="updates"/);
+  // main.js 1c: CTA_LABEL while closed (a solid button), UPDATES_LABEL while open (a ghost button).
+  const js = read('main.js');
+  assert.match(js, /CFG\.SALES_OPEN === true \? \(CFG\.UPDATES_LABEL \|\| CFG\.CTA_LABEL \|\| ''\) : \(CFG\.CTA_LABEL \|\| CFG\.UPDATES_LABEL \|\| ''\)/);
+  assert.match(js, /n\.classList\.toggle\('btn--ghost', CFG\.SALES_OPEN === true\)/);
 });
 
 test('the updates form saves an email, a flavor and a source, and no order', () => {
