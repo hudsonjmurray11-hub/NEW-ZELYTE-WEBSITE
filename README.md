@@ -1293,7 +1293,10 @@ packs are still "Pro Pack" and "Elite Pack"; the site calls them 3 tins and
 - Confirm the business facts in the legal pages — state of incorporation,
   registered address, and governing law. They are plausible placeholders,
   marked in an HTML comment at the top of each page, and a lawyer should read
-  the documents before launch. The contact address is real and settled: every
-  route on the site goes to hudsonjmurray11@gmail.com, except the homepage
-  FAQ's refund answer (`#a6`), which still says hudson@takezelyte.com. Worth moving to an
-  inbox on the domain once one exists.
+  the documents before launch. Contact addresses (December 20, 2026):
+  refunds, returns, cancellations and order questions go to
+  hudson@takezelyte.com (both FAQs, `shipping.html`, `success.html`, the
+  subscription-cancel line in `terms.html` §05). Privacy requests, account
+  security, accessibility and the two postal-address blocks still say
+  hudsonjmurray11@gmail.com. **Confirm the hudson@takezelyte.com inbox
+  exists and is read before launch: refunds depend on it.**
