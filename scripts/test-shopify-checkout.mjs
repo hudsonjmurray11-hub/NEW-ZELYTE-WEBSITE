@@ -48,13 +48,16 @@ function success(body) {
   } } };
 }
 function response(body) { return { ok: true, status: 200, json: async () => body }; }
-// `subs` is config.js SUBSCRIPTIONS. The site ships with it off; most tests
-// here turn it on so the kept subscription path stays covered.
-function setup({ config = shop(), fetchImpl, salesOpen = true, subs = true } = {}) {
+const firstRenewal = every => (every === 1 ? '1 month' : every + ' months') + ' after your first box ships';
+const RENEW_ATTR = every => ({ key: 'First renewal', value: firstRenewal(every) });
+// `subs` is config.js SUBSCRIPTIONS and `preorder` is PREORDER. The site ships
+// with both on; some tests turn one off to cover that state.
+function setup({ config = shop(), fetchImpl, salesOpen = true, subs = true, preorder = true } = {}) {
   const calls = [], redirects = [], timers = new Map(), listeners = {}, events = [];
   let timerId = 0;
   const context = {
     CFG: { SALES_OPEN: salesOpen, SHOP: config, CTA_LABEL: 'Pre-order' }, SHOP_PRICES: prices, SHIP_DATE,
+    PREORDER: preorder, firstRenewal,
     canSubscribe: pack => subs && prices[pack].sub > 0,
     packPrice: (pack, mode) => prices[pack][mode === 'sub' && subs && prices[pack].sub > 0 ? 'sub' : 'one'],
     tinsLabel: n => n + (n === 1 ? ' tin' : ' tins'),
@@ -299,7 +302,7 @@ test('SALES_OPEN false: checkout never creates a cart or redirects', async () =>
   assert.equal(env.redirects.length, 0);
 });
 
-test('every line carries the ship date; a 5-tin subscription also carries the free-tin flavor, hidden', async () => {
+test('every line carries the ship date; a subscription its first renewal; a 5-tin subscription the free-tin flavor, hidden', async () => {
   const env = setup();
   const lineFor = async (pack, mode, mix, bonus) => {
     env.api.open(pack, mode, null, mix, 2, bonus);
@@ -307,17 +310,42 @@ test('every line carries the ship date; a 5-tin subscription also carries the fr
     return env.calls.at(-1).body.variables.input.lines[0];
   };
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 3, cherry: 2 }, 'mint')).attributes,
-    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Crispy Mint' }]);
+    [SHIP_ATTR, RENEW_ATTR(2), { key: '_free_tin_flavor', value: 'Crispy Mint' }]);
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 3, cherry: 2 }, 'cherry')).attributes,
-    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Black Cherry' }]);
+    [SHIP_ATTR, RENEW_ATTR(2), { key: '_free_tin_flavor', value: 'Black Cherry' }]);
   // no pick (e.g. the sheet switched to Subscribe): the flavor they have fewer of
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 1, cherry: 4 })).attributes,
-    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Crispy Mint' }]);
+    [SHIP_ATTR, RENEW_ATTR(2), { key: '_free_tin_flavor', value: 'Crispy Mint' }]);
   assert.deepEqual((await lineFor('elite', 'sub', { mint: 4, cherry: 1 }, 'bogus')).attributes,
-    [SHIP_ATTR, { key: '_free_tin_flavor', value: 'Black Cherry' }]);
+    [SHIP_ATTR, RENEW_ATTR(2), { key: '_free_tin_flavor', value: 'Black Cherry' }]);
+  // One time: no renewal, no free tin. A 3-tin subscription: a renewal, no free tin.
   assert.deepEqual((await lineFor('elite', 'one', { mint: 3, cherry: 2 }, 'mint')).attributes, [SHIP_ATTR]);
-  assert.deepEqual((await lineFor('pro', 'sub', { mint: 2, cherry: 1 }, 'mint')).attributes, [SHIP_ATTR]);
+  assert.deepEqual((await lineFor('pro', 'sub', { mint: 2, cherry: 1 }, 'mint')).attributes, [SHIP_ATTR, RENEW_ATTR(2)]);
   assert.deepEqual((await lineFor('single', 'one', { mint: 0, cherry: 1 })).attributes, [SHIP_ATTR]);
+  // A single tin asked for as a subscription is still one time: no plan, no renewal.
+  const single = await lineFor('single', 'sub', { mint: 1, cherry: 0 });
+  assert.equal(single.sellingPlanId, undefined);
+  assert.deepEqual(single.attributes, [SHIP_ATTR]);
+});
+
+test('PRE-ORDER subscriptions say when they first renew, at each frequency; not once the batch has shipped', async () => {
+  const env = setup();
+  env.api.open('pro', 'sub', null, null, 1);
+  await env.api.checkout();
+  const monthly = env.calls.at(-1).body.variables.input.lines[0];
+  assert.equal(monthly.sellingPlanId, 'gid://shopify/SellingPlan/901');
+  assert.deepEqual(monthly.attributes, [SHIP_ATTR, { key: 'First renewal', value: '1 month after your first box ships' }]);
+  env.api.open('pro', 'sub', null, null, 2);
+  await env.api.checkout();
+  assert.deepEqual(env.calls.at(-1).body.variables.input.lines[0].attributes,
+    [SHIP_ATTR, { key: 'First renewal', value: '2 months after your first box ships' }]);
+  // The cart never carries a date or a price of its own: Shopify owns both.
+  for (const call of env.calls) assert.deepEqual(Object.keys(call.body.variables.input.lines[0]).sort(), ['attributes', 'merchandiseId', 'quantity', 'sellingPlanId']);
+  // PREORDER off (the first batch has shipped): a plain subscription line.
+  const later = setup({ preorder: false });
+  later.api.open('pro', 'sub', null, null, 2);
+  await later.api.checkout();
+  assert.deepEqual(later.calls[0].body.variables.input.lines[0].attributes, [SHIP_ATTR]);
 });
 
 test('the single tin: one variant a flavor, quantity one, never a selling plan', async () => {

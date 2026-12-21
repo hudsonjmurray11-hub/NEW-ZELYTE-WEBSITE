@@ -104,8 +104,40 @@ test('the three packs are all on sale on the product page', () => {
   const shop = read('shop.html');
   for (const v of ['single', 'pro', 'elite']) assert.match(shop, new RegExp('name="o-pack"[^>]*value="' + v + '"'));
   assert.match(shop, /name="o-pack" id="o-pack-1" value="single" checked/);
-  assert.equal(CFG.SUBSCRIPTIONS, false);
+});
+
+test('subscriptions are on sale: 3 and 5 tins, $29 and $42, with the Plan step and the free tin on 5 tins only', () => {
+  assert.equal(CFG.SUBSCRIPTIONS, true);
+  assert.deepEqual([CFG.PRICE_3, CFG.PRICE_3_SUB, CFG.PRICE_5, CFG.PRICE_5_SUB], ['$33', '$29', '$50', '$42']);
+  assert.ok(!('PRICE_1_SUB' in CFG), 'the single tin has no subscription price');
+  assert.deepEqual(Object.keys(CFG.SHOP.SELLING_PLAN).sort(), ['elite', 'pro']);
+  for (const pack of ['pro', 'elite']) {
+    for (const every of CFG.FREQUENCIES_MONTHS) assert.match(String(CFG.SHOP.SELLING_PLAN[pack][every]), /^[1-9]\d*$/, pack + ' every ' + every);
+  }
+  // The free tin: one, in box 2, never the first box.
+  assert.deepEqual([CFG.FREE_TINS, CFG.FREE_TIN_BOX], [1, 2]);
+  const shop = read('shop.html');
+  // The Plan step is authored hidden (the page opens on a single tin) and the script shows it for 3 and 5 tins.
   assert.match(shop, /<fieldset class="buy__step plan is-once" data-plan hidden>/);
+  assert.match(shop, /name="o-plan" id="o-plan-sub" value="sub"/);
+  assert.match(shop, /name="o-plan" id="o-plan-one" value="once" checked/);
+  assert.match(read('main.js'), /if \(planEl\) planEl\.hidden = !canSubscribe\(st\.pack\);/);
+  // No page says subscriptions are unavailable.
+  for (const f of pages) assert.ok(!/subscriptions are not (offered|available)|every order is a one-time purchase/i.test(visible(f)), f);
+});
+
+test('PRE-ORDER subscriptions: every place that explains renewals says not before the first box ships', () => {
+  assert.equal(CFG.PREORDER, true);
+  const rule = /first renewal is (not )?charged[^.]*(after (that|your first) box ships|before your first box ships)/i;
+  for (const f of ['index.html', 'shop.html', 'terms.html', 'shipping.html']) assert.match(visible(f), rule, f);
+  for (const f of ['shop.html', 'terms.html', 'shipping.html', 'index.html']) assert.match(visible(f), /never before it ships|not charged before your first box ships/i, f);
+  // The old rule (renewals counted from the day you subscribe) is only stated for after pre-orders close.
+  const terms = visible('terms.html');
+  assert.ok(!/each renewal falls on the same date/i.test(terms));
+  assert.match(terms, /For a subscription started after pre-orders close, the first charge is on the day you subscribe/);
+  // The free tin is in the second delivery, on 5-packs only.
+  assert.match(terms, /A 5-pack subscription includes <strong>one free tin<\/strong>[^<]*in your second delivery \(the first renewal\), not your first/);
+  assert.match(visible('shop.html'), /A 5-pack subscription includes one free tin, in the flavor you pick, in your second box \(your first renewal\), not your first/);
 });
 
 test('LAUNCH GATE: every pack has its Shopify variant IDs while sales are open', () => {

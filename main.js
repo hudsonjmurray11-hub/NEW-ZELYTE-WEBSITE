@@ -1515,9 +1515,19 @@
      on SALES_OPEN in config.js. checkout() re-checks the flag itself, so
      nothing can create a cart while sales are closed.
 
-     SUBSCRIPTIONS (config.js) is off: every order is one time, the sheet
-     shows no purchase option and no selling plan is ever sent. The
-     subscription code below runs again when it is turned on.
+     SUBSCRIPTIONS (config.js) is on: 3 and 5 tins can be bought once or on
+     subscription, and a subscription sends that pack's selling plan. The
+     single tin is one time only. With the flag off every order is one
+     time, the sheet shows no purchase option and no plan is ever sent.
+
+     PREORDER (config.js) is on: a subscription's first box is a pre-order,
+     and its first renewal is promised one interval AFTER that box ships,
+     never before. The site cannot set a billing date (the Storefront cart
+     has no field for one); Shopify would renew one interval after
+     checkout. The owner reschedules each contract in the Shopify
+     Subscriptions app (README "Pre-orders"). The promise rides on the cart
+     line as the visible property "First renewal", so the order shows which
+     contracts to move.
 
      PRICES ARE DISPLAY ONLY. Shopify prices every order from the variant
      (and the selling plan). The cart request carries neither a price nor a
@@ -1541,9 +1551,12 @@
      With SUBSCRIPTIONS on, a 3- or 5-pack can also renew at its _SUB price
      at every frequency, a 5-tin subscription gets FREE_TINS extra tins in
      box FREE_TIN_BOX, and FOUNDING_PRICE_LOCK adds the locked-price line;
-     the single tin is never a subscription. The 13c sheet, the 13d buy box
-     and the homepage comparison all read these. */
+     the single tin is never a subscription. With PREORDER on, a
+     subscription's first renewal is one interval after its first box
+     ships. The 13c sheet, the 13d buy box and the homepage comparison all
+     read these. */
   var SUBS = CFG.SUBSCRIPTIONS === true;
+  var PREORDER = CFG.PREORDER === true;
   var SHOP_PRICES = {
     single: { tins: 1, one: dollars(CFG.PRICE_1), sub: null },
     pro:    { tins: 3, one: dollars(CFG.PRICE_3), sub: SUBS ? dollars(CFG.PRICE_3_SUB) : null },
@@ -1571,6 +1584,9 @@
   function shipsFree(pack) { return pack === 'elite'; }
   function shipWords(pack) { return shipsFree(pack) ? 'Free shipping' : 'Shipping calculated at checkout'; }
   function canSubscribe(pack) { return SUBS && SHOP_PRICES[pack].sub > 0; }
+  /* The plan a pack opens on: what the visitor picked, else Subscribe; a
+     pack that cannot be a subscription (the single tin) is one time. */
+  function planFor(pack, want) { return canSubscribe(pack) ? (want === 'one' ? 'one' : 'sub') : 'one'; }
   function freeTins(pack, mode) { return pack === 'elite' && mode === 'sub' && canSubscribe(pack) ? FREE_TINS : 0; }
   function freeTinLabel(n) { return n + ' free tin' + (n > 1 ? 's' : ''); }
   function freqLabel(m) { return m === 1 ? 'every month' : 'every ' + m + ' months'; }
@@ -1610,17 +1626,36 @@
     return best;
   }
 
+  /* WHEN A PRE-ORDER SUBSCRIPTION FIRST RENEWS: one interval after its
+     first box ships, never before ("2 months after your first box ships").
+     The renewal text, the line by the button and the Shopify cart line all
+     say it with these words. */
+  function firstRenewal(every) {
+    every = every || FREQS[0];
+    return (every === 1 ? '1 month' : every + ' months') + ' after your first box ships';
+  }
   /* The full auto-renewal disclosure (the order builder's "Terms" and the
-     checkout sheet), only while SUBSCRIPTIONS is on. The short line next to
-     the button says the same in one sentence. */
+     checkout sheet), only while SUBSCRIPTIONS is on. renewShort() says the
+     same in one sentence, next to the button. While PREORDER is on both
+     lead with the first-renewal rule. */
   function renewText(pack, every) {
     var p = SHOP_PRICES[pack], free = freeTins(pack, 'sub');
     every = every || FREQS[0];
-    return 'Renews ' + freqLabel(every) + ' at ' + money(p.sub) + ' for ' + tinsLabel(p.tins) + ', ' +
+    /* The ship date itself is on the line beside this text, in the buy box
+       and in the sheet (shipsText), so it is not said twice. */
+    return (PREORDER
+      ? 'You pay for your first box today. Your first renewal is charged ' + firstRenewal(every) + ', never before, then '
+      : 'Renews ') + freqLabel(every) + ' at ' + money(p.sub) + ' for ' + tinsLabel(p.tins) + ', ' +
       (shipsFree(pack) ? 'shipped free, plus any tax,' : 'plus the carrier-calculated shipping shown at checkout and any tax,') + ' until you cancel.' +
       (free ? ' Box ' + FREE_BOX + ' includes ' + freeTinLabel(free) + ' in the flavor you picked.' : '') +
       (priceLock ? ' Founding price: ' + money(p.sub) + ', locked while you stay subscribed.' : '') +
       ' Skip, swap or cancel any time from your account, before your next renewal date.';
+  }
+  function renewShort(pack, every) {
+    var p = SHOP_PRICES[pack], rate = money(p.sub) + (shipsFree(pack) ? '' : ' + shipping') + ' ' + freqLabel(every || FREQS[0]);
+    return PREORDER
+      ? 'First renewal ' + firstRenewal(every) + ', then ' + rate + ' until you cancel.'
+      : 'Renews at ' + rate + ' until you cancel.';
   }
   /* What a one-time pre-order costs to ship, in full: the sheet's terms and
      the buy box's note. This is the FAQ's rule (config.js SHIPPING_LINE),
@@ -1985,6 +2020,13 @@
            other place the date appears. */
         if (SHIP_DATE) line.attributes = [{ key: 'Estimated ship date', value: SHIP_DATE }];
         if (plan) line.sellingPlanId = plan;
+        /* A pre-order subscription: when it first renews, in the customer's
+           sight at checkout and on the order. Shopify itself would renew one
+           interval after checkout; this is the date the owner moves each
+           contract to (README "Pre-orders"). */
+        if (plan && PREORDER) {
+          line.attributes = (line.attributes || []).concat([{ key: 'First renewal', value: firstRenewal(state.every) }]);
+        }
         /* The free tin in box FREE_BOX (5-tin subscriptions only) rides on
            the line as a hidden property (the leading underscore hides it
            from the customer). A Shopify Flow reads it and tags box 2 for the
@@ -2085,8 +2127,11 @@
           up to the pack and there is nothing to get wrong.
        2. Pack: a single tin, 3 tins or 5 tins, each with what it costs to
           ship (free on 5 tins, the carrier's rate at checkout otherwise).
-       (3. Plan: Subscribe or One time. Hidden while SUBSCRIPTIONS is off in
-          config.js; every order is then one time.)
+       3. Plan (3 and 5 tins only): Subscribe or One time. A single tin is
+          one time only, so the step is hidden on it. 3 and 5 tins open on
+          Subscribe until the visitor picks One time; the pick is kept as
+          they move between packs. Hidden altogether while SUBSCRIPTIONS is
+          off in config.js.
 
      Under the steps, the order line (pouches and the price of a pouch,
      worked out from the pack price) and the PRE-ORDER button with the
@@ -2101,8 +2146,8 @@
 
      Starting state, from the URL (the homepage flavor cards, the old flavor
      pages' redirects and links saved by the old reserve form all land
-     here): ?pack=1|3|5&mint=N&cherry=N (and &plan=sub|once&every=1|2|3
-     &bonus=mint|cherry while SUBSCRIPTIONS is on). ?flavor=crispy-mint|
+     here): ?pack=1|3|5&mint=N&cherry=N, and for 3 or 5 tins
+     &plan=sub|once&every=1|2|3&bonus=mint|cherry. ?flavor=crispy-mint|
      black-cherry (also mint|cherry) puts every tin in that flavor when no
      counts are given. Anything missing or invalid falls back to the
      default: one tin of Crispy Mint. Every change after that is written
@@ -2138,10 +2183,15 @@
 
       var st = {
         pack: q.pack === '5' ? 'elite' : q.pack === '3' ? 'pro' : 'single',
-        mode: SUBS && 'plan' in q && q.plan !== 'once' && q.plan !== 'one' ? 'sub' : 'one',
+        mode: 'one', want: null,
         every: 0, mint: 0, cherry: 0, everyChosen: false, bonus: 'cherry', bonusChosen: false
       };
-      if (!canSubscribe(st.pack)) st.mode = 'one';
+      /* The plan: what the visitor picked (st.want, from the Plan step or a
+         link to a 3- or 5-tin order), else Subscribe. A pack that cannot be
+         a subscription is one time and leaves the pick alone. */
+      if (canSubscribe(st.pack) && 'plan' in q) st.want = q.plan === 'once' || q.plan === 'one' ? 'one' : 'sub';
+      function fitMode() { st.mode = planFor(st.pack, st.want); }
+      fitMode();
       if (q.bonus === 'mint' || q.bonus === 'cherry') { st.bonus = q.bonus; st.bonusChosen = true; }
       /* The free tin, until they pick: the flavor with fewer tins, so they
          try both; Black Cherry on a tie. */
@@ -2246,7 +2296,7 @@
           st.mint = Math.round(st.mint / was * tins);
           st.cherry = tins - st.mint;
           if (tins < 2 || !(st.mint && st.cherry)) mixOpen = false;
-          if (!canSubscribe(st.pack)) st.mode = 'one';
+          fitMode();
           if (!st.everyChosen) st.every = bestFit(tins);
           changed();
           track('pack_selected', snap());
@@ -2257,7 +2307,9 @@
       planIns.forEach(function (r) {
         r.addEventListener('change', function () {
           if (!r.checked) return;
-          st.mode = r.value === 'sub' && canSubscribe(st.pack) ? 'sub' : 'one';
+          if (!canSubscribe(st.pack)) return;
+          st.want = r.value === 'sub' ? 'sub' : 'one';
+          fitMode();
           changed();
           track('plan_selected', snap());
         });
@@ -2307,7 +2359,7 @@
 
       function query() {
         var tins = SHOP_PRICES[st.pack].tins, sub = st.mode === 'sub';
-        return 'pack=' + tins + (SUBS ? '&plan=' + (sub ? 'sub' : 'once') : '') + (sub ? '&every=' + st.every : '') +
+        return 'pack=' + tins + (canSubscribe(st.pack) ? '&plan=' + (sub ? 'sub' : 'once') : '') + (sub ? '&every=' + st.every : '') +
           '&mint=' + st.mint + '&cherry=' + st.cherry + (freeTins(st.pack, st.mode) ? '&bonus=' + st.bonus : '');
       }
       function syncUrl() {
@@ -2448,8 +2500,7 @@
         if (ui.ship) ui.ship.textContent = shipText(st.pack);
         if (ui.termsLine) ui.termsLine.hidden = !sub;
         if (ui.termsShort) {
-          ui.termsShort.textContent = sub ? 'Renews at ' + money(p.sub) + (shipFree ? '' : ' + shipping') + ' ' +
-            freqLabel(st.every) + ' until you cancel.' : '';
+          ui.termsShort.textContent = sub ? renewShort(st.pack, st.every) : '';
         }
         if (ui.terms) {
           ui.terms.textContent = sub ? renewText(st.pack, st.every) : '';
@@ -2551,9 +2602,10 @@
 
      ZELYTE's packs are the single tin, 3 tins and 5 tins; the table shows
      the lowest and the notes list all three, each worked out from its
-     price ($11 / 18 for the single tin). While SUBSCRIPTIONS is off ZELYTE
-     has no "sub" price, the card is authored .is-mode-one with no toggle,
-     and only one-time prices show.
+     price ($11 / 18 for the single tin). The card carries the Subscribe /
+     Buy once toggle (section 12b). Were SUBSCRIPTIONS turned off, ZELYTE
+     would have no "sub" price: the toggle is then hidden and the card
+     shows one-time prices only.
 
      compareRows() is pure, between the markers, so scripts/test-compare.mjs
      can run it on the real data files. This only fills the cells and the
@@ -2604,6 +2656,13 @@
     var C = window.ZELYTE_COMPETITORS;
     if (!card || !C || !F) return;
     var R = compareRows(C, SHOP_PRICES, F.perTin, money);
+    /* No subscription to compare: one-time prices, and no toggle. */
+    if (!SUBS) {
+      card.classList.remove('is-mode-sub');
+      card.classList.add('is-mode-one');
+      var modes = $('.cmp__modes', card);
+      if (modes) modes.hidden = true;
+    }
     var ICON = {
       yes: '<svg class="cmp__ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9"/></svg><span class="visually-hidden">Yes</span>',
       no: '<svg class="cmp__ic cmp__ic--no" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5"/></svg><span class="visually-hidden">No</span>'
@@ -2654,24 +2713,24 @@
       return li;
     }
     var list = node('ul', '', 'cmp__how-list');
-    if (SUBS) list.appendChild(line('ZELYTE', R.us.sub, R.us.one));
-    else {
-      /* Every ZELYTE pack, each from its own price; the table shows the
-         lowest. */
-      var ours = node('li');
-      ours.appendChild(node('b', 'ZELYTE '));
-      ours.appendChild(document.createTextNode(R.usPacks.one.map(function (x) {
-        return money(x.v) + ' a pouch (' + x.how + ')';
-      }).join('; ') + '. The table shows the lowest.'));
-      list.appendChild(ours);
+    /* Every ZELYTE pack, each from its own price, on each basis it is sold
+       on; the table shows the lowest of each. */
+    function packs(all) {
+      return all.map(function (x) { return money(x.v) + ' a pouch (' + x.how + ')'; }).join('; ');
     }
+    var ours = node('li');
+    ours.appendChild(node('b', 'ZELYTE '));
+    ours.appendChild(document.createTextNode(
+      (SUBS && R.usPacks.sub.length ? 'Subscribe ' + packs(R.usPacks.sub) + '. Buy once ' : '') +
+      packs(R.usPacks.one) + '. The table shows the lowest' + (SUBS ? ' of each.' : '.')));
+    list.appendChild(ours);
     C.order.forEach(function (id) { list.appendChild(line(C.brands[id].name, R.each[id].sub, R.each[id].one)); });
     how.appendChild(list);
 
     var notes = node('ul', '', 'cmp__how-list');
     var left = [];
     C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
-    notes.appendChild(node('li', (SUBS ? 'We left out our free tin (box ' + FREE_BOX + ' of a 5-tin subscription) and' : 'We left out shipping for every brand, and') +
+    notes.appendChild(node('li', 'We left out shipping for every brand' + (SUBS && FREE_TINS ? ', our free tin (box ' + FREE_BOX + ' of a 5-tin subscription)' : '') + ' and' +
       " every brand's first-order promos" + (left.length ? ' (' + left.join('; ') + ')' : '') + '.'));
     if (!SUBS) notes.appendChild(node('li', "Every price is the brand's regular one-time price for its best-priced pack."));
     C.order.forEach(function (id) {

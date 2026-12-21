@@ -1,8 +1,8 @@
 // The homepage comparison (main.js 13e) on the real data files: config.js,
 // formula.js and competitors.js. Pins the per-pouch numbers so a data change
 // that moves them shows up here, and keeps every brand priced on its own.
-// ZELYTE's packs are the single tin, 3 tins and 5 tins, one-time prices only
-// while config.js SUBSCRIPTIONS is off.
+// ZELYTE's packs are the single tin, 3 tins and 5 tins; 3 and 5 tins also
+// have a subscription price. The Subscribe / Buy once toggle picks the basis.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
@@ -46,12 +46,17 @@ test('ZELYTE: every pack from its own price; the single tin is $11 / 18', () => 
   assert.equal(R.us.one.how, '5 tins, $50 / 90 pouches');
 });
 
-test('no ZELYTE subscription price while SUBSCRIPTIONS is off', () => {
-  assert.equal(R.us.sub, null);
-  assert.deepEqual([...R.usPacks.sub], []);
-  const on = run({ SUBSCRIPTIONS: true }).R;
-  assert.equal(money(on.us.sub.v), '$0.47');
-  assert.equal(on.us.sub.how, '5 tins, $42 / 90 pouches');
+test('ZELYTE on subscription: 3 and 5 tins only, the lowest is $42 / 90; none while SUBSCRIPTIONS is off', () => {
+  assert.deepEqual(Array.from(R.usPacks.sub, x => [m(x), x.how]), [
+    ['$0.54', '3 tins, $29 / 54 pouches'],
+    ['$0.47', '5 tins, $42 / 90 pouches']
+  ]);
+  assert.equal(m(R.us.sub), '$0.47');
+  assert.equal(R.us.sub.v, 42 / 90);
+  const off = run({ SUBSCRIPTIONS: false }).R;
+  assert.equal(off.us.sub, null);
+  assert.deepEqual([...off.usPacks.sub], []);
+  assert.equal(m(off.us.one), '$0.56');
 });
 
 test('price per pouch, same basis for every brand', () => {
@@ -69,14 +74,22 @@ test('each brand on its own: no pairs, no sums', () => {
 
 test('the notes say what was left out: shipping and first-order promos', () => {
   const notes = main.slice(main.indexOf('/* 13e.'), main.indexOf('/* 13f.'));
-  assert.ok(notes.includes(`'We left out shipping for every brand, and'`));
+  assert.ok(notes.includes(`'We left out shipping for every brand'`));
+  assert.ok(notes.includes(`', our free tin (box ' + FREE_BOX + ' of a 5-tin subscription)'`));
   assert.ok(notes.includes(`" every brand's first-order promos"`));
   assert.ok(!/first.box/i.test(notes));
   assert.ok(!/\$36|first 5-tin box/.test(notes));
 });
 
-test('the homepage comparison is one-time only: no Subscribe / Buy once toggle', () => {
+test('the homepage comparison has the Subscribe / Buy once toggle, Subscribe first', () => {
   const page = read('index.html');
-  assert.match(page, /<section class="stack__card is-mode-one" id="compare"/);
-  assert.ok(!/class="mode__btn/.test(page));
+  assert.match(page, /<section class="stack__card is-mode-sub" id="compare"/);
+  assert.match(page, /<button class="mode__btn is-on" type="button" data-mode="sub" aria-pressed="true">Subscribe<\/button>\s*<button class="mode__btn" type="button" data-mode="one" aria-pressed="false">Buy once<\/button>/);
+  // Both prices sit in every price cell, so the toggle only shows one.
+  for (const id of ['us', 'zalt', 'wip', 'ultra']) {
+    assert.ok(page.includes('data-cmp="' + id + ':sub"') && page.includes('data-cmp="' + id + ':one"'), id);
+  }
+  // With SUBSCRIPTIONS off the script hides the toggle and shows one-time prices.
+  const render = main.slice(main.indexOf('/* compareRows:end */'), main.indexOf('/* 13f.'));
+  assert.match(render, /if \(!SUBS\) \{\s*card\.classList\.remove\('is-mode-sub'\);\s*card\.classList\.add\('is-mode-one'\);/);
 });

@@ -17,18 +17,17 @@ they work locally too).
 ## Pre-orders (December 20, 2026)
 
 **This section is the current state. Where an older passage below disagrees
-with it (subscription prices, "$4.99 shipping", "Reserve", the Subscribe /
-Buy once toggle, "January 2027"), this section is right and the older passage
-describes what returns when `SUBSCRIPTIONS` is switched back on.**
+with it ("$4.99 shipping", "Reserve", "January 2027", a 5-tin default, the
+renewal date counted from checkout), this section is right.**
 
 The site takes real pre-orders through Shopify checkout. Branch
 `preorders-single-tin`.
 
-| Pack | Price | Shipping | A pouch (worked out, never stored) |
-|---|---|---|---|
-| Single tin | $11 (`PRICE_1`) | Carrier-calculated at checkout, paid by the customer | $11 / 18 = $0.61 |
-| 3-pack | $33 (`PRICE_3`) | Carrier-calculated at checkout, paid by the customer | $33 / 54 = $0.61 |
-| 5-pack | $50 (`PRICE_5`) | Free: we cover the full cost | $50 / 90 = $0.56 |
+| Pack | One time | Subscribe | Shipping | A pouch (worked out, never stored) |
+|---|---|---|---|---|
+| Single tin | $11 (`PRICE_1`) | not offered | Carrier-calculated at checkout, paid by the customer | $11 / 18 = $0.61 |
+| 3-pack | $33 (`PRICE_3`) | $29 (`PRICE_3_SUB`) | Carrier-calculated at checkout, paid by the customer | $0.61 one time, $0.54 subscribed |
+| 5-pack | $50 (`PRICE_5`) | $42 (`PRICE_5_SUB`) | Free: we cover the full cost | $0.56 one time, $0.47 subscribed |
 
 - **One button.** `CTA_LABEL` is `Pre-order` on every primary button.
   `SALES_OPEN` is `true`. On `shop.html` the button opens the order sheet
@@ -40,10 +39,26 @@ The site takes real pre-orders through Shopify checkout. Branch
   **The two single-tin variant IDs are empty in `config.js` until the $11
   product exists in Shopify.** Until then the sheet says the pack is not
   available and sends nothing, and the launch-gate test fails.
-- **One-time only.** `SUBSCRIPTIONS: false` hides the Plan step, every
-  subscription price and the comparison's Subscribe / Buy once toggle, and
-  no selling plan is ever sent. The subscription code, prices, selling-plan
-  IDs and free-tin rules are all still there behind that one switch.
+- **Subscribe or One time, on 3 and 5 tins.** `SUBSCRIPTIONS: true`. The
+  buy box's Plan step shows for 3 and 5 tins and opens on Subscribe until
+  the visitor picks One time (main.js `planFor`); a single tin is one time
+  only and never carries a selling plan. Subscriptions renew every 1, 2 or 3
+  months at the same price. The homepage comparison has its Subscribe / Buy
+  once toggle. Turning the flag off hides all of it.
+- **The free tin** is unchanged: 5-tin subscriptions only, one tin, in box 2
+  (the first renewal), never the first box (`FREE_TINS`, `FREE_TIN_BOX`).
+- **A pre-order subscription does not renew before its first box ships.**
+  `PREORDER: true` makes the site promise that the first renewal is charged
+  one interval (1, 2 or 3 months) after the first box ships: the line by the
+  button, the full terms, the order sheet, the FAQs, `terms.html` §05 and
+  `shipping.html` §08. A subscription's cart line carries the visible
+  property `First renewal` ("2 months after your first box ships"), so
+  checkout, the order and the confirmation email show it.
+  **The site cannot enforce this.** The Storefront cart has no billing-date
+  field, and a Shopify selling plan renews one interval after checkout: a
+  monthly subscription ordered on December 20 would renew about January 20.
+  Each contract has to be rescheduled by hand (step 7 below). Set
+  `PREORDER: false` once the first batch has shipped.
 - **Shipping has no flat fee.** `SHIPPING_LINE` is the whole rule and the
   FAQ's answer on both pages: "Single tins and 3-packs: you pay the full
   carrier-calculated rate for your address, shown at checkout. 5-packs: free
@@ -67,9 +82,10 @@ The site takes real pre-orders through Shopify checkout. Branch
   `email`, `flavor` and `source` only. The reserved-order columns
   (`pack`, `plan`, `cart_url`…) are no longer written: their check
   constraint only allows the old 3- and 5-tin packs.
-- **The comparison** shows one-time prices. ZELYTE's cell is its lowest
-  pack ($0.56, the 5-pack), the same rule as every other brand; "How we
-  priced this" lists all three packs, each from its own price.
+- **The comparison** follows its Subscribe / Buy once toggle. ZELYTE's cell
+  is its lowest pack on that basis ($0.47 subscribed, $0.56 one time, both
+  the 5-pack), the same rule as every other brand; "How we priced this"
+  lists every pack on both bases, each from its own price.
 
 Tests (the glob matters: `scripts/` also holds two scripts that talk to
 Supabase and Shopify):
@@ -78,7 +94,7 @@ Supabase and Shopify):
 node --test scripts/test-*.mjs
 ```
 
-55 tests; 54 pass. The one that fails is the launch gate in
+61 tests; 60 pass. The one that fails is the launch gate in
 `test-site-copy.mjs`, until the two single-tin variant IDs are in
 `config.js`.
 
@@ -99,8 +115,28 @@ node --test scripts/test-*.mjs
 4. Payments: capture automatically at checkout (the site says the card is
    charged when the order is placed).
 5. Remove the storefront password when checkout should be reachable.
-6. Leave the Pro and Elite selling plans alone; nothing sends them while
-   `SUBSCRIPTIONS` is false.
+6. Selling plans (Shopify Subscriptions app): the six plans in
+   `SHOP.SELLING_PLAN` must charge $29 (3-pack) and $42 (5-pack) at 1, 2 and
+   3 months. Do not set a "specific billing day": it does not delay a first
+   renewal.
+7. **Reschedule every subscription placed during pre-order.** Shopify has no
+   setting that delays a first renewal and no bulk reschedule (bulk actions
+   are Pause, Resume and Cancel only).
+   - Within a few days of each subscription order (its line shows a `First
+     renewal` property): Apps > Subscriptions > Contracts > the contract >
+     Reschedule orders, all upcoming orders, to a holding date after the
+     batch can have shipped plus the interval: March 31, 2027 for monthly,
+     April 30 for every 2 months, May 31 for every 3 months. The earliest a
+     renewal can fire is one month after the order, so a weekly sweep is
+     enough.
+   - When the batch ships: reschedule each contract to the real ship date
+     plus its interval. Later orders follow the frequency from that date.
+   - Before opening sales, run one test subscription in Shopify Payments
+     test mode: confirm the contract's next order date, reschedule it, and
+     check the customer's account shows the new date. No renewal has ever
+     run on this store.
+   - The free-tin Flow tags the customer's next 5-pack order, which is this
+     rescheduled first renewal. Nothing to change in it.
 
 ## Files
 
@@ -199,7 +235,8 @@ config.js, then replaces it. `[data-sales="closed"|"open"]` shows only while
 | `SHIP_DATE` | `'February 2027'` | The estimated ship date, everywhere. The only place it is written. |
 | `SHIPPING_LINE` | see above | The shipping rule: the FAQ answer and `shipping.html` §01. |
 | `SALES_OPEN` | `true` | The one switch for purchasing. |
-| `SUBSCRIPTIONS` | `false` | The switch for Subscribe. Off: one-time orders only. |
+| `SUBSCRIPTIONS` | `true` | The switch for Subscribe on 3 and 5 tins. Off: one-time orders only. |
+| `PREORDER` | `true` | The first batch has not shipped: a subscription's first renewal is promised one interval after its first box ships. Set to `false` once it has. |
 | `FREE_TINS` | `1` | (Subscriptions only.) Extra tins for a 5-tin subscription, in the flavor the customer picks. |
 | `FREE_TIN_BOX` | `2` | (Subscriptions only.) The delivery that carries the free tin. |
 | `FOUNDING_PRICE_LOCK` | `true` | (Subscriptions only.) Shows the locked-price line. |

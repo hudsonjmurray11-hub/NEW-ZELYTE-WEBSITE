@@ -27,11 +27,21 @@
    (the cart: the mix, the price, shipping and the ship date) and its button
    creates a Shopify cart and opens Shopify checkout.
 
-   SUBSCRIPTIONS is the switch for Subscribe. While it is false the site
-   sells one-time pre-orders only: the buy box's Plan step and every
-   subscription price stay hidden and no selling plan is ever sent. The
-   subscription prices, the free tin, the frequencies and SELLING_PLAN below
-   are kept for the day it is turned back on.
+   SUBSCRIPTIONS is the switch for Subscribe. While it is true a 3-pack or
+   a 5-pack can be bought once or on subscription (the buy box's Plan step
+   and the homepage's Subscribe / Buy once toggle), and a subscription sends
+   its pack's selling plan to Shopify. A single tin is always one time.
+   While it is false the site sells one time only: the Plan step, the
+   toggle and every subscription price are hidden and no plan is sent.
+
+   PREORDER says the first batch has not shipped yet. While it is true a
+   subscription's first box is a pre-order, and the site promises that its
+   first renewal is charged one interval (1, 2 or 3 months) AFTER that box
+   ships, never before. THE SITE CANNOT SET A BILLING DATE: Shopify renews
+   one interval after checkout unless each contract is rescheduled in the
+   Shopify Subscriptions app (README "Pre-orders" has the routine). Set it
+   to false once the first batch has shipped; the renewal wording then goes
+   back to "renews every N months" from the day of the order.
 
    SHOP configures the custom Storefront Cart API checkout, without a Buy
    Button embed. DOMAIN is the Shopify host; VARIANTS maps each pack's
@@ -68,12 +78,16 @@ window.ZELYTE_CONFIG = {
      SHIP_DATE is the estimated ship date. This is the ONLY place it is
        written: every page, the buy box, the order sheet, the popup and the
        Shopify cart line read it from here.
-     The _SUB prices, FREE_TINS, FREE_TIN_BOX, FOUNDING_PRICE_LOCK and
-       FREQUENCIES_MONTHS only apply while SUBSCRIPTIONS is true. */
+     SUBSCRIPTIONS (3 and 5 tins only): the _SUB prices at every frequency
+       in FREQUENCIES_MONTHS. A 5-tin subscription gets FREE_TINS extra tins
+       in box FREE_TIN_BOX (box 2: the first renewal, not the first box);
+       3-tin subscriptions and one-time orders get none.
+       FOUNDING_PRICE_LOCK adds the locked-price line. */
   PRICE_1: '$11',
   PRICE_3: '$33', PRICE_3_SUB: '$29',
   PRICE_5: '$50', PRICE_5_SUB: '$42',
-  SUBSCRIPTIONS: false,
+  SUBSCRIPTIONS: true,
+  PREORDER: true,
   FREE_TINS: 1,
   FREE_TIN_BOX: 2,
   FOUNDING_PRICE_LOCK: true,
@@ -97,8 +111,8 @@ window.ZELYTE_CONFIG = {
     },
     /* One Shopify selling plan per pack per frequency (months), all in the
        Shopify Subscriptions app: Pro $4 off ($29), Elite $8 off ($42), the
-       same price every 1, 2 or 3 months. Unused while SUBSCRIPTIONS is
-       false. The single tin has no plan. */
+       same price every 1, 2 or 3 months. The single tin has no plan.
+       A plan cannot delay its first renewal: see PREORDER above. */
     SELLING_PLAN: {
       pro:   { 1: '708485579119', 2: '708773544303', 3: '708773577071' },
       elite: { 1: '708485611887', 2: '708773478767', 3: '708773511535' }

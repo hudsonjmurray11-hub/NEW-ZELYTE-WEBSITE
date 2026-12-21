@@ -1,8 +1,9 @@
 // The offer helpers in main.js (section 13c) on the real config.js and
 // formula.js: the three packs, the price of a pouch worked out from each
 // pack's price, savings against the single tin, the shipping rule (no flat
-// fee; free on 5 tins only), and the subscription rules that are kept
-// behind config.js SUBSCRIPTIONS.
+// fee; free on 5 tins only), the subscription rules (3 and 5 tins only, a
+// free tin on 5-tin subscriptions), and the pre-order rule: a subscription's
+// first renewal comes one interval after its first box ships.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
@@ -25,7 +26,7 @@ function load(overrides = {}, formula = {}) {
     function dollars(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; }
   ` + main.slice(a, b) + `
     globalThis.api = { usageHint, bestFit, saveVsTin, perTin, perPouch, tinBase, orderTotal, packPrice, freeTins, money,
-      renewText, shipText, shipWords, shipsText, tinsLabel, canSubscribe, freqLabel, freqShort, shipsFree, FREQS, SHOP_PRICES, SUBS, SHIP_DATE };`, ctx);
+      renewText, renewShort, firstRenewal, planFor, PREORDER, shipText, shipWords, shipsText, tinsLabel, canSubscribe, freqLabel, freqShort, shipsFree, FREQS, SHOP_PRICES, SUBS, SHIP_DATE };`, ctx);
   return ctx.api;
 }
 const PACKS = ['single', 'pro', 'elite'];
@@ -77,8 +78,24 @@ test('the ship date comes from config.js SHIP_DATE and nowhere else', () => {
   assert.equal(load({ SHIP_DATE: 'March 2027' }).shipsText(), 'Estimated ship date: March 2027. Your card is charged today.');
 });
 
-test('SUBSCRIPTIONS off (the shipped state): one time only, no free tin', () => {
+test('the shipped state: subscriptions on, pre-order on', () => {
   const o = load();
+  assert.equal(o.SUBS, true);
+  assert.equal(o.PREORDER, true);
+  assert.deepEqual(PACKS.map(o.canSubscribe), [false, true, true]);
+  assert.deepEqual(PACKS.map(p => [o.SHOP_PRICES[p].one, o.SHOP_PRICES[p].sub]), [[11, null], [33, 29], [50, 42]]);
+});
+
+test('the plan a pack opens on: Subscribe for 3 and 5 tins until One time is picked; a single tin is one time', () => {
+  const o = load();
+  assert.deepEqual(PACKS.map(p => o.planFor(p, null)), ['one', 'sub', 'sub']);
+  assert.deepEqual(PACKS.map(p => o.planFor(p, 'one')), ['one', 'one', 'one']);
+  assert.deepEqual(PACKS.map(p => o.planFor(p, 'sub')), ['one', 'sub', 'sub']);
+  assert.deepEqual(PACKS.map(p => load({ SUBSCRIPTIONS: false }).planFor(p, 'sub')), ['one', 'one', 'one']);
+});
+
+test('SUBSCRIPTIONS off: one time only, no free tin', () => {
+  const o = load({ SUBSCRIPTIONS: false });
   assert.equal(o.SUBS, false);
   assert.deepEqual(PACKS.map(o.canSubscribe), [false, false, false]);
   assert.deepEqual(PACKS.map(p => o.SHOP_PRICES[p].sub), [null, null, null]);
@@ -87,8 +104,8 @@ test('SUBSCRIPTIONS off (the shipped state): one time only, no free tin', () => 
   assert.deepEqual(PACKS.map(p => o.freeTins(p, 'sub')), [0, 0, 0]);
 });
 
-test('SUBSCRIPTIONS on: 3 and 5 tins renew at their _SUB price; the single tin never does', () => {
-  const o = load({ SUBSCRIPTIONS: true });
+test('subscriptions: 3 and 5 tins renew at their _SUB price; the single tin never does; a free tin on 5 tins only', () => {
+  const o = load();
   assert.deepEqual(PACKS.map(o.canSubscribe), [false, true, true]);
   assert.deepEqual(PACKS.map(p => o.packPrice(p, 'sub')), [11, 29, 42]);
   assert.deepEqual([o.saveVsTin('pro', 'sub'), o.saveVsTin('elite', 'sub')], [4, 13]);
@@ -108,8 +125,26 @@ test('usage hints and best fit follow pouches / (30 x months)', () => {
   assert.equal(o.bestFit(3), 1);
 });
 
-test('renewal text (SUBSCRIPTIONS on): frequency, shipping with no flat fee, box-2 free tin, founding lock', () => {
-  const o = load({ SUBSCRIPTIONS: true });
+test('PRE-ORDER renewal text: paid today, first renewal one interval after the first box ships, never before', () => {
+  const o = load();
+  assert.deepEqual([1, 2, 3].map(o.firstRenewal), ['1 month after your first box ships', '2 months after your first box ships', '3 months after your first box ships']);
+  const t = o.renewText('elite', 2);
+  assert.match(t, /^You pay for your first box today\. Your first renewal is charged 2 months after your first box ships, never before, then every 2 months at \$42 for 5 tins, shipped free, plus any tax, until you cancel\. Box 2 includes 1 free tin in the flavor you picked\./);
+  assert.match(t, /Skip, swap or cancel any time from your account, before your next renewal date\.$/);
+  const three = o.renewText('pro', 1);
+  assert.match(three, /^You pay for your first box today\. Your first renewal is charged 1 month after your first box ships, never before, then every month at \$29 for 3 tins, plus the carrier-calculated shipping shown at checkout and any tax, until you cancel\./);
+  assert.ok(!/free tin|Box 2|4\.99/.test(three));
+  // The ship date is on the line beside it (shipsText), from config.js.
+  assert.match(o.shipsText(), /^Estimated ship date: February 2027\./);
+  // The one-line version, next to the button.
+  assert.equal(o.renewShort('elite', 2), 'First renewal 2 months after your first box ships, then $42 every 2 months until you cancel.');
+  assert.equal(o.renewShort('pro', 1), 'First renewal 1 month after your first box ships, then $29 + shipping every month until you cancel.');
+});
+
+test('renewal text once the first batch has shipped (PREORDER off): frequency, shipping with no flat fee, box-2 free tin, founding lock', () => {
+  const o = load({ PREORDER: false });
+  assert.equal(o.renewShort('elite', 2), 'Renews at $42 every 2 months until you cancel.');
+  assert.equal(o.renewShort('pro', 3), 'Renews at $29 + shipping every 3 months until you cancel.');
   const t = o.renewText('elite', 2);
   assert.match(t, /^Renews every 2 months at \$42 for 5 tins, shipped free, plus any tax, until you cancel\. Box 2 includes 1 free tin in the flavor you picked\./);
   assert.match(t, /Founding price: \$42, locked while you stay subscribed\./);
