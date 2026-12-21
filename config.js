@@ -101,11 +101,11 @@ window.ZELYTE_CONFIG = {
     DOMAIN: 'zrzdws-4z.myshopify.com',
     STOREFRONT_TOKEN: '216ba8007f5bd7a51d6d70e29a604938', // Public client-side token, limited Storefront scopes
     VARIANTS: {
-      /* The single tin. EMPTY UNTIL THE $11 PRODUCT EXISTS IN SHOPIFY: paste
-         the Crispy Mint variant ID in '1-0' and Black Cherry in '0-1'.
-         scripts/test-site-copy.mjs fails while SALES_OPEN is true and either
-         is empty. */
-      single: { '1-0': '', '0-1': '' },
+      /* The single tin, $11. In Shopify each flavor is its own product with
+         one variant: '1-0' is CRISPY MINT, '0-1' is BLACK CHERRY. Neither
+         has a selling plan. scripts/test-site-copy.mjs fails while
+         SALES_OPEN is true and any slot is empty or repeats another. */
+      single: { '1-0': '67680930038127', '0-1': '67682899165551' },
       pro:   { '3-0': '67686179602799', '2-1': '67686179635567', '1-2': '67686179668335', '0-3': '67686179701103' },
       elite: { '5-0': '67686181732719', '4-1': '67686181765487', '3-2': '67686181798255', '2-3': '67686181831023', '1-4': '67686182486383', '0-5': '67686182519151' }
     },

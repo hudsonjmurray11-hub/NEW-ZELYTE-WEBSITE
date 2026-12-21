@@ -1,8 +1,8 @@
 // What the pages say, checked against config.js: the ship date is written in
 // one place, the shipping rule has no flat fee and no free shipping outside
 // the 5-pack, the pre-order button replaced the waitlist button, and the
-// prices in the markup are config.js's. The last test is the launch gate for
-// the single tin's Shopify variant IDs.
+// prices in the markup are config.js's. The last test is the launch gate:
+// every pack and mix has its own Shopify variant ID while sales are open.
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
@@ -142,15 +142,19 @@ test('PRE-ORDER subscriptions: every place that explains renewals says not befor
 
 test('LAUNCH GATE: every pack has its Shopify variant IDs while sales are open', () => {
   const need = { single: ['1-0', '0-1'], pro: ['3-0', '2-1', '1-2', '0-3'], elite: ['5-0', '4-1', '3-2', '2-3', '1-4', '0-5'] };
-  const missing = [];
+  const missing = [], seen = new Map(), repeated = [];
   for (const [pack, mixes] of Object.entries(need)) {
     for (const mix of mixes) {
       const id = String(((CFG.SHOP.VARIANTS || {})[pack] || {})[mix] || '');
-      if (!/^[1-9]\d*$/.test(id)) missing.push(pack + ' ' + mix);
+      if (!/^[1-9]\d*$/.test(id)) { missing.push(pack + ' ' + mix); continue; }
+      // One Shopify variant per slot: the same ID in two slots sells the wrong mix.
+      if (seen.has(id)) repeated.push(pack + ' ' + mix + ' = ' + seen.get(id));
+      else seen.set(id, pack + ' ' + mix);
     }
   }
   if (CFG.SALES_OPEN === true) {
     assert.deepEqual(missing, [], 'config.js SHOP.VARIANTS is missing: ' + missing.join(', ') +
-      ". Paste the single tin's variant IDs before this goes live.");
+      '. Paste the variant IDs before this goes live.');
+    assert.deepEqual(repeated, [], 'config.js SHOP.VARIANTS repeats a variant ID: ' + repeated.join(', '));
   }
 });

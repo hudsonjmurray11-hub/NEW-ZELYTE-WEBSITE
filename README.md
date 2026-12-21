@@ -36,9 +36,11 @@ The site takes real pre-orders through Shopify checkout. Branch
 - **Three packs.** The buy box's Pack step is 1, 3 or 5 tins; the default is
   one tin of Crispy Mint. A single tin is one flavor (`SHOP.VARIANTS.single`
   `'1-0'` Crispy Mint, `'0-1'` Black Cherry); 3 and 5 tins mix as before.
-  **The two single-tin variant IDs are empty in `config.js` until the $11
-  product exists in Shopify.** Until then the sheet says the pack is not
-  available and sends nothing, and the launch-gate test fails.
+  In Shopify each flavor's single tin is its own $11.00 product with one
+  variant (CRISPY MINT `67680930038127`, BLACK CHERRY `67682899165551`),
+  with no selling plan. An empty slot in `SHOP.VARIANTS` cannot check out:
+  the sheet says the pack is not available and sends nothing, and the
+  launch-gate test fails.
 - **Subscribe or One time, on 3 and 5 tins.** `SUBSCRIPTIONS: true`. The
   buy box's Plan step shows for 3 and 5 tins and opens on Subscribe until
   the visitor picks One time (main.js `planFor`); a single tin is one time
@@ -94,15 +96,17 @@ Supabase and Shopify):
 node --test scripts/test-*.mjs
 ```
 
-61 tests; 60 pass. The one that fails is the launch gate in
-`test-site-copy.mjs`, until the two single-tin variant IDs are in
-`config.js`.
+61 tests, all pass. The launch gate in `test-site-copy.mjs` fails if any
+slot in `SHOP.VARIANTS` is empty, or repeats another slot's ID, while
+`SALES_OPEN` is `true`.
 
 **Shopify admin, by hand, before this goes live:**
 
-1. Create the single tin: one product at $11.00 with two variants, Crispy
-   Mint and Black Cherry. Publish it to the Headless channel. Paste the two
-   variant IDs into `SHOP.VARIANTS.single`.
+1. The single tin. Done on 2026-12-20: CRISPY MINT and BLACK CHERRY are two
+   products at $11.00, one variant each, sold while out of stock, and their
+   variant IDs are in `SHOP.VARIANTS.single`. The checkout line shows the
+   product title, so rename the products in Shopify if that line should
+   say more than the flavor.
 2. Shipping. Today Standard is $4.99 and free from $35 (see "Shopify
    settings that match the offer" below). That is wrong now: four single
    tins or two 3-packs would ship free and everything else pays a flat fee.
@@ -241,7 +245,7 @@ config.js, then replaces it. `[data-sales="closed"|"open"]` shows only while
 | `FREE_TIN_BOX` | `2` | (Subscriptions only.) The delivery that carries the free tin. |
 | `FOUNDING_PRICE_LOCK` | `true` | (Subscriptions only.) Shows the locked-price line. |
 | `FREQUENCIES_MONTHS` | `[1, 2, 3]` | (Subscriptions only.) The "Deliver every" options. |
-| `SHOP.VARIANTS` | `{ single, pro, elite }` | Mint-cherry counts to variant IDs. `single` is empty until the product exists. |
+| `SHOP.VARIANTS` | `{ single, pro, elite }` | Mint-cherry counts to variant IDs. `single` is one product per flavor; a pack is one product with a variant per mix. |
 | `SHOP.SELLING_PLAN` | `{ pro: {1,2,3}, elite: {1,2,3} }` | (Subscriptions only.) One selling plan per pack per frequency. |
 
 **The offer rules**, all worked out in main.js 13c (`shipsFree`,
