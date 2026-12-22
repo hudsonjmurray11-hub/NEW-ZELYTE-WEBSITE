@@ -78,7 +78,10 @@ export async function mount(stage, opts = {}) {
   // What moves is drawn at two at most (film.js, pace), and a phone never
   // sways on its own: nothing redraws while the page scrolls.
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 && coarse;
+  // A slow phone is one with few cores and little memory. Cores alone say
+  // nothing: Safari claims four on every iPhone, and does not tell the
+  // memory. Any other phone that cannot keep up is caught by the pace, below.
+  const lowEnd = coarse && (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4;
   const dpr = Math.min(window.devicePixelRatio || 1, opts.dpr || (lowEnd ? 2 : coarse ? 3 : 2)), quick = Math.min(1, (lowEnd ? 1.5 : 2) / dpr);
   renderer.setPixelRatio(dpr);
   renderer.setClearColor(0x000000, 0);
@@ -525,16 +528,22 @@ export async function mount(stage, opts = {}) {
 
   /* ---- Loop ------------------------------------------------------------- */
   // What a moving frame can afford: more exposures while the screen keeps
-  // its pace; when it slips, fewer, and then fewer pixels.
-  const pace = {n: coarse ? 1 : 3, max: coarse ? 3 : 8, last: 0, best: 34, slow: 0, fast: 0};
+  // its pace; when it slips, fewer, and then fewer pixels. The screen's own
+  // pace is its best run of eight frames, never one frame: after a late one
+  // the next come early, and a single short gap taken for the pace makes
+  // every ordinary frame look late (Safari does this; the tin was then drawn
+  // at a third of the screen's pixels whenever it moved). Forty-five frames
+  // a second are always enough, twenty-four never are.
+  const pace = {n: coarse ? 1 : 3, max: coarse ? 3 : 8, last: 0, run: [], best: 34, slow: 0, fast: 0};
   film.k = quick;
   function keepPace(now) {
-    const dt = now - pace.last; pace.last = now;
-    if (dt > 120 || dt <= 0) return;
-    pace.best = Math.max(6, Math.min(pace.best, dt));
-    if (dt > pace.best * 1.55) {
+    const dt = now - pace.last, run = pace.run; pace.last = now;
+    if (dt > 120 || dt <= 0) { run.length = 0; return; }
+    if (run.push(dt) > 8) run.shift();
+    if (run.length === 8) pace.best = Math.max(6, Math.min(pace.best, run.reduce((a, b) => a + b) / 8));
+    if (dt > clamp(pace.best * 1.55, 22, 42)) {
       pace.fast = 0; if (++pace.slow <= 2) return;
-      if (pace.n > 1) pace.n--; else if (film.k > quick * .5) film.k *= .84;
+      if (pace.n > 1) pace.n--; else if (film.k > quick * .6) film.k *= .84;
       pace.slow = 0;
     } else {
       pace.slow = Math.max(0, pace.slow - .25); if (++pace.fast <= 40) return;

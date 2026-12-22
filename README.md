@@ -441,7 +441,10 @@ labels and 230 x 18 mm for the side one; the pouch (about 36 x 14 mm, 4 to
   what is off the focus falls soft. While something moves a frame is a few
   exposures at the size the device can keep up with (`pace` in stage.js);
   when it stops the picture sharpens over about half a second, at up to 3
-  pixels a point on a phone, and then nothing is drawn at all.
+  pixels a point on a phone, and then nothing is drawn at all. Testing on a
+  Mac hides two things: Safari reports four cores on every iPhone (a Mac
+  says eight), so cores alone never mark a phone as slow; and its frames
+  come unevenly, so the pace is the best run of eight, not the shortest gap.
 - **Loading.** Nothing 3D loads before the page's `load` event and an idle
   moment, and only on a real GPU. main.js adds `assets/3d/zelyte-3d.js` as a
   `<script type="module">` (main.js stays ES5). The first frame waits for the
