@@ -3,13 +3,14 @@
 // kept in it. The site has no build step, so the bundle is committed:
 // run this after editing anything in src/.
 //
-//   node build.mjs
+//   node build.mjs          writes assets/3d/zelyte-3d.js
+//   node build.mjs out      writes out/zelyte-3d.js, for the bench (dev.html?out)
 import {build} from 'esbuild';
 import {statSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
-const out = here('../../assets/3d/zelyte-3d.js');
+const out = here(process.argv[2] === 'out' ? 'out/zelyte-3d.js' : '../../assets/3d/zelyte-3d.js');
 await build({
   entryPoints: [here('src/index.js')],
   outfile: out,

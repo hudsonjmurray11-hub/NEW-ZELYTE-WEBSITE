@@ -211,18 +211,22 @@ formula.js    the only file with formula numbers
 assets/fonts/ 6 WOFF2 faces, subsetted locally (925KB TTF -> 58KB)
 assets/img/   two tins (cut from CRISPYMINT.png / BLACKCHERRY.png), two
               open tins (open-mint/open-cherry.webp, frame 46 of each
-              scroll clip), the founder photo, three share images
+              scroll clip), the product page's photographs (shop-use-*,
+              shop-pouch*), the founder photo, three share images
 assets/scroll/ frames cut from zelyte-scroll.mp4 and crispymint-scroll.mp4
-              (kept in the repo, never deployed): the gallery's open-tin
-              run and its pouch photo (last.jpg)
+              (kept in the repo); the product page no longer uses them
 assets/3d/    the product page's 3D stage, built by tools/3d: zelyte-3d.js
-              (the module), tin.glb (the tin), each flavor's printed maps
-              ({mint,cherry}-{lid,wrap,bottom}.webp), the two posters
-              (poster-{mint,cherry}.webp, also the tin everywhere else on
-              shop.html) and THREE-LICENSE.txt
-tools/3d/     build-time only (in .vercelignore): the 3D kit's two source
-              GLBs (kit/), the stage's source (src/), and the scripts that
-              pack, check, bundle and photograph it — see The 3D stage
+              (the module), tin.glb (the tin), each flavor's printed labels
+              ({mint,cherry}-{lid,wrap,bottom}.webp), the bolt's varnish,
+              the pouch cloth and the film's ripple (bolt, cloth, peel), the
+              stage's own stills (poster-, open- and pouch-{mint,cherry};
+              the posters are also the tin everywhere else on shop.html)
+              and THREE-LICENSE.txt
+tools/3d/     build-time only (in .vercelignore): the tin's model (model/),
+              its textures (art/; the labels at print size are not in git),
+              the stage's source (src/),
+              and the scripts that pack, check, bundle and photograph it —
+              see The 3D stage
 sql/          launch_signups.sql, profiles.sql, launch_signups_flavor.sql,
               launch_signups_order.sql
 api/          the Klaviyo sync — see Commerce
@@ -303,230 +307,196 @@ flavor pages (December 12, 2026); `/crispy-mint.html` and
 and competitor comparison stay on the homepage. There is no loader on this
 page (it would cost 1.1s before anything shows) and no waitlist popup.
 
-**Layout.** One chalk card: the gallery on the left (3fr, sticky under the
-nav from 900px) and the buy box on the right (2fr); on a phone the gallery
-comes first, then the buy box. From 900px the stage is as tall as the buy
-box beside it, less the ruler, so the two columns end on one line: main.js
-13f measures the buy box on load, when the fonts land and when the width
-changes (`--stage-h`), never when a fold in it opens, so the 3D canvas
-holds still while someone chooses. It is capped by the screen (at
-1440×900 the buy box runs on below a 712px stage). Under 900px the stage is
-square on a phone and 5:4 from 600px. Below it a dark card, "Good to know" (`#know`:
-the 25-minute timer and steps, what's in one pouch, link to the facts
-panel), and the questions (`#faq`, twelve answers: the homepage's eight
-plus am I charged today, how long a box lasts, mixing and swapping flavors,
-and the free tin). Every answer renders in full without JS.
+**Layout.** The first card is a photo set the size of the screen (a phone:
+69.5% of it) with the product standing in it, live in 3D, and the brand's
+25-minute ruler along its foot. From 900px the buy box is a panel on the
+set, on the right; if the panel is longer than the screen the set stays put
+while it scrolls. Under 900px the buy box is a sheet that slides up over
+the set, and the stage shrinks to what is left above it, so the tin is in
+view while someone chooses. Three cards follow: **How to use it** (`#know`:
+a photograph and the ruler stood on end, which runs 00:00 to 25:00 once,
+main.js 6b), **In one pouch** (`#inside`: a photograph and the numbers from
+`formula.js`) and **Questions** (`#faq`: fifteen answers in three groups).
+Every answer shows in full without JS.
+
+**The set** (styles.css 17f). `--stage-h` is its height, `--t` and `--b`
+what the nav and the ruler take of it; everything on it, the 3D camera
+included, keeps to the frame between them. The nav is clear over the set
+and turns into its chalk bar once chalk is about to pass under it.
 
 **The accent** (styles.css 17f). `<body data-sku="mint|cherry">` is the
-flavor most of the box is in (13d sets it; packs are 3 or 5 tins, so there
-is never a tie; mint without JS, and an inline script right after `<body>`
-sets it from the URL before first paint). It sets `--sku` (the gallery
-stage, the swatches) and `--sku-btn` / `--sku-btn-ink`, the solid color of
-every button, step number, selected edge and the ruler's playhead:
+flavor most of the box is in (13d sets it; packs are 1, 3 or 5 tins, so
+there is never a tie; mint without JS, and an inline script right after
+`<body>` sets it from the URL before first paint). It sets the paper of the
+set and `--sku-btn` / `--sku-btn-ink`, the solid color of every button and
+selected edge:
 
-| Flavor | Stage | Buttons | Contrast |
+| Flavor | Paper, lit to unlit | Buttons | White or chalk on it |
 |---|---|---|---|
-| Crispy Mint | `--mint-panel` #173A66 | `--mint-deep` #173A66, white text | 11.45:1; `--mint-deep` on chalk 9.56:1 |
-| Black Cherry | `--cherry` | `--cherry`, chalk text | 9.43:1 |
+| Crispy Mint | `--mint-lit` over `--mint-panel` #173A66 | `--mint-deep` #173A66, white text | 7.2:1 where the light is brightest, 11.45:1 off it |
+| Black Cherry | `--cherry-lit` over `--cherry` | `--cherry`, chalk text | 7.1:1 where the light is brightest, 9.43:1 off it |
 
-Words on the stage are white on mint and chalk on cherry, small text too. Colors change over 400ms once the page is live, so a flavor
-from the URL lands without a fade. `[data-only="mint|cherry"]` shows only in
-that flavor, and a lazy image hidden that way never loads, so a visitor
-never downloads the other flavor's photos.
+This page is the one place with soft light and shadow (the papers, the lift
+under the panel and its cards); the brand rules below hold everywhere else.
+Colors change over 400ms once the page is live, so a flavor from the URL
+lands without a fade. `[data-only="mint|cherry"]` shows only in that flavor,
+and a lazy image hidden that way never loads.
 
 **The buy box** (`.buy.order[data-order][data-buybox]`, main.js 13d,
-styles.css 17f). Each thing is said once. One rhythm: a small mono label
-10px over its control, 22px between steps, 8px between cards. The heading
-"Electrolytes and caffeine in one pouch.", one line on how to use it, four
-numbers between hairlines (40mg caffeine, 55mg sodium, 0 nicotine, 0
-sugar), then:
+styles.css 17f). The heading, four numbers (40mg caffeine, 55mg sodium, 0
+nicotine, 0 sugar), then:
 
-1. **Flavor.** Three tiles, the tin over its name: **Crispy Mint | Black
-   Cherry | Mix both**, so mixing is a choice of its own, not a link. A
-   flavor tile puts every tin in that flavor, and its tin turns. Mix both
-   (both tins on a mint | cherry swatch) opens the mixer under the row, a
-   row a flavor with a [− n +] stepper, and splits the pack toward the lead
-   flavor (5 is 3 + 2, 3 is 2 + 1). The steppers are linked: one more of
-   one is one fewer of the other, so the counts always add up to the pack.
-   A flavor tile closes the mixer again. A mixed link opens on Mix both.
-   Tracked as `flavor_changed` with `where: tile | mix | stepper`.
-2. **Pack.** The shared pack cards (`paintPack()`, styles.css 17e), cut to
-   two rows: "3 TINS" over "+ $4.99 shipping" / "5 TINS" over "Free
-   shipping", the price on the right with the same pack's one-time price
-   struck over it on Subscribe (on a phone, three lines: the count, the
-   price with its strike, the shipping). The card's edge is the choice; the radio is
-   invisible over it. Changing the pack keeps the split's shape (5 → 3
-   keeps the majority).
-3. **Plan.** A segmented control, Subscribe | One time, its white thumb
-   sliding to the choice (`.seg`; 13d sets `--i`, `:has()` does it without
-   JS). Subscribe opens a second one, 1 month | 2 months | 3 months (radios
-   `o-every`, built from `FREQUENCIES_MONTHS`, the best fit picked), with
-   what that comes to under it ("About 1–2 pouches a day."). On 5 tins one
-   more row: "Free tin in box 2" and its flavor, a third segmented control
-   (Crispy Mint | Black Cherry, radios `o-bonus`; stacked on a phone). It
-   defaults to the flavor with fewer tins and follows the mix until picked,
-   so terms §05's "the flavor you pick" stays true. A fold stops clipping
-   once it has opened (`.is-open`), so nothing at its edge is ever cut.
+1. **Flavor.** Crispy Mint | Black Cherry, and from 3 tins **Mix both**. A
+   flavor puts every tin in it, and its tin turns. Mix both opens the mixer
+   under the row, a [− n +] stepper a flavor, and splits the pack toward the
+   lead flavor (5 is 3 + 2, 3 is 2 + 1). One more of one is one fewer of the
+   other, so the counts always add up to the pack. Tracked as
+   `flavor_changed` with `where: tile | mix | stepper`.
+2. **Pack.** 1, 3 or 5 tins: the count, the price (the one-time price struck
+   beside it on Subscribe), and "+ shipping" or "Free shipping". A little
+   pile of bars in the order's own colors stands in the corner. Changing the
+   pack keeps the split's shape.
+3. **Plan** (3 and 5 tins). Subscribe | One time; Subscribe opens how often
+   (`FREQUENCIES_MONTHS`, the best fit picked, with what that comes to a
+   day) and, on 5 tins, the free tin in box 2 and its flavor. That defaults
+   to the flavor with fewer tins and follows the mix until picked.
 
-Then the email form and the button, one line on payment (`[data-sales]`:
-"No payment today. We email you this box when ordering opens."), the
-renewal line with **Terms** (the full `renewText()`), and a trust row:
-ships January 2027, 30-day refund (links shipping.html#returns), cancel
-anytime (three columns, icon over words, on a phone). The buy box no longer shows pouches per pack, the price per pouch
-or the SAVE pill (the compare table and the Your box strip frame still
-have the per-pouch price).
+Then what the order comes to, the button (`SALES_OPEN` true) or the email
+form alone (false), the renewal line with **Terms** (`renewText()`), and the
+trust row. On a phone the bar at the foot of the screen (`#cta-bar`) keeps
+the order in reach once the buy box is off screen; the flavor's name drops
+out of it where it does not fit, and the tin beside it shows it.
 
-Defaults: 5 tins of Crispy Mint, Subscribe, every 2 months, the free tin in
-Black Cherry. Every price, the button text and the ship date are authored in the HTML in that state, and without JS `:has()` still
-swaps the shown prices when One time is picked.
+Defaults: one tin of Crispy Mint, one time. 3 and 5 tins open on Subscribe.
+Every price is authored in the HTML in that state, and without JS `:has()`
+still swaps them when One time is picked.
 
-**Button text** (the total, shipping included). `SALES_OPEN` false: "Reserve
-my box · $42" (3 tins on Subscribe: "· $33.99"; one time "· $50" /
-"· $37.99"). True: "Subscribe · …" / "Buy · …". The sticky bar shows "5 tins
-· Crispy Mint" (or "Mint + Cherry") and "$42 / 2 months", with "Reserve ·
-$42". The nav button keeps its outline style, so there is one solid button.
+**The gallery** (`.gal[data-gal]`, main.js 13f, styles.css 17g and 17h). Six
+frames on the ruler, a labelled mark every five minutes:
 
-**The gallery** (`.gal[data-gal]`, main.js 13f, styles.css 17g). No
-thumbnails: six frames on the brand's 25-minute window, and the ruler under
-the stage (25 minute ticks, a labelled mark every five minutes) is how you
-move between them.
+| Mark | Frame | The tin | The words |
+|---|---|---|---|
+| 00:00 | Tin | the lead flavor's, in the air, a slow sway | the flavor's name behind it, as wide as the set |
+| 05:00 | Open | the lid lifts off 18 pouches and turns to face you | 18 pouches a tin |
+| 10:00 | Pouch | one pouch comes out, close up | caffeine, sodium, chloride and magnesium, with leaders that follow it as it turns |
+| 15:00 | Use | the pouch goes small, top right; the set goes dark | a clock that runs to 25:00, and the three steps |
+| 20:00 | Box | the visitor's own order as a stack, and the free tin beside it | how many tins and pouches, the mix, when it ships |
+| 25:00 | Flavors | one tin of each, the set in half | both names, a Pick button each |
 
-| Mark | Frame | What it shows |
-|---|---|---|
-| 00:00 | The tin | the lead flavor's tin on the flavor color; swaps with a drop and turn |
-| 05:00 | Open it | the open tin; plays a short run from the scroll footage (f046-f056: the lid lifts, a pouch rises) each time it is reached |
-| 10:00 | One pouch | `last.jpg` with leader lines to caffeine, sodium, chloride and magnesium (`data-formula`) |
-| 15:00 | Under your lip | a big 25:00 clock that counts up on arrival, the window bar and the three steps |
-| 20:00 | Your box | the visitor's own order, redrawn from `zelyte:order`: the tins, + the free tin with a BOX 2 chip, pouches, price per pouch, shipping |
-| 25:00 | Two flavors | both tins side by side with a Pick button each ("Same formula in both.") |
-
-- The strip is a native scroll-snap scroller, so it swipes with momentum on
-  a phone and works with no JS (the marks are plain `#g-…` links). The
-  stage's studio light (17g) sits under it, round the cards.
-- The playhead, its fill and the timecode (`12:30 · ONE POUCH`, a pill on
-  the stage from 600px, a line under it on a phone) follow the strip's
-  scroll position, so a swipe runs the clock.
-- Click a mark to jump; press and drag on the ruler to scrub (snap off while
-  held, then it settles on the nearest frame); a mouse gets a ghost playhead
-  with its time on hover and can drag the strip itself (6px threshold).
-  ←/→, Home and End on the strip and on the marks.
-- Only frame 1's tin loads eagerly (LCP); the rest are lazy. The open-tin
-  run picks 720 or 1080 frames from the stage width × DPR and loads 600ms
-  after the page's load event.
-- Reduced motion: every jump is instant, the run and the count-up don't
-  play (the still and 25:00 show).
+- **The ruler is time.** Click a mark, press and drag, or use ←/→, Home and
+  End. Between marks the scene is in between: at 02:30 the lid is half up.
+  Neighbours and anything inside 00:00-10:00 play through; longer jumps cut
+  (the stage dips for 160ms, lands 1:30 short and eases in).
+- **The stage is space.** A sideways drag turns what is on show, with a
+  mouse and a finger alike. **A tin on its own, or a pouch, turns every way.
+  A stack and the two flavors stand on turntables: sideways only, and they
+  never tip.** A flick runs on for about half a turn at most, and 6.5s after
+  the last touch it turns back to its front. On a phone a drag that starts
+  up or down scrolls the page, and a tap does nothing; with a mouse a click
+  goes on a frame.
+- **The stack fills the frame.** It stands in the middle and is as large as
+  the frame's height, or width, lets it be, at any number of tins and with
+  the free tin or without (stage.js `boxView()`).
+- **The buy box moves it.** A flavor pick spins the tin and swaps the print
+  half way round. A change of mix, pack, plan or free tin glides to Box,
+  where the stack shows it: tins drop on or lift off, one turns to its new
+  flavor. It glides only while about half the stage is on screen.
+- **Once a session:** a peek (the lid cracks open; on a touch screen a small
+  turn of the tin instead) and a "Drag to turn" pill.
 - Each settled frame reports `gallery_slide` `{slide, name, via}`.
 
-That strip is the gallery with no JS, no WebGL2, Save-Data, a 2g
-connection, a software-only GPU or `?no3d`, and until the 3D stage is ready.
+**Without 3D** (no JS, no WebGL2, Save-Data, a 2g connection, a software-only
+GPU, `?no3d`, or if anything fails) the frames are a native scroll-snap
+strip of stills from the same scene (`open-*`, `pouch-*`, `poster-*`), Box
+is drawn from the posters, and the ruler follows the scroll. A lost WebGL
+context puts the strip back on the same frame.
 
 ### The 3D stage
 
-Where a real GPU runs WebGL2, the frames' pictures become the real tin, from
-the 3D kit's own geometry and motion (main.js 13f, styles.css 17h,
-tools/3d/src). The frames stay as the words over it, stacked in place and
-faded by the playhead. Space on the stage, time on the ruler:
+The tin is a model of the real can, measured from photographs of a blank one
+and from the label file, and lit like a product shot. The label file
+(`ZELYTE_LABELS_v16.pdf`) gives 70 x 25 mm for the can, 60 mm for the round
+labels and 230 x 18 mm for the side one; the pouch (about 36 x 14 mm, 4 to
+5 mm thick) is an estimate from the photographs.
 
-| Mark | The tin does | Over it |
-|---|---|---|
-| 00:00 | the kit's hero angle, a slow sway | the flavor name |
-| 05:00 | the lid lifts off 18 pouches (`Open_Lid`), the hero pouch starts to rise | the caption strip |
-| 10:00 | the one pouch, close up (`Lift_Pouch`) | the four callouts, their leaders ending on the pouch and following it as it turns |
-| 15:00 | the pouch goes small to the top right; the stage fades to asphalt | the clock and the steps |
-| 20:00 | the visitor's own order as a stack (3 or 5 tins in their mix), the free box-2 tin beside it with a chip on its lid, centred and about three quarters of the stage | a caption where the flavor name sits: "Every 2 months · Free shipping", then "5 Crispy Mint + 1 free Black Cherry" |
-| 25:00 | the stack lifts away; a mint and a cherry tin turn on the split mint \| cherry stage | names and Pick buttons |
-
-- **The ruler is time.** Between marks the scene is in between: at 02:30
-  the lid is half up. Neighbours and anything inside 00:00-10:00 play
-  through; longer jumps cut (the stage dips for 160ms, lands 1:30 short and
-  eases in, while the ruler travels the whole way).
-- **The stage is space.** With a mouse, drag the tin to turn it (inertia,
-  then it eases back after 2.4s), and a click moves on a frame.
-- **On a touch screen a swipe pages.** A sideways swipe runs the playhead
-  under the finger (one stage width a frame, so the lid really lifts as you
-  go) and lets go on the nearest frame; a flick or a drag past 18% of the
-  stage goes on one (`gallery_slide` `via: swipe`). An upward or downward
-  swipe scrolls the page, and a tap does nothing, so a touch meant for the
-  page never moves the gallery.
-- **The buy box.** A flavor pick (tile or Pick) spins the tin 360°,
-  swapping the print half way round. A change of mix, pack, plan or free
-  tin glides to Your box, where the stack shows it: tins drop on or lift
-  off, one turns to its new flavor, the free tin slides in or out. It
-  glides only while half the stage is on screen: on a phone the buy box is
-  under the gallery, so the gallery stays where the visitor left it. Pick on
-  25:00 makes its tin hop. The frequency changes only the words.
-- **Once a session:** a peek (the knob runs to 02:00 and back, so the lid
-  cracks open; not on a touch screen) and a "Drag to turn" pill ("Swipe" on
-  a touch screen).
-- **The light.** The tin is shot in a studio: its environment is a dark
-  room with softboxes (a big key overhead, two strips behind, a low fill, a
-  grey floor), so the curved band carries long graded highlights and the
-  lid's edge a thin bright line. The GLB's materials become physical ones
-  with the real finishes (rig.js `FINISH`: a laminate coat on the printed
-  film, a light varnish over the lid's spot UV, satin polypropylene, a
-  sheen on the pouch fabric). A key casts a soft shadow (2048 map; 1024 on
-  a phone), a white kicker from behind draws the far edge, and the stage
-  color bounces back from below. Each floor shadow is two layers, a soft
-  penumbra and a dark contact core; the poster's CSS shadow draws the same
-  two.
+- **The model** (`tools/3d/model/`, Blender). The can with its lid seam,
+  finger notch, ribs and the dimple underneath; six pouches filled and sealed
+  as cloth, then dropped into the can as solid bodies until they settle, 17
+  in the pile and one that comes out.
+- **The light** (`src/studio.js`). For every point of the model Blender works
+  out how it answers light from all round, with the lid on and off: nine
+  numbers a point (spherical harmonics), so the soft shading inside the can,
+  under the lid and between the pouches is real bounced light and costs the
+  phone almost nothing. The reflections are worked out live, from softboxes
+  as area lights (LTC). They stand still while the tin turns, so they slide
+  over it as they would in the hand. The paper's own color comes back off
+  the shaded sides.
+- **The finishes.** Moulded plastic; matte film with a faint ripple; and on
+  the front label **the bolt, matte with a gloss varnish over it**, which
+  flares as it turns through the light (`bolt.webp`: the distance to its
+  outline, so its edge stays sharp at any size). The pouch cloth is thin and
+  lets light through.
+- **The film** (`src/film.js`). A finished frame is 40 exposures added up,
+  each from a slightly different spot on the lens, so edges are clean and
+  what is off the focus falls soft. While something moves a frame is a few
+  exposures at the size the device can keep up with (`pace` in stage.js);
+  when it stops the picture sharpens over about half a second, at up to 3
+  pixels a point on a phone, and then nothing is drawn at all.
 - **Loading.** Nothing 3D loads before the page's `load` event and an idle
-  moment. Then 13f checks for a real GPU (a WebGL2 context without a major
-  performance caveat) and adds `assets/3d/zelyte-3d.js` as a
-  `<script type="module">` (main.js stays ES5). The stage draws its first
-  frame with only the lead flavor's lid and band; the bottom label and the
-  other flavor follow on idle. Until then, and if anything fails, the strip
-  is the gallery; a lost WebGL context puts the strip back on the same
-  frame.
-- **The hand-over.** Frame 1's poster is the stage's own first frame
-  (posters.mjs), placed by the camera's rule (`--g3-fit`, `--g3-x`,
-  `--g3-y` on `.gal__tins`, read by the stage too), so 3D takes over on the
-  same pixels (checked by a pixel diff at 1440×900 and 390×844, both
-  flavors). The poster stays the LCP image.
-- **Cost.** Drawn only while something moves (a tween, a drag, a swipe,
-  the sway); the sway stops off screen and in a hidden tab and never runs on
-  a touch screen, so an idle stage draws nothing and nothing redraws while a
-  phone scrolls. Device pixel ratio at most 2, 1.5 on a phone (1.25 on a
-  4-core one). Mount costs two main-thread tasks of about 65-80ms.
+  moment, and only on a real GPU. main.js adds `assets/3d/zelyte-3d.js` as a
+  `<script type="module">` (main.js stays ES5). The first frame waits for the
+  lead flavor's two front labels; the other frames are made ready in idle
+  time, so the lid's first lift does not stumble.
+- **The hand-over.** 00:00's poster is the stage's own first frame, placed by
+  the camera's rule (`--g3-fit`, `--g3-x`, `--g3-y` on `.gal__tins`, which
+  stage.js reads too), so 3D takes over on the same pixels: within one
+  screen pixel at 1440x900 and 390x844, both flavors.
 - **Reduced motion:** no sway, peek or spin; jumps are instant.
 
-Over the wire (brotli), measured from `assets/3d`:
+Over the wire, measured from the files (brotli for code and model):
 
-| File | Raw | Brotli | When |
+| File | Raw | Sent | When |
 |---|---|---|---|
-| zelyte-3d.js (three r187, GLTFLoader, meshopt decoder) | 653 KB | 139 KB | after load + idle |
-| tin.glb (shared geometry, both clips) | 441 KB | 249 KB | then |
-| lead flavor's lid + wrap | 94 KB | 91 KB | then (first frame) |
-| its bottom label, the other flavor | 282 KB | 282 KB | on idle after the first frame |
-| poster-mint / poster-cherry | 72 / 74 KB | | with the page (shop.html's tins) |
+| poster-mint / poster-cherry | 69 / 68 KB | the same | with the page |
+| zelyte-3d.js (three r187, GLTFLoader, meshopt decoder, the stage) | 712 KB | 194 KB | after load, on idle |
+| tin.glb | 596 KB | 442 KB | then |
+| lead flavor's lid and side labels, bolt, cloth, peel | 149 KB | the same | then, first frame |
+| its bottom label, the other flavor | 340 KB | the same | on idle after the first frame |
 
-**Rebuilding.** Node 22+, from `tools/3d` (no network needed: `node_modules`
-was filled from the local npm cache and is git-ignored; on a new machine
-`npm install` there; every version is pinned).
+**The photographs** (`assets/img/shop-use-*.webp`, `shop-pouch*.webp`) are
+path traced in Blender from the same model and labels
+(`model/photos.py`), so what is lower on the page is the same tin.
+
+**Rebuilding.** Node 22+, from `tools/3d` (`npm install` there on a new
+machine; every version is pinned). Blender 5 only for the first group.
 
 ```
-node pack.mjs      kit/*.glb -> assets/3d/tin.glb + the six printed maps
-node check.mjs     the packed tin: 70 x 25 mm, 18 pouches, both clips, the
-                   lid at the kit's frame 108, scrubbing back = forward,
-                   frame occupancy <= .96
-node build.mjs     src/ -> assets/3d/zelyte-3d.js
-node posters.mjs   assets/3d/poster-*.webp (needs the site served on :8090
-                   and Google Chrome)
+model/run.sh           the tin from nothing, about ten minutes (run.sh light:
+                       only its light; run.sh photos: only the photographs)
+node pack.mjs          model/tin.raw.br -> assets/3d/tin.glb
+node maps.mjs          art/ (the label file at full size) -> the label maps
+node tables.mjs        studio/*.json -> src/data.js, the lights
+node build.mjs         src/ -> assets/3d/zelyte-3d.js
+node posters.mjs       the stage's own stills -> assets/3d/ (needs Chrome)
+node check.mjs         size, 18 pouches, the take forwards = backwards, every
+                       picture's size, that the bundle is up to date, weight
 ```
-`dev.html` is the bench (http://127.0.0.1:8090/tools/3d/dev.html: `?p=`,
-`?f=cherry`, `?reduced`, `?w=&h=`). Re-run the posters after any change to
-the hero pose, lights or materials, or the hand-over shows a jump.
 
-**The kit.** The masters (the two .blend files, the full-size print maps,
-the kit's own viewer and README) stay in
-`~/Documents/Codex/2026-12-12/new-chat-2/Zelyte-3D`; `tools/3d/kit` keeps
-the two GLBs this site is built from, the kit's README, `motion.js` (the
-timeline `src/rig.js` copies) and its licence.
+After any change to the tin, the labels, the light or the poses: build, then
+posters, or the hand-over shows a jump. `node serve.mjs` serves the site on
+http://127.0.0.1:8090, and `tools/3d/dev.html` there is the bench. A new
+label: replace the pictures in `art/`, then maps, posters and `run.sh photos`.
 
-**Decisions.** The 3D tin follows the OEM print proof (the kit's labels),
-so shop.html shows that label everywhere through the posters; the homepage
-still uses `assets/img/tin-*.webp`. The packed animation keys are meshopt-
-filtered, off by up to 0.02 mm from the kit's (a 25% smaller file; check.mjs
-allows it).
+The six label pictures in `art/` (`{mint,cherry}-{front,side,back}.webp`) are
+not in git, because this repository is public and they are print size. They
+are the label file as pictures: each round label 60 mm across at 4096 px, the
+side label 230 x 18 mm at 8192 px. The site only needs what `maps.mjs` makes
+from them.
+
+`model/studio_env.py` made `studio/env.json` from Poly Haven's
+`studio_small_09` (CC0). The room file is not kept here; put it in
+`model/work/dl/` to run that script again. `kit/` and `src/rig.js` belong to
+the first tin; nothing uses them now.
 
 **URL.** `?pack=3|5&plan=sub|once&every=1|2|3&mint=N&cherry=N&bonus=mint|cherry`.
 `?flavor=crispy-mint|black-cherry` (also `mint|cherry`) puts every tin in
@@ -1061,7 +1031,7 @@ hairline tokens carry `--iron` and `--frost` at alpha; same colors, not new
 ones. No gradients, shadows, glows, or blur anywhere, with one exception:
 
 **The product page has light** (`shop.html`; styles.css 17f-17h, decided
-December 14, 2026). Its 3D stage is lit like a studio (a soft spot high in
+December 14, 2026). Its sets are lit like a studio (a soft spot high in
 the middle, the floor falling away, a faint vignette and grain), and what
 you can choose from sits on the sheet: cards rest on a soft shadow and lift
 on hover, the chosen card glows in the flavor accent, and the segmented
@@ -1264,9 +1234,9 @@ only below 820px) and counts only if it is on top. It is hidden under the
 open menu and under the popup or pack builder.
 
 On the product page it is `.cta-bar--buy`, and it stands in for the buy box:
-the flavor's tin (both when the box is mixed), "5 tins · Crispy Mint" over
-"$42 / 2 months", and a "Reserve · $42" button in the accent, all kept in
-step by 13d. Section 2b watches only the buy box and the footer, so the bar
+the flavor's tin, "5 tins · Crispy Mint" over "$42 / 2 months" (the flavor
+drops out where it does not fit whole), and the page's button in the accent,
+all kept in step by 13d. Section 2b watches only the buy box and the footer, so the bar
 slides up once the whole buy box has left the screen and goes away over the
 footer; no hit-test and no scroll listener. Its button scrolls to the buy
 box and focuses the email field (with `SALES_OPEN`, it opens checkout). `waitlist-confirmed` and

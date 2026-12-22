@@ -11,6 +11,7 @@
      06 The Split (ruler)  17e Pack cards         23 Legal pages
      08 Floating nav       17f Product: buy box
      08c Sticky mobile CTA 17g Product: gallery
+                           17h Product: 3D stage
                            18 Purchase option
                            18b Section headings
                            18c The reel (unused)
@@ -649,43 +650,42 @@ body.popup-open{overflow:hidden}
 .has-order .nav__cta:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
 
 
-/* 17f THE PRODUCT PAGE: ACCENT + BUY BOX ===================================
-   shop.html; main.js 13d. One chalk card: the gallery (17g) on the left,
-   sticky under the nav, and the buy box on the right from 900px; stacked
-   on a phone, the gallery first.
+/* 17f THE PRODUCT PAGE: THE SET + THE BUY BOX ==============================
+   shop.html; main.js 13d and 13f. The first card is one studio set: paper in
+   the flavor's color under a soft light, the product on it (17g, 17h), and
+   the buy box. From 900px the set fills the screen and the buy box is a
+   chalk panel floating on its right. Below that the set is the top of the
+   card and stays put (sticky) while the buy box, a chalk sheet, slides up
+   over it; 13f shrinks the product to what is left to see.
 
    THE ACCENT. <body data-sku> is the flavor most of the box is in (13d
-   sets it; mint without JS). It sets --sku, the flavor fill (the gallery
-   stage, the swatches), and --sku-btn / --sku-btn-ink, the solid color of
-   every button, step number, selected edge and the ruler's playhead:
-     mint    stage --mint-panel, buttons --mint-deep: the one deep blue,
-             #173A66, with white text (11.45:1). As text on chalk it is
-             9.56:1, so it colors small labels too.
-     cherry  stage and buttons --cherry with chalk text (9.43:1).
+   sets it; mint without JS). It sets --sku, the paper, and --sku-btn /
+   --sku-btn-ink, the solid color of every button and selected edge:
+     mint    the one deep blue, #173A66, with white text (11.45:1). As text
+             on chalk it is 9.56:1, so it colors small labels too.
+     cherry  --cherry with chalk text (9.43:1).
    Colors change over 400ms once the page is live (body.is-live), so a
    flavor from the URL lands without a fade. [data-only="mint|cherry"]
    shows only in that flavor; a lazy image hidden this way never loads.
 
-   THE BUY BOX. One rhythm: a small mono label 10px over its control,
-   22px between steps, 8px between cards. Cards are white with one hairline
-   and the 8px corner, and the chosen card gets an --sku-btn edge drawn
-   inside it (border + 1px inset line), so choosing never moves anything.
-   Two-way and three-way choices are segmented controls with a sliding
-   thumb. Without JS, :has() still swaps the prices when One time is
-   picked.
-
-   LIGHT. The one place the site has depth (README, Brand system): this
-   page's stage is lit like a studio (17g) and the cards you choose from sit
-   on the sheet. All of it is palette colors at alpha, in three tokens:
-     --lift-1  a card at rest: a hairline-soft shadow
-     --lift-2  raised (hover), and the segmented thumb
+   LIGHT. The one place the site has depth (README, Brand system). The set's
+   two papers are the flavor colors themselves with more and less light on
+   them: -lit is the paint times 2.3 in linear light, -dim times .45, so the
+   hue never moves. White on the brightest spot is 7.1:1 or more. The cards
+   you choose from sit on the sheet, in three tokens of asphalt at alpha:
+     --lift-1  a card at rest     --lift-2  raised (hover), and the thumb
      --glow    the chosen card: a shadow in the accent
-   The big button stays flat: the accent, asphalt on hover.
+
+   THE NAV runs the width of the card here. Over the set it is clear, with
+   white type; 13f makes it the usual chalk bar (.is-solid) once anything
+   chalk is about to pass under it. Without JS it is always the bar.
    ========================================================================== */
 body[data-sku]{
   --lift-1:0 1px 1px rgba(12,14,16,.04),0 2px 6px -1px rgba(12,14,16,.08);
   --lift-2:0 1px 2px rgba(12,14,16,.06),0 10px 22px -8px rgba(12,14,16,.22);
   --glow:0 10px 24px -10px color-mix(in srgb,var(--sku-btn) 75%,transparent);
+  --mint-lit:38,88,150;--mint-dim:13,38,69;
+  --cherry-lit:161,44,71;--cherry-dim:75,15,29;
   --sku:var(--mint-panel);--sku-ink:var(--white);
   --sku-btn:var(--mint-deep);--sku-btn-ink:var(--white);
   --sku-wash:#F1F3F6;   /* --mint-deep at 6% on white, for the chosen card */
@@ -696,92 +696,151 @@ body[data-sku="cherry"]{
   --sku-wash:#F8F3F4;   /* --cherry at 6% on white */
 }
 body[data-sku="mint"] [data-only="cherry"],body[data-sku="cherry"] [data-only="mint"]{display:none!important}
-body.is-live .gal__stage,body.is-live .tl__fill,body.is-live .tl__line,body.is-live .tl__knob,
-body.is-live .cta-bar__tin,body.is-live .fl,body.is-live .buy .pack,body.is-live .mixer__dot{
+body.is-live .prod,body.is-live .cta-bar__tin,body.is-live .fl,body.is-live .buy .pack,body.is-live .mixer__dot,body.is-live .pack__pile i{
   transition:background-color 400ms var(--ease),border-color 400ms var(--ease),box-shadow 300ms var(--ease),color 400ms var(--ease),transform 180ms var(--ease);
 }
 body.is-live .buy__btn,body.is-live .cta-bar--buy .btn{
   transition:background-color 400ms var(--ease),border-color 400ms var(--ease),color 400ms var(--ease),transform 160ms var(--ease);
 }
 
-.stack__card.prod{overflow:clip;background-image:radial-gradient(120% 55% at 50% 0,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}   /* clip, not hidden: the gallery sticks */
-.stack__item:first-child .stack__card.prod{padding-top:calc(var(--nav-h) + 26px);padding-bottom:clamp(36px,5vw,64px)}
-.prod__grid{display:grid;gap:clamp(22px,3vw,40px)}
-.gal{position:relative}   /* the timecode pill is placed on it from 600px */
-@media (min-width:900px){
-  .prod__grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(32px,4vw,56px);align-items:start}
-  .gal{position:sticky;top:calc(var(--nav-h) + 22px)}
+/* The card. --stage-h is the set's height; --t and --b what the nav and the
+   ruler take of it, top and bottom; --mid its middle, for the light. */
+.stack__card.prod,.stack__item:first-child .stack__card.prod{
+  --stage-h:clamp(340px,min(121vw,69.5svh),580px);
+  --t:26px;--b:86px;--pad:20px;--rule:40px;--mid:50%;
+  padding:0;overflow:clip;background:var(--sku);color:var(--white);   /* clip, not hidden: the set sticks */
 }
+html:not(.js) .prod{--t:84px!important}          /* the nav is always a bar there */
+.prod__grid{position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
+.gal{position:sticky;top:0;z-index:1;height:var(--stage-h);min-width:0}
+.set{position:absolute;inset:0;pointer-events:none}
+.set__in{position:sticky;top:0;height:var(--stage-h);overflow:hidden}
+@media (min-width:900px){.set__in{height:max(var(--stage-h),100svh)}}   /* the panel may make the card longer than the screen */
+.set__in span{position:absolute;inset:0}
 
-/* The head: what it is, how you use it, four numbers. */
-.buy{min-width:0}
-h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spacing:-.035em}
-@media (min-width:900px){h1.display.buy__h{font-size:clamp(2.1rem,3vw,2.4rem)}}
-.buy__lede{margin:10px 0 0;font-size:16px;line-height:1.45;color:var(--iron);max-width:none}
+/* The papers: a pool of light a little above the middle, the floor and the
+   corners falling away. Both flavors are there; one fades over the other. */
+.set__c--mint,.set__split::before{
+  background:
+    linear-gradient(0deg,rgba(var(--mint-dim),.72),rgba(var(--mint-dim),.3) 16%,rgba(var(--mint-dim),0) 42%),
+    radial-gradient(ellipse 58cqmax 46cqmax at var(--lx,var(--mid)) 40%,rgb(var(--mint-lit)),rgba(var(--mint-lit),.9) 18%,rgba(var(--mint-lit),.64) 38%,rgba(var(--mint-lit),.34) 58%,rgba(var(--mint-lit),.11) 80%,rgba(var(--mint-lit),0)),
+    radial-gradient(ellipse farthest-corner at var(--lx,var(--mid)) 42%,rgba(var(--mint-dim),0) 48%,rgba(var(--mint-dim),.62)),
+    var(--mint-panel);
+}
+.set__c--cherry,.set__split::after{
+  background:
+    linear-gradient(0deg,rgba(var(--cherry-dim),.72),rgba(var(--cherry-dim),.3) 16%,rgba(var(--cherry-dim),0) 42%),
+    radial-gradient(ellipse 58cqmax 46cqmax at var(--lx,var(--mid)) 40%,rgb(var(--cherry-lit)),rgba(var(--cherry-lit),.9) 18%,rgba(var(--cherry-lit),.64) 38%,rgba(var(--cherry-lit),.34) 58%,rgba(var(--cherry-lit),.11) 80%,rgba(var(--cherry-lit),0)),
+    radial-gradient(ellipse farthest-corner at var(--lx,var(--mid)) 42%,rgba(var(--cherry-dim),0) 48%,rgba(var(--cherry-dim),.62)),
+    var(--cherry);
+}
+.set__in{container-type:size}
+.set__c--cherry{opacity:0}
+body[data-sku="cherry"] .set__c--cherry{opacity:1}
+body.is-live .set__c--cherry{transition:opacity 520ms linear}
+/* 25:00: mint | cherry, opening from the middle by --sp (13f). */
+.set__split{clip-path:inset(0 calc((100% - var(--mid)) * (1 - var(--sp,0))) 0 calc(var(--mid) * (1 - var(--sp,0))))}
+.set__split::before,.set__split::after{content:'';position:absolute;top:0;bottom:0}
+.set__split::before{--lx:50%;left:0;width:var(--mid)}
+.set__split::after{--lx:calc(var(--mid) * .5);left:var(--mid);right:0}
+/* 15:00: asphalt, with a little light where the pouch hangs, by --dk (13f). */
+.set__dark{opacity:var(--dk,0);background:radial-gradient(ellipse 50cqmax 40cqmax at calc(var(--mid) * 1.5) 24%,rgba(199,205,209,.17),rgba(199,205,209,.08) 40%,rgba(199,205,209,0)),var(--asphalt)}
+/* A fine grain, against banding. */
+.set__grain{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* The nav over the set; while it is clear it sits a little higher on a
+   phone, so a tall stack stands clear of the wordmark. */
+.has-set .nav{max-width:none}
+@media (max-width:899.98px){
+  .has-set .nav{transition:transform 260ms var(--ease)}
+  .js .has-set .nav:not(.is-solid){transform:translate(-50%,-8px)}
+}
+.has-set .nav__inner,.has-set .nav .lockup,.has-set .nav__links a,.has-set .nav__cta,.has-set .nav__toggle span{transition:background-color 260ms var(--ease),border-color 260ms var(--ease),color 260ms var(--ease),transform 160ms var(--ease)}
+.js .has-set .nav:not(.is-solid) .nav__inner{background-color:transparent}
+.js .has-set .nav:not(.is-solid) .lockup,.js .has-set .nav:not(.is-solid) .nav__links a{color:var(--white)}
+.js .has-set .nav:not(.is-solid) .nav__toggle span{background-color:var(--white)}
+.js .has-set .nav:not(.is-solid) .nav__cta{background:transparent;color:var(--white);border-color:rgba(255,255,255,.6)}
+.js .has-set .nav:not(.is-solid) .nav__cta:hover{background:var(--white);color:var(--asphalt);border-color:var(--white)}
+.js .has-set .nav:not(.is-solid) :focus-visible{outline-color:var(--white)}
+.has-set .nav.is-solid .nav__inner{box-shadow:0 1px 2px rgba(12,14,16,.08),0 14px 34px -16px rgba(12,14,16,.45)}
+
+/* THE BUY BOX. On a phone: a sheet, in the order you buy: what it is, the
+   flavor, the pack, the button; the numbers after. So the two choices are
+   on the first screen, under the product. */
+.buy{
+  position:relative;z-index:2;display:flex;flex-direction:column;min-width:0;
+  margin-top:-18px;padding:20px 16px 28px;
+  background:var(--chalk);color:var(--asphalt);border-radius:var(--r-card) var(--r-card) 0 0;
+  box-shadow:0 -10px 30px -12px rgba(12,14,16,.5);
+}
+h1.display.buy__h{font-size:clamp(19px,5.9vw,30px);line-height:1;letter-spacing:-.035em}
+.buy__lede{order:5;margin:22px 0 0;font-size:16px;line-height:1.45;color:var(--iron);max-width:none}
 .buy__facts{
-  list-style:none;margin:16px 0 0;padding:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  order:5;list-style:none;margin:14px 0 0;padding:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
   border-top:1px solid var(--hair-light);border-bottom:1px solid var(--hair-light);
 }
 .buy__facts li{
-  display:flex;flex-direction:column;gap:3px;min-width:0;padding:0 0 0 14px;border-left:1px solid var(--hair-light);
-  font-family:var(--data);font-weight:500;font-size:12px;line-height:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);white-space:nowrap;
+  display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 0 0 10px;border-left:1px solid var(--hair-light);
+  font-family:var(--data);font-weight:500;font-size:12px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--iron);white-space:nowrap;
 }
 .buy__facts li:first-child{padding-left:0;border-left:0}
-.buy__facts b{font-family:var(--display);font-weight:400;font-size:22px;line-height:24px;letter-spacing:-.02em;color:var(--asphalt)}
+.buy__facts b{font-family:var(--display);font-weight:400;font-size:20px;line-height:23px;letter-spacing:-.02em;color:var(--asphalt)}
 
-/* A step: a small label over its control, 22px between steps. */
-.buy__step{position:relative;border:0;margin:22px 0 0;padding:0;min-width:0}
+/* A step: a small label over its control. On a phone the flavor and the
+   pack say what they are, so their labels are for screen readers. */
+.buy__step{position:relative;border:0;margin:18px 0 0;padding:0;min-width:0}
 .buy__k{
-  display:block;float:left;width:100%;padding:0;margin:0 0 10px;
-  font-family:var(--data);font-weight:500;font-size:13px;line-height:20px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);
+  display:block;float:left;width:100%;padding:0;margin:0 0 8px;
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);
 }
 .buy__k~*{clear:both}
+.buy__step--flavor{margin-top:14px}
+.buy__step--pack{margin-top:8px}
 
-/* FLAVOR: three tiles, the tin over its name. A flavor puts every tin in
+/* FLAVOR: a tile each, the tin beside its name. A flavor puts every tin in
    it; Mix both opens the mixer under the row (a fold, 13d): one row a
    flavor with its stepper. The pressed tile carries the edge, and its tin
    turns when picked. */
 .fls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .order.is-single .fls{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fl{
-  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-  min-width:0;min-height:104px;padding:11px 8px 9px;
+  position:relative;display:flex;align-items:center;gap:6px;
+  min-width:0;min-height:56px;padding:5px 3px 5px 5px;
   background:var(--white);color:inherit;border:1px solid var(--hair-light);border-radius:var(--r-ui);box-shadow:var(--lift-1);
-  font:inherit;text-align:center;cursor:pointer;
+  font:inherit;text-align:left;cursor:pointer;
   transition:transform 180ms var(--ease),box-shadow 220ms var(--ease),border-color 180ms var(--ease),background-color 180ms var(--ease);
 }
-.fl:hover{transform:translateY(-1px);box-shadow:var(--lift-2)}
 .fl:active{transform:scale(.98);transition-duration:60ms}
 .fl[aria-pressed="true"]{border-color:var(--sku-btn);box-shadow:inset 0 0 0 1px var(--sku-btn),var(--glow);background:var(--sku-wash)}
 .fl:focus-visible{outline-offset:3px;border-radius:var(--r-ui)}
-/* The swatch: the tin (the posters, assets/3d: already turned, 84% of
-   the square) on its color, lit from above. */
+/* The swatch: the tin (the posters, assets/3d: 84% of the square) on its
+   own paper, lit like the set. */
 .fl__sw{
-  position:relative;flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:calc(var(--r-ui) - 2px);
-  background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),var(--mint-panel);
-  box-shadow:inset 0 -8px 14px -6px rgba(12,14,16,.28);
+  position:relative;flex:none;display:grid;place-items:center;width:32px;height:44px;border-radius:calc(var(--r-ui) - 3px);overflow:hidden;
+  background:radial-gradient(80% 60% at 50% 36%,rgb(var(--mint-lit)),rgba(var(--mint-lit),0)),var(--mint-panel);
 }
-.fl[data-pick="cherry"] .fl__sw{background-color:var(--cherry)}
-.fl--mix .fl__sw{background:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),linear-gradient(90deg,var(--mint-panel) 50%,var(--cherry) 50%)}
-.fl__sw img{width:60px;height:auto;transition:transform 220ms var(--ease)}
-.fl--mix .fl__sw img{position:absolute;top:12px;width:43px}
-.fl--mix .fl__sw img:first-child{left:-3px;transform:rotate(-8deg)}
-.fl--mix .fl__sw img+img{right:-3px;transform:rotate(8deg)}
-.fl:hover .fl__sw img{transform:rotate(-4deg) scale(1.05)}
-.fl--mix:hover .fl__sw img:first-child{transform:translateX(-2px) rotate(-12deg)}
-.fl--mix:hover .fl__sw img+img{transform:translateX(2px) rotate(12deg)}
+.fl[data-pick="cherry"] .fl__sw{background:radial-gradient(80% 60% at 50% 36%,rgb(var(--cherry-lit)),rgba(var(--cherry-lit),0)),var(--cherry)}
+.fl--mix .fl__sw{background:linear-gradient(90deg,var(--mint-panel) 50%,var(--cherry) 50%)}
+.fl__sw img{width:37px;max-width:none;height:auto;transition:transform 220ms var(--ease)}
+.fl--mix .fl__sw img{position:absolute;width:26px}
+.fl--mix .fl__sw img:first-child{left:-1px;top:3px;transform:rotate(-8deg)}
+.fl--mix .fl__sw img+img{right:-1px;bottom:3px;transform:rotate(8deg)}
 @keyframes fl-turn{0%{transform:none}45%{transform:rotate(-16deg) scale(1.12)}100%{transform:none}}
 @keyframes fl-spread{0%,100%{translate:0}45%{translate:var(--to,0) -3px}}
 .order.is-live .fl[aria-pressed="true"]:not(.fl--mix) .fl__sw img{animation:fl-turn 420ms var(--ease)}
 .order.is-live .fl--mix[aria-pressed="true"] .fl__sw img{animation:fl-spread 420ms var(--ease)}
-.fl--mix .fl__sw img:first-child{--to:-4px}
-.fl--mix .fl__sw img+img{--to:4px}
-.fl__name{min-width:0;font-family:var(--display);font-size:15px;line-height:17px;letter-spacing:-.01em;text-transform:uppercase}
+.fl--mix .fl__sw img:first-child{--to:-3px}
+.fl--mix .fl__sw img+img{--to:3px}
+.fl__name{min-width:0;font-family:var(--display);font-size:13px;line-height:15px;letter-spacing:-.015em;text-transform:uppercase}
+.order.is-single .fl{gap:12px;padding-right:8px}
+.order.is-single .fl__sw{width:50px}
+.order.is-single .fl__sw img{width:48px}
+.order.is-single .fl__name{font-size:15px;line-height:17px}
 
 .mixer{margin-top:8px;background:var(--white);border:1px solid var(--hair-light);border-radius:var(--r-ui);box-shadow:var(--lift-1)}
-.mixer__row{display:flex;align-items:center;gap:12px;min-height:60px;padding:7px 7px 7px 14px}
+.mixer__row{display:flex;align-items:center;gap:12px;min-height:56px;padding:5px 5px 5px 14px}
 .mixer__row+.mixer__row{border-top:1px solid var(--hair-light)}
-.mixer__dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--mint-panel);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
+.mixer__dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--mint-panel)}
 .mixer__row[data-mix="cherry"] .mixer__dot{background:var(--cherry)}
 .mixer__name{flex:1 1 auto;min-width:0;font-family:var(--display);font-size:15px;line-height:18px;letter-spacing:-.01em;text-transform:uppercase}
 .fl__ctl{display:flex;align-items:center;gap:4px}
@@ -791,38 +850,41 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
   font-family:var(--data);font-weight:500;font-size:22px;line-height:1;cursor:pointer;
   transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease),box-shadow 160ms var(--ease);
 }
-.fl__btn:hover:not(:disabled){background:var(--asphalt);color:var(--chalk);border-color:var(--asphalt)}
 .fl__btn:active:not(:disabled){transform:scale(.9);box-shadow:none;transition-duration:60ms}
 .fl__btn:disabled{color:var(--frost);box-shadow:none;cursor:default}
 .fl__n{display:inline-block;min-width:36px;text-align:center;font-family:var(--display);font-size:24px;line-height:26px;font-variant-numeric:tabular-nums}
 .mixer__row:not(.is-in) .fl__n{color:var(--iron)}
 
-/* PACK: the homepage pack card (22b), cut to three lines: how many, the
-   price (the same pack's one-time price struck on Subscribe), shipping.
-   The card's edge is the choice; the radio is invisible over it. */
+/* PACK: how many, the price (the same pack's one-time price struck on
+   Subscribe), shipping, and the pack itself as a small pile of tins seen
+   from the side, one bar a tin in its flavor's color (13f). The card's edge
+   is the choice; the radio is invisible over it. */
 .buy .packs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:0}
 .buy .pack{
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-items:center;row-gap:6px;
-  padding:12px 12px 13px;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-items:center;row-gap:3px;
+  padding:9px 10px 9px;box-shadow:var(--lift-1);
 }
-.buy .pack{box-shadow:var(--lift-1)}
-.buy .pack:hover{border-color:var(--hair-light);transform:translateY(-1px);box-shadow:var(--lift-2)}
+.buy .pack:hover{border-color:var(--hair-light);transform:none}
 .buy .pack:active{transform:scale(.98);transition-duration:60ms}
 .buy .pack.is-picked,.buy .pack:has(.pack__in:checked){border-color:var(--sku-btn);outline:0;box-shadow:inset 0 0 0 1px var(--sku-btn),var(--glow);background:var(--sku-wash)}
 .buy .pack:has(.pack__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:3px}
-.buy .pack__k{grid-column:1;grid-row:1;font-family:var(--display);font-weight:400;font-size:16px;line-height:20px;letter-spacing:-.01em}
-.pack__ship{grid-column:1;grid-row:3;font-size:14px;line-height:18px;font-weight:500;color:var(--iron)}
-.pack__row{grid-column:1;grid-row:2;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:8px}
-.buy .pack__amt{font-size:30px;line-height:32px}
+.buy .pack__k{grid-column:1;grid-row:1;font-family:var(--display);font-weight:400;font-size:15px;line-height:18px;letter-spacing:-.01em}
+.pack__row{grid-column:1;grid-row:2;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:6px}
+.pack__ship{grid-column:1;grid-row:3;font-size:13px;line-height:16px;font-weight:500;color:var(--iron)}
+.buy .pack__amt{font-size:26px;line-height:28px}
 .buy .pack__was{font-size:14px;line-height:16px;text-decoration-thickness:1.5px}
+.buy .pack .pack__pile{position:absolute;right:10px;top:11px;display:flex;flex-direction:column;gap:2px;width:17px}
+.pack__pile i{display:block;height:4px;border-radius:1.5px;background:var(--sku-btn)}
+.pack__pile i[data-f="mint"]{background:var(--mint-deep)}
+.pack__pile i[data-f="cherry"]{background:var(--cherry)}
+.buy .pack:not(.is-picked):not(:has(.pack__in:checked)) .pack__pile{opacity:.5}
 
 /* Segmented controls: equal segments on a faint track, and a white thumb
    that slides to the one picked (13d sets --i; :has() does it without
    JS). Plan is Subscribe | One time; under Subscribe, how often. */
 .seg{
   --n:2;--i:0;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));
-  padding:3px;background:rgba(12,14,16,.06);border-radius:var(--r-ui);
-  box-shadow:inset 0 1px 2px rgba(12,14,16,.09),inset 0 0 0 1px rgba(12,14,16,.03);
+  padding:3px;background:rgba(12,14,16,.07);border-radius:var(--r-ui);
 }
 .seg:has(>.seg__opt:nth-child(3)){--n:3}
 .seg:has(>.seg__opt:nth-child(2) .seg__in:checked){--i:1}
@@ -835,25 +897,24 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 }
 .order.is-live .seg::before{transition:transform 260ms var(--ease)}
 .seg__opt{
-  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 6px;cursor:pointer;
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;cursor:pointer;
   font-family:var(--display);font-size:15px;line-height:18px;letter-spacing:-.01em;text-transform:uppercase;text-align:center;color:var(--iron);
   transition:color 200ms var(--ease);
 }
 .seg__opt:has(.seg__in:checked){color:var(--asphalt)}
-.seg__opt:hover{color:var(--asphalt)}
 .seg__opt>span{display:inline-flex;align-items:center;transition:transform 160ms var(--ease)}
 .seg__opt:active>span{transform:scale(.95);transition-duration:60ms}
 .seg__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .seg__opt:has(.seg__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:-2px;border-radius:calc(var(--r-ui) - 2px)}
-.seg--sm .seg__opt{min-height:40px;font-family:var(--body);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
+.seg--sm .seg__opt{font-family:var(--body);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
 
 /* PLAN: the segments, then Subscribe's fold: how often, what that comes
    to a day, and on 5 tins the free tin in box 2 with its flavor. */
 .plan__more{display:grid;gap:8px;padding:8px 0 2px}
 .plan__line{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--iron);max-width:none}
-.bonus{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 14px;margin-top:2px}
+.bonus{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px 14px;margin-top:2px}
 .bonus__k{font-size:15px;line-height:20px;font-weight:600;color:var(--asphalt)}
-.bonus__dot{flex:none;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--mint-panel);box-shadow:inset 0 -2px 3px rgba(12,14,16,.25)}
+.bonus__dot{flex:none;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--mint-panel)}
 .bonus__dot--cherry{background:var(--cherry)}
 
 /* Folds (Subscribe's details, the mix steppers): grid rows 1fr -> 0fr
@@ -866,25 +927,26 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .order:not(.is-live) .fold{transition:none}
 
 /* The button: the email (or checkout), the button with the price, then
-   one line on payment and one on renewal. */
-.buy__go{margin-top:22px}
+   one line on payment and one on renewal. Type in a field is 16px, or an
+   iPhone zooms the page in when it is tapped. */
+.buy__go{margin-top:16px}
 .buy .capture__form{max-width:none;flex-direction:column;gap:8px}
-.buy .capture__form .capture__input{flex:0 0 auto;width:100%;min-height:52px;box-shadow:inset 0 1px 2px rgba(12,14,16,.06);transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease)}
+.buy .capture__form .capture__input{flex:0 0 auto;width:100%;min-height:52px;font-size:16px;letter-spacing:0;transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease)}
 .buy .capture__input:focus{outline:0;border-color:var(--sku-btn);box-shadow:0 0 0 1px var(--sku-btn),0 0 0 5px color-mix(in srgb,var(--sku-btn) 16%,transparent)}
-.buy__btn,.cta-bar--buy .btn{background:var(--sku-btn);border-color:var(--sku-btn);color:var(--sku-btn-ink)}
+.buy__btn,.cta-bar--buy .btn,.buy .upd__btn:not(.btn--ghost){background:var(--sku-btn);border-color:var(--sku-btn);color:var(--sku-btn-ink)}
 .buy__btn{
   width:100%;min-height:56px;padding:0 16px;
   font-family:var(--display);font-weight:400;font-size:18px;line-height:20px;letter-spacing:.01em;
 }
-.buy__btn:hover,.cta-bar--buy .btn:hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
+.buy__btn:hover,.cta-bar--buy .btn:hover,.buy .upd__btn:not(.btn--ghost):hover{background:var(--asphalt);border-color:var(--asphalt);color:var(--chalk)}
 .buy__btn:active{transform:scale(.985);transition-duration:60ms}
 .buy .capture__micro{margin:8px 0 0}
 .buy .capture__micro:empty{display:none}
 .buy .capture__micro.is-ok{color:var(--asphalt);font-weight:500}
-.buy__note{margin:10px 0 0;font-size:14px;line-height:20px;color:var(--iron)}
+.buy__note{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--iron)}
 .buy__note:empty{display:none}
 /* The order line over the button: tins, pouches, the price of a pouch. */
-.buy__line{margin:0 0 10px;font-family:var(--data);font-size:13px;line-height:20px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
+.buy__line{margin:0 0 10px;font-family:var(--data);font-size:13px;line-height:18px;letter-spacing:.03em;text-transform:uppercase;color:var(--iron)}
 .buy__line:empty{display:none}
 /* A whole line of text does not bump the way a single number does. */
 .buy__line.is-bump{animation:none}
@@ -892,16 +954,14 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 .buy__ships{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:15px;line-height:20px;font-weight:500;color:var(--asphalt)}
 .buy__ships svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--sku-btn);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .buy__ships b{font-weight:600}
-/* The secondary option: a small "email me updates" form, one row. */
-.upd{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair-light)}
+/* The email form: the second choice while pre-orders are open (a line over
+   it, an outline button), the only one while they are not. */
+.upd{margin-top:14px}
+.upd:has(.upd__k:not([hidden])){margin-top:18px;padding-top:14px;border-top:1px solid var(--hair-light)}
 .upd__k{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:500;color:var(--iron)}
-.buy .capture__form.upd__form{flex-direction:row;flex-wrap:nowrap;gap:8px}
-.buy .capture__form.upd__form .capture__input{flex:1 1 auto;width:auto;min-height:44px;padding:10px 12px;font-size:14px}
-.upd__btn{flex:none;min-height:44px;padding:0 14px;white-space:nowrap}
-@media (max-width:420px){
-  .buy .capture__form.upd__form{flex-wrap:wrap}
-  .upd__btn{width:100%}
-}
+.buy .capture__form.upd__form{flex-direction:row;flex-wrap:wrap;gap:8px}
+.buy .capture__form.upd__form .capture__input{flex:1 1 200px;width:auto;min-height:50px;padding:10px 14px}
+.upd__btn{flex:1 0 auto;min-height:50px;padding:0 16px;white-space:nowrap}
 .sum__terms{margin:0;font-size:14px;line-height:20px;color:var(--iron)}
 .sum__tlink{
   display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-12px 0;padding:0 4px;
@@ -911,13 +971,119 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
 
 /* What you can count on: three facts on one line. */
 .trust{
-  list-style:none;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--hair-light);
-  display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;
+  order:6;list-style:none;margin:18px 0 0;padding:0;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;
 }
-.trust li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--asphalt);white-space:nowrap}
+.trust li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;line-height:18px;font-weight:500;color:var(--asphalt);text-align:center}
 .trust svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--sku-btn);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .trust a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;padding:12px 0;margin:-12px 0}
-.trust a:hover{color:var(--sku-btn)}
+
+@media (hover:hover){
+  .fl:hover{transform:translateY(-1px);box-shadow:var(--lift-2)}
+  .fl[aria-pressed="true"]:hover{box-shadow:inset 0 0 0 1px var(--sku-btn),var(--glow)}
+  .fl:hover .fl__sw img{transform:rotate(-4deg) scale(1.05)}
+  .fl--mix:hover .fl__sw img:first-child{transform:translateX(-1px) rotate(-12deg)}
+  .fl--mix:hover .fl__sw img+img{transform:translateX(1px) rotate(12deg)}
+  .buy .pack:not(.is-picked):hover{transform:translateY(-1px);box-shadow:var(--lift-2)}
+  .fl__btn:hover:not(:disabled){background:var(--asphalt);color:var(--chalk);border-color:var(--asphalt)}
+  .seg__opt:hover{color:var(--asphalt)}
+  .trust a:hover{color:var(--sku-btn)}
+}
+
+/* Labels only a screen reader needs, on a phone. */
+@media (max-width:899.98px){
+  .buy__step--flavor>.buy__k,.buy__step--pack>.buy__k{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+/* Between a phone and a laptop: a taller set, the sheet's content in one
+   readable column. */
+@media (min-width:600px) and (max-width:899.98px){
+  .stack__card.prod,.stack__item:first-child .stack__card.prod{--stage-h:clamp(420px,62svh,700px);--t:24px;--b:96px;--pad:32px;--rule:52px}
+  .buy{padding:28px max(32px,calc(50% - 300px)) 40px}
+  .fl{gap:12px;padding-right:8px}
+  .fl__sw{width:50px}
+  .fl__sw img{width:48px}
+  .fl--mix .fl__sw img{width:34px}
+  .fl__name{font-size:15px;line-height:17px}
+  .buy .pack{padding:12px 14px 13px}
+  .buy .pack .pack__pile{right:14px;top:14px}
+}
+/* A phone on its side. */
+@media (max-width:899.98px) and (max-height:480px){
+  .stack__card.prod,.stack__item:first-child .stack__card.prod{--stage-h:max(270px,calc(100svh - 40px));--t:32px;--b:74px}
+  .prod .gal__word{--W:min(93cqw,118cqh)}
+}
+
+/* From 900px: the set is the screen, the buy box a panel on it. */
+@media (min-width:900px){
+  .stack__card.prod,.stack__item:first-child .stack__card.prod{
+    --edge:clamp(10px,1.4vw,22px);--panel:clamp(384px,32vw,468px);--pad:clamp(26px,3vw,46px);
+    --stage-h:clamp(600px,calc(100svh - var(--frame)),1120px);
+    --t:34px;--b:100px;--rule:calc(var(--pad) + 10px);--mid:calc((100% - var(--panel) - var(--edge)) / 2);
+  }
+  .prod__grid{grid-template-columns:minmax(0,1fr) var(--panel);padding-right:var(--edge);align-items:start}
+  /* The panel's place depends on the screen, never on its own height, so
+     nothing moves when a fold in it opens. */
+  .buy{
+    margin:max(calc(var(--nav-h) + 22px),calc((var(--stage-h) - 780px) / 2)) 0 var(--edge);padding:24px;
+    border-radius:var(--r-ui);box-shadow:0 1px 2px rgba(12,14,16,.12),0 30px 60px -24px rgba(12,14,16,.6);
+  }
+  h1.display.buy__h{font-size:clamp(23px,1.96vw,29px);line-height:.98}
+  .buy__lede{order:0;margin-top:9px}
+  .buy__facts{order:0;margin-top:14px;padding:9px 0}
+  .buy__step,.buy__step--flavor,.buy__step--pack{margin-top:16px}
+  .fl{gap:8px;padding-right:6px}
+  .fl__sw{width:38px}
+  .fl__sw img{width:40px}
+  .fl--mix .fl__sw img{width:29px}
+  .buy .pack{padding:11px 12px 11px;row-gap:4px}
+  .buy .pack .pack__pile{right:12px;top:13px}
+  .buy .pack__amt{font-size:28px;line-height:30px}
+  .seg__opt{min-height:42px}
+  .seg--sm .seg__opt{min-height:38px}
+  .buy .capture__form.upd__form{flex-wrap:nowrap}
+  .buy .capture__form.upd__form .capture__input{flex:1 1 auto;min-height:48px;font-size:16px}
+  .upd__btn{flex:none;min-height:48px}
+  .trust{margin-top:16px;padding-top:14px;border-top:1px solid var(--hair-light)}
+}
+/* A wide, short window: the set stays as tall as the screen. */
+@media (min-width:900px) and (max-height:607.98px){
+  .stack__card.prod,.stack__item:first-child .stack__card.prod{--stage-h:max(320px,calc(100svh - var(--frame)));--t:26px;--b:88px}
+}
+/* Three flavor tiles in the narrower panel. */
+@media (min-width:900px) and (max-width:1439.98px){
+  .order:not(.is-single) .fl__sw{width:30px}
+  .order:not(.is-single) .fl__name{font-size:12.5px;line-height:14px}
+}
+/* One line where the panel has the width for it. */
+@media (min-width:1400px){
+  .trust{display:flex;justify-content:space-between;gap:8px}
+  .trust li{flex-direction:row;gap:6px;font-size:13px;text-align:left;white-space:nowrap}
+  .trust svg{width:15px;height:15px}
+}
+@media (min-width:1440px){.fl{gap:10px;padding-right:8px}.fl__sw{width:44px}.fl__sw img{width:44px}.fl__name{font-size:14px;line-height:16px}}
+@media (max-width:379.98px){
+  .order:not(.is-single) .fl__sw{width:29px}
+  .order:not(.is-single) .fl__name{font-size:12.5px}
+  .cta-bar--buy .btn{padding:0 11px;font-size:14px}
+}
+@media (max-width:359.98px){
+  .buy__facts li{font-size:11px;letter-spacing:0}
+  .order:not(.is-single) .fl{padding-left:3px}
+  .order:not(.is-single) .fl__sw{width:24px}
+  .order:not(.is-single) .fl__name{font-size:11.5px}
+  .buy .pack__amt{font-size:23px}
+  .buy__btn{font-size:16px}
+}
+/* 320px: an iPhone SE, or a small iPhone set to Larger Text. */
+@media (max-width:339.98px){
+  .order.is-single .fl{gap:8px;padding-right:4px}
+  .order.is-single .fl__sw{width:38px}
+  .order.is-single .fl__name{font-size:13px;line-height:15px}
+  .order:not(.is-single) .fl{gap:5px}
+  .order:not(.is-single) .fl__sw{width:20px}
+  .order:not(.is-single) .fl__name{font-size:10.5px;line-height:12px}
+  .buy .pack .pack__pile{display:none}
+}
 
 /* Without JS: One time picked swaps the prices and folds Subscribe away. */
 .prod:has(#o-plan-one:checked) .m-sub,.prod:has(#o-plan-one:checked) [data-was],.prod:has(#o-plan-one:checked) .order:not(.is-live) [data-plan-body]{display:none}
@@ -927,445 +1093,367 @@ h1.display.buy__h{font-size:clamp(2rem,8.4vw,2.6rem);line-height:.92;letter-spac
    and how much, the button in the accent. Slides up from under the screen. */
 .cta-bar--buy{padding:6px;gap:10px;transform:translateY(calc(100% + 40px));transition:transform 320ms var(--ease),visibility 0s linear 320ms}
 .cta-bar--buy.is-on{transform:none;transition:transform 320ms var(--ease),visibility 0s}
-.cta-bar__tin{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:calc(var(--r-ui) - 2px);background:var(--sku)}
+.cta-bar__tin{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:calc(var(--r-ui) - 2px);background-color:var(--sku)}
 .cta-bar__tin img{width:44px;height:auto}
 .cta-bar--buy .cta-bar__text{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:18px}
-.cta-bar--buy .cta-bar__text b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.cta-bar--buy .cta-bar__text b{display:flex;flex-wrap:wrap;height:18px;overflow:hidden;font-weight:600}   /* the flavor drops out where it does not fit whole: the tin beside it shows it */
+.cta-bar--buy .cta-bar__text i{font-style:normal;white-space:pre}
 .cta-bar--buy .cta-bar__text span{font-size:14px;line-height:17px;font-weight:500;color:var(--iron);overflow:hidden;text-overflow:ellipsis}
 .cta-bar--buy .btn{font-family:var(--display);font-weight:400;font-size:15px;letter-spacing:.01em;padding:0 16px}
 .cta-bar--buy{box-shadow:0 1px 2px rgba(12,14,16,.08),0 14px 34px -12px rgba(12,14,16,.4)}
-.cta-bar__tin{background-image:radial-gradient(90% 70% at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%);box-shadow:inset 0 -6px 10px -5px rgba(12,14,16,.28)}
 
-/* GOOD TO KNOW (dark): how to use it with the 25-minute timer (main.js
-   6b), and what is in one pouch. */
-.know{display:grid;gap:clamp(36px,5vw,72px)}
-h2.display.know__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spacing:-.035em}
-.know__k{margin:0 0 14px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost)}
-.know__list{margin:0;border-top:1px solid var(--hair-dark)}
-.know__list div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--hair-dark)}
-.know__list dt{font-size:16px;color:var(--frost)}
-.know__list dd{margin:0;font-family:var(--data);font-weight:500;font-size:18px;color:var(--chalk);font-variant-numeric:tabular-nums;white-space:nowrap}
-.know__more{margin:16px 0 0}
-.know__more a{
+/* THE LOWER CARDS ---------------------------------------------------------
+   HOW TO USE IT (asphalt): a photograph that runs to the card's edges and
+   fades into it, and the three steps hung on the label's ruler, which is
+   stood on end here and run through once (main.js 6b sets --p on .vt). */
+h2.display.guide__h,h2.display.one__h,h2.display.faq__h{font-size:clamp(2rem,9.4vw,3rem);line-height:.92;letter-spacing:-.035em}
+.stack__card.guide{padding:0 0 44px}
+.guide__photo{position:relative;aspect-ratio:1.14;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.guide__photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:12% 50%}
+.guide__in{position:relative;margin-top:-10px}
+.vt{--gap:26px;display:grid;grid-template-columns:86px minmax(0,1fr);row-gap:var(--gap);margin-top:28px}
+.vt__rule{
+  position:relative;grid-column:1;grid-row:1/3;margin:9px 0 calc(0px - var(--gap) - 9px) 54px;width:12px;container-type:size;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;border-left:1px solid rgba(199,205,209,.55);
+}
+.vt__rule i{display:block;flex:none;width:4px;height:1px;background:rgba(199,205,209,.55)}
+.vt__rule i:nth-child(5n+1){width:11px;background:var(--chalk)}
+.vt__fill{position:absolute;left:-2px;top:0;bottom:0;width:3px;background:var(--white);transform:scaleY(var(--p,1));transform-origin:center top}
+.vt__at{position:absolute;left:0;top:0;width:0;height:0;transform:translateY(calc(var(--p,1) * 100cqh))}
+.vt__at::before,.vt__at::after{content:'';position:absolute;border-radius:50%}
+.vt__at::before{left:-7px;top:-7px;width:13px;height:13px;background:var(--white)}
+.vt__at::after{left:-13px;top:-13px;width:25px;height:25px;box-sizing:border-box;border:1px solid var(--white);opacity:.55}
+.vt__now{position:absolute;right:20px;top:-8px;font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--white)}
+.vt__steps{display:contents;list-style:none}
+.vt__steps li{grid-column:2;min-width:0;font-weight:500;font-size:clamp(18px,1.5vw,22px);line-height:1.36;color:var(--chalk)}
+.vt__t{display:block;margin-bottom:3px;font-family:var(--data);font-weight:400;font-size:13px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost)}
+.guide__note{margin:26px 0 0;padding-top:16px;border-top:1px solid var(--hair-dark);max-width:none;font-size:16px;line-height:1.45;color:var(--frost)}
+
+/* IN ONE POUCH: the set's paper again, a pouch close enough to see the
+   cloth, and what is in it. */
+.stack__card.one{padding:0;background:var(--sku);color:var(--white);isolation:isolate}
+body.is-live .one{transition:background-color 400ms var(--ease)}
+.one__bg{position:absolute;inset:0;z-index:-1;container-type:size;--mid:56%}
+.one__bg span{position:absolute;inset:0}
+.one__in{padding-top:44px;padding-bottom:30px}
+.one__photo{display:block;width:112%;max-width:none;height:auto;margin:6px 0 -14px -5%;pointer-events:none}
+.one__list{position:relative;margin:2px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px}
+.one__list div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:5px;min-width:0;padding:13px 0 18px;border-top:1px solid rgba(255,255,255,.34)}
+.one__list dt{font-family:var(--data);font-weight:500;font-size:13px;line-height:17px;letter-spacing:.03em;text-transform:uppercase}
+.one__list dd{margin:0;font-family:var(--display);font-size:clamp(23px,7vw,40px);line-height:1;letter-spacing:-.04em;text-transform:uppercase;white-space:nowrap}
+.one__more{margin:4px 0 0}
+.one__more a{
   display:inline-flex;align-items:center;min-height:44px;
   font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
-  color:var(--chalk);text-underline-offset:4px;
+  color:var(--white);text-underline-offset:4px;
+}
+.one :focus-visible{outline-color:var(--white)}
+
+/* QUESTIONS, in three groups: the group's name beside its questions where
+   there is room, over them where there is not. */
+.has-set #faq{overflow:clip}                      /* clip, not hidden: the names stick */
+.faq__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px}
+.faq__mail{margin:0;font-size:16px;line-height:1.45;color:var(--iron)}
+.faq__mail a{color:var(--sku-btn);text-underline-offset:3px;text-decoration-thickness:1px}
+.faq__group{margin-top:36px}
+.faq__k{margin:0 0 12px;font-family:var(--display);font-weight:400;font-size:19px;line-height:1.05;letter-spacing:-.02em;text-transform:uppercase}
+#faq .faq .faq__list{margin-top:0}
+
+@media (min-width:600px){
+  .one__photo{width:99%;margin:-24px 0 -34px 6%}
+  .one__list dd{font-size:clamp(34px,5.6vw,44px)}
 }
 @media (min-width:900px){
-  .know{grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);align-items:start}
-  .know__in{padding-top:8px}
-}
-h2.display.faq__h{font-size:clamp(2rem,5.4vw,3.6rem);line-height:.92;letter-spacing:-.035em}
+  h2.display.guide__h,h2.display.one__h,h2.display.faq__h{font-size:clamp(2.2rem,3.7vw,3.8rem)}
+  .stack__card.guide{display:flex;align-items:center;min-height:clamp(600px,48vw,820px);padding:80px 0 64px}
+  .guide__photo{position:absolute;left:0;top:0;bottom:0;width:64%;aspect-ratio:auto;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
+  .guide__photo img{object-position:6% 50%}
+  .guide__in{width:auto;max-width:560px;flex:1 1 0;margin:0 clamp(32px,4.4vw,96px) 0 61%;padding:0}
+  .vt{--gap:32px;margin-top:40px}
+  .guide__note{margin-top:32px;font-size:17px}
 
-/* Phones: the numbers and the prices a size down, the trust line from
-   the left. */
-@media (max-width:479px){
-  .buy__facts li{padding-left:10px}
-  .buy__facts b{font-size:19px;line-height:22px}
-  .fl{min-height:112px;padding:12px 6px 10px;gap:8px}
-  .fl__sw{width:56px;height:56px}
-  .fl__sw img{width:56px}
-  .fl--mix .fl__sw img{top:12px;width:40px}
-  .fl__name{font-size:14px;line-height:16px}
-  .buy .pack{padding:11px 10px 12px}
-  .buy .pack__k{font-size:15px}
-  .pack__ship{font-size:13px;line-height:17px}
-  .buy .pack__amt{font-size:26px;line-height:28px}
-  .bonus{grid-template-columns:minmax(0,1fr)}
-  .trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
-  .trust li{flex-direction:column;gap:6px;text-align:center;white-space:normal;line-height:18px}
-}
-@media (max-width:359px){
-  .buy__facts li{font-size:11px;letter-spacing:.02em}
-  .fl__name{font-size:13px}
-  .buy__btn{font-size:16px}
+  .one__in{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr);grid-template-rows:auto 1fr;padding-top:clamp(64px,5.6vw,92px);padding-bottom:clamp(36px,3.4vw,56px)}
+  h2.display.one__h{max-width:5em;font-size:clamp(2.6rem,5vw,5.2rem)}
+  .one__photo{grid-column:2;grid-row:1/3;width:111%;margin:clamp(-64px,-3.4vw,-30px) 0 clamp(-60px,-3vw,-26px) -3%}
+  .one__list{grid-column:1/-1;grid-row:3;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.5fr);column-gap:0}
+  .one__list div{padding:16px 12px 18px 18px;border-left:1px solid rgba(255,255,255,.34)}
+  .one__list div:first-child{padding-left:0;border-left:0}
+  .one__list dd{font-size:clamp(26px,3.1vw,48px)}
+  .one__more{grid-column:1;grid-row:2;margin-top:18px}
+
+  #faq>.wrap.faq{display:block}
+  .faq__group{display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr);column-gap:clamp(40px,6vw,96px);align-items:start;margin-top:64px}
+  .faq__group+.faq__group{margin-top:72px}
+  .faq__k{position:sticky;top:calc(var(--nav-h) + 28px);margin:0;padding-top:19px;font-size:clamp(20px,1.8vw,27px)}
 }
 
 
 /* 17g THE GALLERY ==========================================================
-   shop.html; main.js 13f. A stage filled with the flavor color, six frames
-   in a horizontal scroll-snap strip (a native swipe on a phone, and it
-   works with no JS), and under it the 25-minute ruler that moves between
-   them: the brand's 06 Split, at one tick a minute, with a mark every five
-   minutes for each frame.
+   shop.html; main.js 13f. Six frames on the brand's 25-minute ruler, on the
+   set (17f). This section is the whole of it without 3D: a horizontal
+   scroll-snap strip (a native swipe on a phone, and it works with no JS),
+   and along the foot of the set the ruler that moves between the frames, at
+   one tick a minute with a mark every five.
 
-   The stage is the sheet's 18px corner. Frames 2 to 6 are cards inset 10px
-   in it, so the flavor shows round every frame, at 18 - 10 = 8px: the one
-   UI corner, and the curves stay parallel. Each slide is a size container
-   the size of its card; a photo inside is a square that covers the card
-   (--s), and every leader and callout is a percentage of that square,
-   measured on the footage.
+   Every frame is as large as the set. What it shows keeps to the frame:
+   --t from the top and --b from the bottom, clear of the nav and the ruler
+   (.gal__frame is that box; the 3D camera composes in it too).
 
-   The ruler: --p (0 to 1, the strip's scroll position, from 13f) scales
-   the fill and moves the playhead (translateX in container units of the
-   bar). --g is the ghost playhead under a mouse. While scrubbing or
-   dragging (.is-scrub) snapping is off; 13f settles on the nearest frame
-   when the pointer lets go.
+   The ruler: --p (0 to 1, from 13f) scales the fill and moves the playhead
+   (translateX in container units of the bar), which carries the time.
+   While scrubbing or dragging
+   (.is-scrub) snapping is off; 13f settles on the nearest frame when the
+   pointer lets go.
    ========================================================================== */
-.gal{--bezel:10px;min-width:0}
-.gal__stage{
-  position:relative;aspect-ratio:1/1;
-  background:var(--sku);color:var(--sku-ink);
-  border-radius:var(--r-card);overflow:hidden;
-}
-@media (min-width:600px){.gal__stage{aspect-ratio:5/4}}
-/* The studio light over every color the stage takes (the fill, and 17h's
-   asphalt and split layers under it): a soft spot high in the middle, the
-   floor falling away to asphalt, a faint vignette and a fine grain against
-   banding. White and asphalt at alpha only (17f, LIGHT). It sits under the
-   frames and the canvas, so the poster and the live tin take the same light. */
-.gal__stage::before{
-  content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;
-  background:
-    radial-gradient(72% 56% at 50% 30%,rgba(255,255,255,.2),rgba(255,255,255,0) 72%),
-    linear-gradient(180deg,rgba(12,14,16,0) 58%,rgba(12,14,16,.08)),
-    radial-gradient(135% 100% at 50% 40%,rgba(12,14,16,0) 60%,rgba(12,14,16,.07)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-/* From 900px the stage is as tall as the buy box beside it, less the
-   ruler (13f sets --stage-h on load and when the width changes), so the
-   two columns end level. */
-@media (min-width:900px){
-  .gal__stage{aspect-ratio:auto;height:var(--stage-h,min(calc(100svh - var(--nav-h) - 170px),760px));min-height:440px}
-}
+.gal__stage{position:absolute;inset:0;overflow:hidden;container-type:size;transform-origin:50% var(--t)}
+.gal__frame{position:absolute;inset:var(--t) 0 var(--b);visibility:hidden;pointer-events:none}
 .gal__track{
-  position:relative;z-index:2;display:flex;height:100%;
+  position:absolute;inset:0;z-index:2;display:flex;
   overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
-  scroll-snap-type:x mandatory;scroll-behavior:smooth;
-  scrollbar-width:none;
-  border-radius:inherit;
+  scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;
 }
 .gal__track::-webkit-scrollbar{display:none}
-.gal__track:focus-visible{outline:2px solid var(--white);outline-offset:-4px;box-shadow:inset 0 0 0 4px var(--asphalt)}
+.gal__track:focus-visible{outline:2px solid var(--white);outline-offset:-5px;border-radius:var(--r-card)}
 .gal.is-scrub .gal__track{scroll-snap-type:none;scroll-behavior:auto}
 @media (pointer:fine){.gal__track{cursor:grab}.gal.is-drag .gal__track{cursor:grabbing}}
 .gal.is-drag .gal__track *{pointer-events:none}
-.gal__track img{-webkit-user-drag:none;user-select:none}
-/* The slide is the size container: its content box is the card, so a
-   card's own padding can be in cq units too. */
-.gal__slide{position:relative;flex:0 0 100%;height:100%;margin:0;padding:var(--bezel);scroll-snap-align:start;scroll-snap-stop:always;container-type:size}
-.gal__card{position:relative;height:100%;border-radius:var(--r-ui);overflow:hidden}
-.gal__sq{--s:max(100cqw,100cqh);position:absolute;width:var(--s);height:var(--s);left:calc((100cqw - var(--s)) / 2);top:calc((100cqh - var(--s)) / 2)}
-.gal__photo,.gal__run{position:absolute;inset:0;width:100%;height:100%;display:block}
-.gal__run{opacity:0;transition:opacity 160ms linear}
-.gal__run.is-on{opacity:1}
+.gal__track img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.gal__slide{position:relative;flex:0 0 100%;height:100%;margin:0;scroll-snap-align:start;scroll-snap-stop:always;container-type:size;overflow:hidden}
 
-/* The timecode: where the playhead is, and the frame's name. A caption
-   line under the stage on a phone, where the frames have no room to spare;
-   a chalk pill on the stage's top left from 600px. */
-.gal__tc{
-  display:flex;align-items:center;gap:8px;margin:12px 0 0;pointer-events:none;
-  font-family:var(--data);font-weight:500;font-size:13px;line-height:18px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;color:var(--asphalt);
+/* The flavor's name, as large as the set, behind the tin: both lines set to
+   the same width (--em is each word's own width in the font, shop.html). */
+.gal__word{
+  --W:min(93cqw,150cqh);
+  position:absolute;z-index:0;inset:var(--t) 0 var(--b);margin:0;max-width:none;display:grid;place-items:center;pointer-events:none;user-select:none;-webkit-user-select:none;
+  font-family:var(--display);letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;color:var(--white);
+  opacity:calc(var(--w,1) * .13);
 }
-@media (min-width:600px){
-  .gal__tc{position:absolute;z-index:3;top:14px;left:14px;margin:0;height:30px;padding:0 12px;background:var(--chalk);border-radius:999px;box-shadow:0 1px 2px rgba(12,14,16,.12),0 6px 16px -6px rgba(12,14,16,.3)}
-}
-.gal__clk{font-variant-numeric:tabular-nums;color:var(--sku-btn)}
-.gal__clk::after{content:'';display:inline-block;width:1px;height:12px;margin-left:8px;vertical-align:-1px;background:var(--hair-light)}
+.gal__word span{grid-area:1/1;display:grid;justify-items:start}
+.gal__word i{display:block;font-style:normal;font-size:calc(var(--W) / var(--em));line-height:.75;margin-left:-.02em}
+html:not(.js) .gal__word{display:none}
 
-/* 1 THE TIN, straight on the flavor fill. The two tins share the spot and
-   trade places when the flavor changes: the old one lifts and turns away,
-   the new one settles in.
+/* 1 THE TIN. The two tins share the spot and trade places when the flavor
+   changes: the old one lifts and turns away, the new one settles in.
 
    The tins are the posters, the 3D stage's own first frame (tools/3d
-   posters.mjs: a square, the kit's hero framing at --g3-fit 1). They are
-   placed by the camera's rule: the stage's shorter side shows the kit's
-   framing times --g3-fit, and the tin's centre sits --g3-x / --g3-y of
-   that side from the stage's centre (+ right, + down). The 3D stage reads
-   the same three numbers (stage.js readFrame), so it takes over on the
-   same pixels. Under the tin, the floor shadow the stage draws (stage.js
-   shadow): 0.9 of the tin's 84 mm width, on a floor 42.7 mm under its
-   centre, in a framing of 88 mm; a soft penumbra and, over it, a darker
-   core 60% as wide and 50% as tall, both at the hero's strength (.75). */
-.gal__slide--tin{padding:0}
+   posters.mjs: a square, 88 mm across at --g3-fit 1). They are placed by
+   the camera's rule: the frame's shorter side (--side) shows 88 mm times
+   --g3-fit, and the tin's centre sits --g3-x / --g3-y of that side from the
+   frame's centre (+ right, + down). The 3D stage reads the same three
+   numbers (stage.js readFrame), so it takes over on the same pixels. Under
+   the tin, the shadow the stage draws (stage.js shadow, FLOAT and FLOOR) on
+   a floor 8 mm under the floating tin: 92.9 x 15.8 mm, 44.8 mm under its
+   centre, .30 dark in the middle and falling off as (1 - r^2)^3. */
 .gal__tins{
-  --g3-fit:1.16;--g3-x:.03;--g3-y:-.045;
-  --g3-w:calc(100cqmin / var(--g3-fit));
+  --g3-fit:.94;--g3-x:.012;--g3-y:-.022;
+  --side:min(100cqw,100cqh - var(--t) - var(--b));
+  --g3-w:calc(var(--side) / var(--g3-fit));
   position:absolute;width:var(--g3-w);height:var(--g3-w);
-  left:calc(50cqw + var(--g3-x) * 100cqmin - var(--g3-w) / 2);
-  top:calc(50cqh + var(--g3-y) * 100cqmin - var(--g3-w) / 2);
+  left:calc(50cqw + var(--g3-x) * var(--side) - var(--g3-w) / 2);
+  top:calc(var(--t) + (100cqh - var(--t) - var(--b)) / 2 + var(--g3-y) * var(--side) - var(--g3-w) / 2);
 }
-@container (max-height:320px){.gal__tins{--g3-fit:1.26;--g3-y:-.07}}
+@media (min-width:900px){.gal__tins{--g3-fit:.98}}
 .gal__tins::before{
   content:'';position:absolute;pointer-events:none;
-  left:7.05%;top:89.9%;width:85.9%;height:17.2%;
-  background:
-    radial-gradient(closest-side,rgba(0,0,0,.3255),rgba(0,0,0,.1365) 50%,rgba(0,0,0,0)) center/60% 50% no-repeat,
-    radial-gradient(closest-side,rgba(0,0,0,.375),rgba(0,0,0,.15) 45%,rgba(0,0,0,0));
+  left:-2.79%;top:91.98%;width:105.58%;height:17.95%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.3),rgba(0,0,0,.291) 10%,rgba(0,0,0,.265) 20%,rgba(0,0,0,.226) 30%,rgba(0,0,0,.178) 40%,rgba(0,0,0,.127) 50%,rgba(0,0,0,.079) 60%,rgba(0,0,0,.04) 70%,rgba(0,0,0,.014) 80%,rgba(0,0,0,.002) 90%,rgba(0,0,0,0));
 }
-.gal__tin{
-  position:absolute;inset:0;width:100%;height:100%;
-  transition:opacity 380ms var(--ease),transform 620ms var(--ease);
-}
+.gal__tin{position:absolute;inset:0;width:100%;height:100%;transition:opacity 380ms var(--ease),transform 620ms var(--ease)}
 body[data-sku="mint"] .gal__tin--cherry,body[data-sku="cherry"] .gal__tin--mint{opacity:0;transform:translateY(-6%) rotate(-12deg) scale(.88)}
-.gal__name{
-  position:absolute;left:clamp(16px,4%,28px);bottom:clamp(14px,4%,26px);margin:0;
-  font-family:var(--display);font-size:clamp(1.6rem,4.4vw,3.2rem);line-height:.9;letter-spacing:-.04em;text-transform:uppercase;color:var(--sku-ink);
+
+/* 2, 3 THE STILLS: the 3D stage's own frames (posters.mjs), a square the
+   size of the frame's shorter side. Hidden, and so never fetched, while the
+   stage is on its way (13f sets .is-strip when it is not). */
+.gal__still{
+  position:absolute;--side:min(100cqw,100cqh - var(--t) - var(--b));width:var(--side);height:var(--side);max-width:none;
+  left:calc((100cqw - var(--side)) / 2);top:calc(var(--t) + (100cqh - var(--t) - var(--b) - var(--side)) / 2);
+}
+.js .gal:not(.is-strip) .gal__still{display:none}
+@container (max-width:519.98px){#g-open .gal__still{transform:translateX(12%)}}   /* room for the number, as the camera leaves it */
+
+/* The words over a frame: one large number at the foot of it, on the left,
+   and what it counts. */
+.cap{
+  position:absolute;left:var(--pad);bottom:calc(var(--b) + 6px);margin:0;max-width:min(230px,40cqw);
+  display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;color:var(--white);
+}
+.cap__n{font-family:var(--display);font-weight:400;font-size:clamp(66px,min(15cqw,24cqh),150px);line-height:.76;letter-spacing:-.065em;margin-left:-.03em}
+.cap__k{margin-top:12px;font-family:var(--display);font-size:clamp(15px,2cqw,21px);line-height:1.05;letter-spacing:-.02em;text-transform:uppercase}
+.cap__t{margin-top:7px;font-size:clamp(14px,1.6cqw,16px);line-height:1.35;font-weight:500;color:rgba(255,255,255,.86)}
+.cap__t:empty{display:none}
+/* On a phone the picture has the room: the number and its unit. */
+@container (max-width:519.98px){
+  .cap{max-width:124px}
+  .cap__k{font-size:14px;margin-top:9px}
+  .cap__t{font-size:13px;line-height:17px;margin-top:5px}
+  .cap--box .cap__t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 }
 
-/* Captions on a photo: a chalk strip across the foot of the card. */
-.gal__cap{
-  position:absolute;left:10px;right:10px;bottom:10px;margin:0;
-  padding:9px 12px;background:var(--chalk);color:var(--iron);border-radius:calc(var(--r-ui) - 4px);
-  font-size:15px;line-height:20px;font-weight:500;
-}
-.gal__cap b{color:var(--asphalt);font-weight:600}
-.gal__card--studio{background:var(--white)}
-
-/* 3 ONE POUCH: the reel's leaders and callouts (18c), drawn on the last
-   frame. Mint inks in asphalt on its pale blue and marks in its deep blue;
-   cherry inks in cherry on its pale pink (about 11:1). */
-.gal__card--pouch{--call-ink:var(--asphalt);--call-mark:var(--mint-deep)}
-body[data-sku="cherry"] .gal__card--pouch{--call-ink:var(--cherry);--call-mark:var(--cherry)}
-.gal__lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.gal__lines path{fill:none;stroke:var(--call-mark);stroke-width:.25;vector-effect:none}
-.gal__lines circle{fill:var(--call-mark)}
-.gal__calls{position:absolute;inset:0;margin:0;padding:0;list-style:none;color:var(--call-ink)}
+/* 3 ONE POUCH: four numbers round it. */
+.gal__leads{display:none}
+.gal__calls{position:absolute;inset:0;margin:0;padding:0;list-style:none}
 .gal__call{
-  position:absolute;display:flex;flex-direction:column;gap:2px;
-  font-family:var(--data);font-weight:500;font-size:clamp(13px,2.1cqw,15px);line-height:1.1;letter-spacing:.04em;text-transform:uppercase;
+  position:absolute;display:flex;flex-direction:column;gap:5px;
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:1.1;letter-spacing:.05em;text-transform:uppercase;color:var(--white);
 }
-.gal__call b{font-family:var(--display);font-weight:400;font-size:clamp(1.1rem,4cqw,1.9rem);letter-spacing:-.02em;line-height:1}
-.gal__call--tl,.gal__call--bl{left:6%}
-.gal__call--tr,.gal__call--br{right:6%;align-items:flex-end;text-align:right}
-.gal__call--tl,.gal__call--tr{bottom:calc(74% + .45em)}
-.gal__call--bl,.gal__call--br{top:calc(72% + .45em)}
+.gal__call b{font-family:var(--display);font-weight:400;font-size:clamp(25px,4.4cqw,46px);line-height:.9;letter-spacing:-.045em}
+.gal__call--tl,.gal__call--bl{left:var(--pad)}
+.gal__call--tr,.gal__call--br{right:var(--pad);align-items:flex-end;text-align:right}
+.gal__call--tl,.gal__call--tr{top:calc(var(--t) + max(62px,10cqh))}
+.gal__call--bl,.gal__call--br{bottom:calc(var(--b) + max(10px,4cqh))}
 
-/* 4 UNDER YOUR LIP: the 25:00 clock over the brand ruler, then three steps. */
-.gal__card--dark{background:var(--asphalt);color:var(--chalk)}
-.gal__use{display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(16px,9cqh,72px) clamp(16px,5cqw,32px) clamp(14px,4cqh,28px)}
-.gal__clock{margin:auto 0 0;font-family:var(--data);font-weight:500;font-size:clamp(3rem,25cqw,10.5rem);line-height:.82;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--chalk)}
-.gal__window{margin:clamp(12px,3.4cqh,24px) 0 0}
-.gal__window .split__fill{height:3px;bottom:-2px;background:var(--chalk)}
-.gal__steps{list-style:none;margin:clamp(10px,3cqh,18px) 0 0;padding:0;display:grid;gap:0}
-.gal__steps li{display:grid;grid-template-columns:minmax(92px,28%) 1fr;gap:10px;padding:clamp(6px,1.6cqh,10px) 0;border-top:1px solid var(--hair-dark);font-size:clamp(14px,2.4cqw,17px);line-height:1.35}
-.gal__steps b{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost);padding-top:2px}
-.gal__fine{margin:clamp(8px,2cqh,14px) 0 0;font-size:14px;line-height:1.4;color:var(--frost)}
-@container (max-height:300px){
-  .gal__window{display:none}
-  .gal__steps li{padding:4px 0}
-  .gal__fine{display:none}
+/* 4 UNDER YOUR LIP: the clock, then three steps on its own time. */
+html:not(.js) .gal__slide--use{background:var(--asphalt)}   /* with JS the set turns dark under it */
+.gal__use{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--b) + 8px);color:var(--chalk)}
+.gal__clock{margin:0 0 0 -.05em;max-width:none;font-family:var(--data);font-weight:500;font-size:clamp(72px,min(25cqw,34cqh),232px);line-height:.8;letter-spacing:-.075em;font-variant-numeric:tabular-nums}
+.gal__steps{list-style:none;margin:clamp(14px,4cqh,30px) 0 0;padding:0;display:grid;grid-template-columns:.8fr 1fr 1.3fr;gap:0 28px}
+.gal__steps li{padding-top:12px;border-top:1px solid var(--hair-dark);font-size:clamp(15px,1.8cqw,17px);line-height:1.35}
+.gal__steps b{display:block;margin-bottom:5px;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost)}
+.gal__fine{margin:16px 0 0;font-size:14px;line-height:1.4;color:var(--frost)}
+@container (max-width:519.98px){
+  .gal__steps{grid-template-columns:minmax(0,1fr)}
+  .gal__steps li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;padding:6px 0;font-size:14px;line-height:18px}
+  .gal__steps b{margin:0;line-height:18px;letter-spacing:.02em}
+  .gal__fine{margin-top:4px;font-size:13px;line-height:17px}
 }
+@container (max-height:400px){.gal__fine{display:none}}
+@container (max-height:330px){.gal__clock{font-size:52px}}
 
-/* 5 YOUR BOX: the visitor's own tins, from the buy box. */
-.gal__card--white{background:var(--white);color:var(--asphalt)}
-.gal__box{display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,10cqh,72px) clamp(16px,5cqw,36px) clamp(14px,5cqh,32px)}
-.gal__panel{display:contents}
-.gal__box .gal__k{order:-1}
-.gal__k{margin:0;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--sku-btn)}
-.gal__boxtins{display:flex;align-items:flex-end;min-height:clamp(64px,26cqh,170px);margin:clamp(10px,3cqh,22px) 0 0;padding-left:clamp(12px,3.1cqw,24px)}
-/* The tins are the posters: square, the tin 84% of their width, so each
-   is drawn 1/.84 as wide and overlaps by its own margins as well. */
-/* Six tins, the plus and the overlaps come to about 88cqw: the row fits the card. */
-.gal__boxtins img{width:clamp(52px,16.5cqw,140px);height:auto;margin-left:calc(clamp(17px,4.8cqw,40px) * -1)}
-.gal__plus{align-self:center;margin:0 clamp(8px,2cqw,16px) 0 clamp(14px,3cqw,24px);font-family:var(--display);font-size:clamp(20px,4cqw,32px);line-height:1;color:var(--iron)}
+/* 5 YOUR BOX: the visitor's own tins, from the buy box: one large, three in
+   a row, five as three and two, the free one last. Each poster is a square
+   with the tin 84% of it, so they overlap by more than their margins.
+   data-n is the number of tins, "5+" with a free one (13f). */
+.gal__boxtins{
+  --tw:min(62cqh,78cqw);
+  position:absolute;left:0;right:0;top:var(--t);bottom:calc(var(--b) + 21cqh);
+  display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;
+  width:calc(var(--tw) * 2.3);max-width:100%;margin:0 auto;padding-left:calc(var(--tw) * .4);
+}
+.gal__boxtins[data-n="3"]{--tw:min(50cqh,(100cqw - 2 * var(--pad)) / 2.2)}
+.gal__boxtins[data-n="5"]{--tw:min(34cqh,(100cqw - 2 * var(--pad)) / 2.2)}
+.gal__boxtins[data-n="5+"]{--tw:min(34cqh,(100cqw - 2 * var(--pad) - 40px) / 2.4);width:calc(var(--tw) * 2.42 + 40px)}
+.gal__boxtins img{flex:none;width:var(--tw);max-width:none;height:auto;margin:calc(var(--tw) * -.14) 0 calc(var(--tw) * -.14) calc(var(--tw) * -.4)}
+@container (min-width:520px){.gal__boxtins{bottom:calc(var(--b) + 5cqh)}}
+.gal__plus{align-self:center;margin:0 5px 0 0;font-family:var(--display);font-size:clamp(20px,4cqw,32px);line-height:1;color:var(--white)}
 .gal__bonus{position:relative;display:inline-block;flex:none}
-.gal__boxtins .gal__bonus img{margin-left:0}
+.gal__boxtins .gal__bonus img{margin-left:0;width:calc(var(--tw) * .78)}
 .gal__chip{
-  position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;
-  font-family:var(--data);font-weight:500;font-size:13px;line-height:22px;letter-spacing:.05em;text-transform:uppercase;
-  padding:0 8px;border-radius:999px;background:var(--sku-btn);color:var(--sku-btn-ink);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px -4px rgba(12,14,16,.4);
-}
-.gal__boxline{margin:clamp(16px,4cqh,26px) 0 0;font-family:var(--display);font-size:clamp(1rem,3.4cqw,1.5rem);line-height:1.1;letter-spacing:-.02em;text-transform:uppercase;max-width:none}
-.gal__nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:clamp(12px,3.4cqh,24px) 0 0;border-top:1px solid var(--hair-light)}
-.gal__nums div{padding:10px 0 0}
-.gal__nums div+div{padding-left:12px;border-left:1px solid var(--hair-light)}
-.gal__nums dt{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron)}
-.gal__nums dd{margin:4px 0 0;font-family:var(--data);font-weight:500;font-size:clamp(1.2rem,4.4cqw,2.2rem);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-
-@container (max-height:300px){
-  .gal__boxtins{min-height:0;margin-top:8px}
-  .gal__boxtins img{width:clamp(48px,16.7cqw,114px);margin-left:calc(clamp(16px,4.8cqw,34px) * -1)}
-  .gal__boxline{margin-top:14px;font-size:14px}
-  .gal__nums{margin-top:10px}
-  .gal__nums div{padding-top:6px}
-  .gal__nums dd{font-size:18px}
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;
+  font-family:var(--data);font-weight:500;font-size:13px;line-height:24px;letter-spacing:.04em;text-transform:uppercase;
+  padding:0 10px;border-radius:999px;background:var(--white);color:var(--sku-btn);
 }
 
-/* 6 TWO FLAVORS: the stage split in half, each in its own color, each with
-   a button that picks it. The flavor already chosen shows pressed. */
-.gal__both{display:grid;grid-template-columns:1fr 1fr}
-.gal__half{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;padding:clamp(14px,4cqw,28px)}
-/* White on the deep blue (11.45:1), chalk on cherry (9.43:1). */
-.gal__half--mint{background:var(--mint-panel);color:var(--white)}
-.gal__half--cherry{background:var(--cherry);color:var(--chalk)}
-.gal__half img{position:absolute;left:50%;top:10%;width:auto;height:46%;transform:translateX(-50%) rotate(-6deg);transition:transform 420ms var(--ease)}
-.gal__half--cherry img{transform:translateX(-50%) rotate(6deg)}
-.gal__half:hover img{transform:translateX(-50%) rotate(0) scale(1.04)}
-.gal__half p{margin:0;font-size:clamp(14px,2.4cqw,17px);line-height:1.3}
-.gal__half p b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(1.2rem,4.8cqw,2.4rem);line-height:.9;letter-spacing:-.035em;text-transform:uppercase}
+/* 6 TWO FLAVORS: the set in half, each in its own color, each with a button
+   that picks it. The flavor already chosen shows pressed. White on the deep
+   blue 11.45:1, on cherry 11.3:1. */
+.gal__slide--both{display:grid;grid-template-columns:1fr 1fr}
+.gal__half{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 12px calc(var(--b) + 10px);text-align:center;color:var(--white)}
+html:not(.js) .gal__half--mint{background:var(--mint-panel)}
+html:not(.js) .gal__half--cherry{background:var(--cherry)}
+.gal__half img{position:absolute;left:50%;top:calc(var(--t) + 10cqh);width:min(44cqw,40cqh);max-width:none;height:auto;transform:translateX(-50%)}
+.gal__half p{margin:0;font-size:clamp(14px,1.8cqw,17px);line-height:1.3;font-weight:500}
+.gal__half p b{display:block;margin-bottom:6px;font-family:var(--display);font-weight:400;font-size:clamp(19px,4cqw,40px);line-height:.92;letter-spacing:-.04em;text-transform:uppercase}
 .gal__pick{
-  min-height:44px;padding:0 14px;border-radius:var(--r-ui);cursor:pointer;
-  background:var(--chalk);color:var(--asphalt);border:1px solid var(--chalk);
+  min-height:44px;padding:0 20px;border-radius:var(--r-ui);cursor:pointer;
+  background:var(--white);color:var(--asphalt);border:1px solid var(--white);
   font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 18px -8px rgba(12,14,16,.6);
-  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease),box-shadow 160ms var(--ease);
+  transition:background-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease);
 }
-.gal__pick:hover{background:var(--white);color:var(--asphalt);border-color:var(--white)}
-.gal__pick[aria-pressed="true"]{background:transparent;color:inherit;border-color:currentColor;box-shadow:none}
-.gal__pick[aria-pressed="true"]::before{content:'✓ ';}
+.gal__pick:hover{background:var(--asphalt);color:var(--chalk);border-color:var(--asphalt)}
+.gal__pick[aria-pressed="true"]{background:transparent;color:inherit;border-color:rgba(255,255,255,.7)}
+.gal__pick[aria-pressed="true"]::before{content:'✓ '}
 .gal__pick:active{transform:scale(.97);transition-duration:60ms}
-.gal__same{
-  position:absolute;left:50%;top:clamp(12px,4cqh,20px);transform:translateX(-50%);margin:0;white-space:nowrap;
-  padding:0 12px;line-height:30px;border-radius:999px;background:var(--chalk);color:var(--asphalt);
-  font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
-  box-shadow:0 1px 2px rgba(12,14,16,.12),0 6px 16px -6px rgba(12,14,16,.3);
-}
-/* From 600px the timecode pill sits on the stage's top left: on a stage
-   too narrow for both, this one drops under it. */
-@media (min-width:600px){@container (max-width:600px){.gal__same{top:52px}}}
-@container (max-width:420px){
-  .gal__same{top:10px}
-  .gal__half{gap:8px;padding:12px}
-  .gal__half img{top:19%;height:30%}
-  .gal__half p{font-size:14px}
-  .gal__pick{padding:0 12px}
+.gal__pick:focus-visible{outline-color:var(--white)}
+@container (max-width:519.98px){
+  .gal__half{gap:10px;padding-left:8px;padding-right:8px}
   .gal__pick-n{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 
-/* THE RULER. A 44px hit strip; the hairline near its foot with a tick a
-   minute (taller every five), the fill along it, and the playhead. */
-/* Inset by half a label, so every mark centres under its own tick. */
-.tl{margin-top:6px;padding:0 22px;--p:0;--g:0}
-@media (min-width:600px){.tl{margin-top:14px}}
-.tl__bar{
-  position:relative;height:44px;cursor:pointer;touch-action:pan-y;
-  container-type:inline-size;user-select:none;-webkit-user-select:none;
-}
-.tl__ticks{position:absolute;left:0;right:0;bottom:12px;height:11px;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--iron)}
-.tl__ticks i{display:block;width:1px;height:4px;background:var(--iron);flex:none}
-.tl__ticks i:nth-child(5n+1){height:11px;background:var(--asphalt)}
-.tl__fill{position:absolute;left:0;right:0;bottom:11px;height:3px;background:var(--sku-btn);transform:scaleX(var(--p));transform-origin:left center}
-.tl__head,.tl__ghost{position:absolute;left:0;top:0;bottom:0;width:0;pointer-events:none}
+/* THE RULER, along the foot of the set. The bar is a 44px strip to press
+   and drag: the hairline near its foot with a tick a minute (taller every
+   five), the fill along it, the playhead with the time over it. Under it
+   the frames' names, each centred on its own tick, so the ends are inset by
+   half a name. */
+.tl{position:absolute;z-index:3;left:var(--rule);right:var(--rule);bottom:22px;--p:0;color:var(--white)}
+.tl__bar{position:relative;height:40px;cursor:pointer;touch-action:pan-y;container-type:inline-size;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.tl__ticks{position:absolute;left:0;right:0;bottom:5px;height:10px;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid rgba(255,255,255,.6)}
+.tl__ticks i{display:block;width:1px;height:4px;background:rgba(255,255,255,.6);flex:none}
+.tl__ticks i:nth-child(5n+1){height:10px;background:var(--white)}
+.tl__fill{position:absolute;left:0;right:0;bottom:4px;height:3px;background:var(--white);transform:scaleX(var(--p));transform-origin:left center}
+.tl__head{position:absolute;left:0;top:0;bottom:0;width:0;pointer-events:none}
 .tl__head{transform:translateX(calc(var(--p) * 100cqw))}
-.tl__head::before{content:'';position:absolute;left:-1px;top:6px;bottom:12px;width:2px;background:var(--sku-btn)}
-.tl__knob{position:absolute;left:-8px;bottom:5px;width:16px;height:16px;border-radius:50%;background:var(--sku-btn);border:3px solid var(--chalk);transition:transform 160ms var(--ease)}
-.tl__bar:hover .tl__knob,.gal.is-scrub .tl__knob{transform:scale(1.25)}
-.tl__ghost{transform:translateX(calc(var(--g) * 100cqw));opacity:0;transition:opacity 160ms var(--ease)}
-.tl__ghost::before{content:'';position:absolute;left:0;top:14px;bottom:12px;width:1px;background:var(--iron)}
-.tl__ghost span{
-  position:absolute;bottom:34px;left:0;transform:translateX(-50%);white-space:nowrap;
-  padding:0 6px;line-height:20px;border-radius:999px;background:var(--asphalt);color:var(--chalk);
-  font-family:var(--data);font-size:13px;letter-spacing:.04em;font-variant-numeric:tabular-nums;
-}
-.tl.is-hover .tl__ghost{opacity:1}
-
-.tl__marks{position:relative;height:44px;margin-top:-6px}
+.tl__knob{position:absolute;left:-7px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:var(--white);transition:transform 160ms var(--ease)}
+.tl__knob::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--white);opacity:.55}
+.tl__bar:hover .tl__knob,.gal.is-scrub .tl__knob{transform:scale(1.2)}
+.tl__now{position:absolute;bottom:21px;left:0;transform:translateX(-50%);font-family:var(--data);font-weight:500;font-size:13px;line-height:16px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.tl__marks{position:relative;height:34px}
 .tl__mark{
   position:absolute;top:0;left:calc(var(--at) * 100%);transform:translateX(-50%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 2px;
-  font-family:var(--data);font-size:13px;line-height:16px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:var(--iron);white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;min-width:44px;height:36px;padding:0 4px;
+  font-family:var(--data);font-size:13px;line-height:16px;letter-spacing:.02em;text-transform:uppercase;text-decoration:none;white-space:nowrap;
+  color:rgba(255,255,255,.72);transition:color 160ms var(--ease);-webkit-tap-highlight-color:transparent;
 }
-.tl__t{font-variant-numeric:tabular-nums}
-.tl__n{color:var(--iron)}
-.tl__mark:hover,.tl__mark:hover .tl__n{color:var(--asphalt)}
-.tl__mark.is-on,.tl__mark[aria-current="true"]{color:var(--sku-btn)}
-.tl__mark.is-on .tl__n,.tl__mark[aria-current="true"] .tl__n{color:var(--asphalt)}
-@media (max-width:479px){
-  .tl__n{display:none}
-  .tl__marks{height:34px}
+.tl__mark::after{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-10px}   /* a 50px target */
+.tl__mark:hover,.tl__mark.is-on,.tl__mark[aria-current="true"]{color:var(--white)}
+.tl__mark.is-on,.tl__mark[aria-current="true"]{font-weight:500}
+.tl__mark:focus-visible{outline-color:var(--white)}
+@media (min-width:900px){
+  .tl{bottom:18px}
+  .tl__bar{height:44px}
+  .tl__mark{letter-spacing:.05em}
 }
+@media (max-width:359.98px){.tl__mark{font-size:12px;letter-spacing:0}}
 
 /* 17h THE 3D STAGE ==========================================================
    shop.html; main.js 13f; tools/3d. Where WebGL2 runs, 13f mounts the real
-   tin in .gal__gl and sets .is-3d once its first frame is drawn. Then:
+   tin in .gal__gl and sets .is-3d once its first frame is drawn. Then the
+   layers are, back to front: the set (17f), the flavor's name, the canvas
+   (transparent, so the page owns the color), and the track, whose frames
+   are now only words: stacked in place, each at --o by its distance from
+   the playhead, hidden when 0.
 
-   - Layers, back to front: the flavor fill (the stage), .gal__bg (asphalt
-     at 15:00 by --dk, mint | cherry opening from the middle at 25:00 by
-     --sp), the canvas (transparent, so the page owns the color), and the
-     track, whose frames are now the words over the tin: stacked in place,
-     each at --o by its distance from the playhead, hidden when 0.
-   - The frames lose their cards and pictures; the tin is the picture. The
-     track lets the pointer through to the canvas (drag turns the tin, a tap
-     moves on) except on its buttons.
-   - A cut (13f) dips the canvas and the words to 0 for 160ms.
-   - Words on the fill: white on the deep blue (11.45:1), chalk on cherry
-     (9.43:1).
-   Without .is-3d none of this applies and 17g is the whole gallery.
+   The track lets the pointer through to the canvas (a drag turns the tin; a
+   click with a mouse moves on) except on its buttons. A cut (13f) dips the
+   canvas and the words to 0 for 160ms. Without .is-3d none of this applies
+   and 17g is the whole gallery.
    ========================================================================== */
-.gal__bg{display:none;position:absolute;inset:0;pointer-events:none}
-.gal__dark,.gal__split{position:absolute;inset:0}
-.gal__dark{background:var(--asphalt);opacity:var(--dk,0)}
-.gal__split{background:linear-gradient(90deg,var(--mint-panel) 50%,var(--cherry) 50%);clip-path:inset(0 calc(50% - var(--sp,0) * 50%))}
-.gal__gl{position:absolute;inset:0;visibility:hidden}
-.gal__canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-.gal__ride,.gal__leads{display:none}
-
-.gal.is-3d{--call-ink:var(--white);--call-mark:var(--white)}
-body[data-sku="cherry"] .gal.is-3d{--call-ink:var(--chalk);--call-mark:var(--chalk)}
-.gal.is-3d .gal__bg{display:block;z-index:0}
-.gal.is-3d .gal__gl{visibility:visible;z-index:1}
-.gal.is-3d .gal__track{position:relative;z-index:2;overflow:hidden;scroll-snap-type:none;pointer-events:none;cursor:auto}
+.gal__gl{position:absolute;inset:0;z-index:1;visibility:hidden}
+.gal__canvas{position:absolute;left:0;top:0;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.gal__ride{display:none}
+.gal.is-3d .gal__gl{visibility:visible}
+.gal.is-3d .gal__track{overflow:hidden;scroll-snap-type:none;pointer-events:none;cursor:auto}
 .gal.is-3d .gal__gl,.gal.is-3d .gal__track{transition:opacity 280ms var(--ease)}
 .gal.is-dip .gal__gl,.gal.is-dip .gal__track{opacity:0;transition:opacity 160ms linear}
 @media (pointer:fine){
   .gal.is-3d .gal__canvas{cursor:grab}
   .gal.is-3d .gal__stage.is-turning .gal__canvas{cursor:grabbing}
 }
-.gal.is-3d .gal__slide{position:absolute;inset:0;padding:0;opacity:var(--o,0);visibility:hidden}
+.gal.is-3d .gal__slide{position:absolute;inset:0;background:none;opacity:var(--o,0);visibility:hidden}
 .gal.is-3d .gal__slide.is-near{visibility:visible}
-.gal.is-3d .gal__card{background:transparent;color:inherit;border-radius:0;overflow:visible;transition:background-color 280ms linear}
-.gal.is-3d .gal__photo,.gal.is-3d .gal__run,.gal.is-3d .gal__lines,
 .gal.is-3d .gal__tins{opacity:0;transition:opacity 320ms linear 40ms}
-.gal.is-3d .gal__boxtins,.gal.is-3d .gal__half img{display:none}
+.gal.is-3d .gal__still,.gal.is-3d .gal__boxtins,.gal.is-3d .gal__half img{display:none}
+.gal.is-3d .gal__half{background:none}
 .gal.is-3d button,.gal.is-3d a{pointer-events:auto}
-
-/* 2 OPEN IT: the caption strip stays at the foot. */
-/* 3 ONE POUCH: the callouts on the stage's own box; their leaders end on
-   the lifted pouch (drawn by the stage, in stage pixels). */
-.gal.is-3d .gal__sq{left:0;top:0;width:100%;height:100%}
+/* The callouts' leaders end on the pouch (drawn by stage.js, in its own
+   pixels) and follow it as it turns. */
 .gal.is-3d .gal__leads{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.gal__leads path{fill:none;stroke:var(--call-mark);stroke-width:1.25;stroke-linejoin:round}
-.gal__leads circle{fill:var(--call-mark)}
-.gal.is-3d .gal__card--pouch{--call-ink:inherit;--call-mark:inherit}
-.gal.is-3d .gal__calls{color:var(--call-ink)}
-
-/* 4 UNDER YOUR LIP: on the asphalt layer, the pouch small at the top right,
-   so the clock leaves it the right third. */
-.gal.is-3d .gal__clock{font-size:clamp(3rem,20cqw,9rem)}
-/* 5 YOUR BOX: the real stack, big and centred (stage.js box), the free
-   tin's chip riding over its lid, and the words as a caption at the foot,
-   where the hero's flavor name sits: how often and shipping, then what is
-   in it. The buy box beside it has the numbers. */
-.gal.is-3d .gal__box{display:block;padding:0}
-.gal.is-3d .gal__panel{
-  display:flex;flex-direction:column;position:absolute;z-index:1;
-  left:calc(clamp(16px,4%,28px) - var(--bezel));right:calc(clamp(16px,4%,28px) - var(--bezel));bottom:calc(clamp(14px,4%,26px) - var(--bezel));
-  color:var(--sku-ink);pointer-events:none;
-}
-.gal.is-3d .gal__box .gal__k{color:inherit;opacity:.86}
-.gal.is-3d .gal__boxline{margin:6px 0 0;max-width:22ch;font-size:clamp(1.15rem,4.6cqw,2.1rem);line-height:.95;letter-spacing:-.035em}
-.gal.is-3d .gal__nums{display:none}
+.gal__leads path{fill:none;stroke:var(--white);stroke-width:1.25;stroke-linejoin:round}
+.gal__leads circle{fill:var(--white)}
+/* The free tin's chip rides over it. */
 .gal.is-3d .gal__ride{display:block;position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity 200ms linear}
 .gal.is-3d .gal__ride.is-on{opacity:1}
-.gal__ride .gal__chip{left:0;bottom:4px}
-@container (max-width:519.98px){
-  .gal.is-3d .gal__box .gal__k{font-size:12px;letter-spacing:.03em}
-  .gal__ride .gal__chip{font-size:12px;line-height:20px;padding:0 7px}
-  .gal__chip-k{display:none}
-}
-
-/* 6 TWO FLAVORS: the halves are the split layer; the tins are the pair. */
-.gal.is-3d .gal__half{background:transparent}
+.gal__ride .gal__chip{left:0;bottom:6px}
 
 /* Once a session (13f): how to turn it. */
 .gal__hint{
-  position:absolute;z-index:3;left:10px;top:10px;margin:0;display:flex;align-items:center;gap:6px;pointer-events:none;
-  height:30px;padding:0 12px 0 10px;border-radius:999px;background:var(--chalk);color:var(--asphalt);
-  font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
-  opacity:0;transform:translateY(-4px);transition:opacity 260ms var(--ease),transform 420ms var(--ease);
+  position:absolute;z-index:3;left:50%;bottom:calc(var(--b) + 2px);margin:0;display:flex;align-items:center;gap:8px;pointer-events:none;
+  height:32px;padding:0 14px 0 12px;border-radius:999px;background:var(--white);color:var(--asphalt);
+  font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
+  opacity:0;transform:translate(-50%,6px);transition:opacity 260ms var(--ease),transform 420ms var(--ease);
 }
-.gal__hint svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.gal__hint{box-shadow:0 1px 2px rgba(12,14,16,.12),0 6px 16px -6px rgba(12,14,16,.3)}
-.gal__hint-touch{display:none}
-@media (pointer:coarse){.gal__hint-fine{display:none}.gal__hint-touch{display:inline}}
-@media (min-width:600px){.gal__hint{left:auto;right:14px;top:14px}}
-.gal.is-hint .gal__hint{opacity:1;transform:none}
-
-@media (prefers-reduced-motion:reduce){
-  .gal__hint{transform:none}
-}
+.gal__hint svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.gal.is-hint .gal__hint{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.gal__hint{transform:translate(-50%,0)}}
 
 
 /* 18 PURCHASE OPTION + TIMELINE ========================================== */

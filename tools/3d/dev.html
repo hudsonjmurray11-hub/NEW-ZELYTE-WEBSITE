@@ -1,6 +1,8 @@
 <!doctype html>
-<!-- Dev bench for the 3D stage (not deployed): http://127.0.0.1:8090/tools/3d/dev.html
-     ?w=640&h=533 sizes the stage; ?poster=mint|cherry renders a poster square. -->
+<!-- Dev bench for the 3D stage (not deployed): node serve.mjs, then http://127.0.0.1:8090/tools/3d/dev.html
+     ?out runs out/zelyte-3d.js (node build.mjs out), ?p=.2 a frame, ?f=cherry a flavor, ?reduced no motion;
+     ?w=950&h=780 sizes the stage, ?in=28,0,92,0 the frame inside it (top, right, bottom, left);
+     ?poster=mint|cherry renders a poster square. -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,7 +17,8 @@
   #slot canvas{display:block;width:100%;height:100%}
   #dk{position:absolute;inset:0;background:#0C0E10;opacity:var(--dk,0)}
   #sp{position:absolute;inset:0;background:linear-gradient(90deg,#173A66 50%,#6E1B2E 50%);clip-path:inset(0 calc(50% - var(--sp,0) * 50%));}
-  #frame{--g3-fit:1.22;--g3-x:.04;--g3-y:-.05}
+  #frame{position:absolute;inset:0;pointer-events:none;--g3-fit:1;--g3-x:.01;--g3-y:-.03}
+  body.lines #frame{outline:1px dashed rgba(255,255,255,.4)}
   .bar{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   input[type=range]{width:520px}
   svg#leads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -45,21 +48,25 @@
   const W = +q.get('w') || (poster ? 600 : 640), H = +q.get('h') || (poster ? 600 : 533);
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   if (poster) { stage.classList.add('poster'); document.querySelectorAll('.bar,.lab,#leads,#chip,#sp,#dk').forEach(e => e.remove()); }
-  await import('/assets/3d/zelyte-3d.js');
+  const base = q.has('out') ? '/tools/3d/out/' : '/assets/3d/';     // ?out: the files being worked on
+  await import(base + 'zelyte-3d.js');
+  const inset = q.get('in'), frame = document.getElementById('frame');
+  if (inset) { frame.style.inset = inset.split(',').map(v => v + 'px').join(' '); document.body.classList.toggle('lines', q.has('lines')); }
   const labels = [...document.querySelectorAll('.lab')];
   const flavor = poster || q.get('f') || 'mint';
   document.body.classList.toggle('cherry', flavor === 'cherry');
   const view = window.view = await ZELYTE_3D.mount(stage, {
-    base: '/assets/3d/', flavor, p: +(q.get('p') || 0), slot: document.getElementById('slot'),
-    frameEl: document.getElementById('frame'), poster: !!poster, reduced: !!poster || q.has('reduced'),
+    base, flavor, p: +(q.get('p') || 0), slot: document.getElementById('slot'),
+    frameEl: frame, posterEl: poster ? null : frame, poster: !!poster, reduced: !!poster || q.has('reduced'), plain: q.has('plain'),
     leads: document.getElementById('leads'), labels: labels.length ? labels : null, chip: document.getElementById('chip'),
-    order: {mint: 5, cherry: 0, bonus: 'cherry'},
+    order: (o => ({mint: +o[0], cherry: +o[1], bonus: o[2] || null}))((q.get('o') || '5,0,cherry').split(',')),
     onTap: () => console.log('tap'), onTurn: () => console.log('turn')
   });
   if (poster) {
     // Poster: the kit's own framing, 88 mm across the square, centered.
     document.getElementById('frame').style.cssText = '--g3-fit:1;--g3-x:0;--g3-y:0';
     view.resize();
+    view.snapshot();
     window.posterReady = true;
   }
   const r = document.getElementById('p'), tc = document.getElementById('tc');

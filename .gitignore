@@ -4,3 +4,7 @@ shots/
 .vercel
 launch-list*.csv
 tools/3d/node_modules/
+tools/3d/out/
+# The labels at print size: this repository is public.
+tools/3d/art/mint-*.webp
+tools/3d/art/cherry-*.webp

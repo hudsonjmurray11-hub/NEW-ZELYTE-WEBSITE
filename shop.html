@@ -70,7 +70,7 @@
 <!-- data-sku is the flavor the page is drawn in (styles.css 17f): the stage
      behind the tin, the buttons and every selected edge. main.js 13d sets
      it from the visitor's choice; mint is the no-JS default. -->
-<body data-sku="mint">
+<body class="has-set" data-sku="mint">
 <!-- The flavor from the URL, before the first paint, so a Black Cherry
      link never shows a mint page first. main.js 13d settles it. -->
 <script>(function(q){var m=/[?&]mint=(\d+)/.exec(q),c=/[?&]cherry=(\d+)/.exec(q),f=/[?&]flavor=([a-z-]+)/.exec(q);if(m&&c?+c[1]>+m[1]:!m&&!c&&f&&/cherry/.test(f[1]))document.body.setAttribute('data-sku','cherry')})(location.search)</script>
@@ -100,7 +100,7 @@
      keeps its words, tin and button in step with the order. -->
 <div class="cta-bar cta-bar--buy" id="cta-bar">
   <span class="cta-bar__tin" aria-hidden="true"><img data-only="mint" src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"><img data-only="cherry" src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async"></span>
-  <span class="cta-bar__text"><b data-bar-k>1 tin · Crispy Mint</b><span data-bar-v></span></span>
+  <span class="cta-bar__text"><b data-bar-k>1 tin<i> · Crispy Mint</i></b><span data-bar-v></span></span>
   <a class="btn" href="#order" data-bar-btn>Pre-order</a>
 </div>
 
@@ -115,27 +115,26 @@
 <main id="main">
 <div class="stack">
 
-  <!-- ============ THE PRODUCT: the gallery left, the buy box right ============ -->
+  <!-- ============ THE PRODUCT: one studio set, the buy box on it ============ -->
   <div class="stack__item">
     <section class="stack__card prod is-mode-one" aria-labelledby="buy-h">
-      <div class="wrap prod__grid">
+      <!-- THE SET (styles.css 17f): a paper backdrop in each flavor's color
+           under studio light, behind the whole card. main.js 13f opens the
+           two-flavor split into 25:00 and brings up the dark round 15:00. -->
+      <div class="set" aria-hidden="true"><div class="set__in"><span class="set__c set__c--mint"></span><span class="set__c set__c--cherry"></span><span class="set__split"></span><span class="set__dark"></span><span class="set__grain"></span></div></div>
+      <div class="prod__grid">
 
         <!-- THE GALLERY (main.js 13f, styles.css 17g). Six frames on the
-             brand's 25-minute ruler, 00:00 to 25:00. The track is a native
-             scroll-snap strip, so it swipes on a phone and scrolls without
-             JS; the ruler's marks are plain links to each frame. With JS the
-             playhead and the timecode follow the strip's scroll position,
-             so a swipe scrubs the clock. -->
+             brand's 25-minute ruler, 00:00 to 25:00. The ruler is time (its
+             marks are plain links to each frame) and the stage is space (a
+             drag turns the tin). Where WebGL2 runs, the real tin stands in
+             [data-gl] and the frames are the words over it (17h). Without
+             it, the track is a native scroll-snap strip of stills. -->
         <div class="gal" data-gal>
           <div class="gal__stage">
-            <!-- THE 3D STAGE (main.js 13f, styles.css 17h, tools/3d). Where
-                 WebGL2 runs, the real tin replaces the frames' pictures: the
-                 canvas mounts in [data-gl], over the stage color and two
-                 color layers (asphalt at 15:00, mint | cherry at 25:00). The
-                 frames stay as the words over it. Without it, this is the
-                 strip as it always was. -->
-            <div class="gal__bg" aria-hidden="true"><span class="gal__dark"></span><span class="gal__split"></span></div>
+            <p class="gal__word" aria-hidden="true"><span data-only="mint"><i style="--em:3.917">Crispy</i><i style="--em:2.738">Mint</i></span><span data-only="cherry"><i style="--em:3.616">Black</i><i style="--em:4.374">Cherry</i></span></p>
             <div class="gal__gl" data-gl aria-hidden="true"></div>
+            <div class="gal__frame" data-gl-frame aria-hidden="true"></div>
             <div class="gal__track" data-gal-track tabindex="0" role="region" aria-roledescription="carousel" aria-label="ZELYTE in six frames. Use the timeline under it, or the arrow keys.">
 
               <figure class="gal__slide gal__slide--tin" id="g-tin" data-name="The tin" aria-roledescription="slide" aria-label="1 of 6: The tin">
@@ -146,125 +145,90 @@
                   <img class="gal__tin gal__tin--mint" src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="A ZELYTE Crispy Mint tin, 18 pouches." fetchpriority="high" decoding="async">
                   <img class="gal__tin gal__tin--cherry" src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="A ZELYTE Black Cherry tin, 18 pouches." decoding="async">
                 </div>
-                <figcaption class="gal__name"><span data-only="mint">Crispy Mint</span><span data-only="cherry">Black Cherry</span></figcaption>
+                <figcaption class="visually-hidden"><span data-only="mint">Crispy Mint</span><span data-only="cherry">Black Cherry</span></figcaption>
               </figure>
 
               <figure class="gal__slide" id="g-open" data-name="Open it" aria-roledescription="slide" aria-label="2 of 6: Open it">
-                <div class="gal__card gal__card--studio gal__card--open">
-                  <div class="gal__sq">
-                    <img class="gal__photo" data-only="mint" src="assets/img/open-mint.webp" width="1080" height="1080" alt="An open Crispy Mint tin packed with white pouches, its lid lifted off." loading="lazy" decoding="async">
-                    <img class="gal__photo" data-only="cherry" src="assets/img/open-cherry.webp" width="1080" height="1080" alt="An open Black Cherry tin packed with white pouches, its lid lifted off." loading="lazy" decoding="async">
-                    <canvas class="gal__run" data-gal-run aria-hidden="true"></canvas>
-                  </div>
-                  <figcaption class="gal__cap"><b><span data-formula="perTin">18</span> pouches a tin.</b> Take one, snap the lid back on.</figcaption>
-                </div>
+                <!-- The stills are for the strip alone: hidden while the 3D
+                     stage is on its way, and a hidden lazy image is never
+                     fetched. -->
+                <img class="gal__still" data-only="mint" src="assets/3d/open-mint.webp" width="1200" height="1200" alt="An open Crispy Mint tin packed with white pouches, its lid lifted off." loading="lazy" decoding="async">
+                <img class="gal__still" data-only="cherry" src="assets/3d/open-cherry.webp" width="1200" height="1200" alt="An open Black Cherry tin packed with white pouches, its lid lifted off." loading="lazy" decoding="async">
+                <figcaption class="cap"><b class="cap__n" data-formula="perTin">18</b> <span class="cap__k">pouches a&nbsp;tin.</span> <span class="cap__t">Take one, snap the lid back on.</span></figcaption>
               </figure>
 
               <figure class="gal__slide" id="g-pouch" data-name="One pouch" aria-roledescription="slide" aria-label="3 of 6: What's in one pouch">
-                <div class="gal__card gal__card--studio gal__card--pouch">
-                  <div class="gal__sq">
-                    <img class="gal__photo" data-only="mint" src="assets/scroll/mint/last.jpg" width="1080" height="1080" alt="One ZELYTE pouch." loading="lazy" decoding="async">
-                    <img class="gal__photo" data-only="cherry" src="assets/scroll/cherry/last.jpg" width="1080" height="1080" alt="One ZELYTE pouch." loading="lazy" decoding="async">
-                    <!-- The reel's leaders (styles.css 18c), measured on the
-                         last frame of the footage: percentages of the square. -->
-                    <svg class="gal__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                      <g><path d="M37.8 41.7 L31 26 L6 26"/><circle cx="37.8" cy="41.7" r=".8"/></g>
-                      <g><path d="M61.7 41.7 L68.5 26 L94 26"/><circle cx="61.7" cy="41.7" r=".8"/></g>
-                      <g><path d="M37.8 54.4 L31 72 L6 72"/><circle cx="37.8" cy="54.4" r=".8"/></g>
-                      <g><path d="M61.7 54.4 L68.5 72 L94 72"/><circle cx="61.7" cy="54.4" r=".8"/></g>
-                    </svg>
-                    <ul class="gal__calls" aria-label="In one pouch">
-                      <li class="gal__call gal__call--tl"><span data-formula="caffeine.label">Caffeine</span> <b data-formula="caffeine.mg">40 mg</b></li>
-                      <li class="gal__call gal__call--tr"><span data-formula="sodium.label">Sodium</span> <b data-formula="sodium.mg">55 mg</b></li>
-                      <li class="gal__call gal__call--bl"><span data-formula="chloride.label">Chloride</span> <b data-formula="chloride.mg">85 mg</b></li>
-                      <li class="gal__call gal__call--br"><span data-formula="magnesium.label">Magnesium</span> <b data-formula="magnesium.mg">12 mg</b></li>
-                    </ul>
-                  </div>
-                  <!-- With the 3D stage, the leaders end on the lifted pouch
-                       itself and follow it as it turns (drawn by the stage). -->
-                  <svg class="gal__leads" data-gl-leads aria-hidden="true" focusable="false"></svg>
-                  <figcaption class="visually-hidden">In one pouch, plus <span data-formula="potassium.mg">13 mg</span> potassium. No sugar, no nicotine.</figcaption>
-                </div>
+                <img class="gal__still" data-only="mint" src="assets/3d/pouch-mint.webp" width="1200" height="1200" alt="One ZELYTE pouch." loading="lazy" decoding="async">
+                <img class="gal__still" data-only="cherry" src="assets/3d/pouch-cherry.webp" width="1200" height="1200" alt="One ZELYTE pouch." loading="lazy" decoding="async">
+                <!-- With the 3D stage each callout has a leader that ends on
+                     the pouch itself and follows it as it turns. -->
+                <svg class="gal__leads" data-gl-leads aria-hidden="true" focusable="false"></svg>
+                <ul class="gal__calls" aria-label="In one pouch">
+                  <li class="gal__call gal__call--tl"><b data-formula="caffeine.mg">40 mg</b> <span data-formula="caffeine.label">Caffeine</span></li>
+                  <li class="gal__call gal__call--tr"><b data-formula="sodium.mg">55 mg</b> <span data-formula="sodium.label">Sodium</span></li>
+                  <li class="gal__call gal__call--bl"><b data-formula="chloride.mg">85 mg</b> <span data-formula="chloride.label">Chloride</span></li>
+                  <li class="gal__call gal__call--br"><b data-formula="magnesium.mg">12 mg</b> <span data-formula="magnesium.label">Magnesium</span></li>
+                </ul>
+                <figcaption class="visually-hidden">In one pouch, plus <span data-formula="potassium.mg">13 mg</span> potassium. No sugar, no nicotine.</figcaption>
               </figure>
 
-              <figure class="gal__slide" id="g-use" data-name="Under your lip" aria-roledescription="slide" aria-label="4 of 6: How to use it">
-                <div class="gal__card gal__card--dark gal__use">
-                  <p class="gal__clock" aria-hidden="true">25:00</p>
-                  <div class="split split--dark gal__window" aria-hidden="true">
-                    <div class="split__rule"><span class="split__fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                  </div>
+              <figure class="gal__slide gal__slide--use" id="g-use" data-name="Under your lip" aria-roledescription="slide" aria-label="4 of 6: How to use it">
+                <div class="gal__use">
+                  <p class="gal__clock" data-gal-count aria-hidden="true">25:00</p>
                   <ol class="gal__steps">
                     <li><b>00:00</b><span>Put one pouch under your top lip.</span></li>
                     <li><b>Up to 25:00</b><span>Leave it in. Train as normal.</span></li>
                     <li><b>Done</b><span>Take it out and throw it away. Don't chew or swallow it.</span></li>
                   </ol>
-                  <figcaption class="gal__fine">Start with one. Up to <span data-formula="dose.range">1–3</span> a session, no more than <span data-formula="dose.daily">6</span> a day.</figcaption>
+                  <figcaption class="gal__fine">Start with one. <span data-formula="dose.range">1–3</span> a session, no more than <span data-formula="dose.daily">6</span> a day.</figcaption>
                 </div>
               </figure>
 
               <figure class="gal__slide" id="g-box" data-name="Your box" aria-roledescription="slide" aria-label="5 of 6: Your box">
-                <div class="gal__card gal__card--white gal__box">
-                  <!-- main.js 13f draws the visitor's own mix here. -->
-                  <div class="gal__boxtins" data-gal-tins aria-hidden="true">
-                    <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
-                  </div>
-                  <span class="gal__ride" data-gl-chip aria-hidden="true"><span class="gal__chip"><span class="gal__chip-k" data-gal-boxn>Box 2 · </span><span data-gal-free>free</span></span></span>
-                  <!-- The words: in the card's own column in the strip
-                       (display:contents), a chalk panel beside the 3D stack. -->
-                  <div class="gal__panel">
-                    <!-- Every value here is written by main.js 13f from the
-                         order: the ship date from config.js, the price of a
-                         pouch from the pack price over its pouches. -->
-                    <p class="gal__k" data-gal-when></p>
-                    <p class="gal__boxline" data-gal-line>1 Crispy Mint</p>
-                    <dl class="gal__nums">
-                      <div><dt>Pouches</dt><dd data-gal-pouches></dd></div>
-                      <div><dt>A pouch</dt><dd data-gal-pp></dd></div>
-                      <div><dt>Shipping</dt><dd data-gal-ship>At checkout</dd></div>
-                    </dl>
-                  </div>
+                <!-- main.js 13f draws the visitor's own mix here for the
+                     strip; on the 3D stage it is the real stack. Every word
+                     is written from the order (config.js). -->
+                <div class="gal__boxtins" data-gal-tins aria-hidden="true">
+                  <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
                 </div>
+                <span class="gal__ride" data-gl-chip aria-hidden="true"><span class="gal__chip"><span data-gal-boxn>Box 2 · </span><span data-gal-free>free</span></span></span>
+                <figcaption class="cap cap--box"><b class="cap__n" data-gal-n>1</b> <span class="cap__k" data-gal-k>tin</span> <span class="cap__t" data-gal-line>1 Crispy Mint</span> <span class="cap__t" data-gal-when></span></figcaption>
               </figure>
 
-              <figure class="gal__slide" id="g-both" data-name="Two flavors" aria-roledescription="slide" aria-label="6 of 6: Two flavors">
-                <div class="gal__card gal__both">
-                  <div class="gal__half gal__half--mint">
-                    <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
-                    <p><b>Crispy Mint</b> Cool and clean.</p>
-                    <button class="gal__pick" type="button" data-pick="mint">Pick<span class="gal__pick-n"> Crispy Mint</span></button>
-                  </div>
-                  <div class="gal__half gal__half--cherry">
-                    <img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
-                    <p><b>Black Cherry</b> Dark and tart.</p>
-                    <button class="gal__pick" type="button" data-pick="cherry">Pick<span class="gal__pick-n"> Black Cherry</span></button>
-                  </div>
-                  <figcaption class="gal__same">Same formula in both.</figcaption>
+              <figure class="gal__slide gal__slide--both" id="g-both" data-name="Two flavors" aria-roledescription="slide" aria-label="6 of 6: Two flavors">
+                <div class="gal__half gal__half--mint">
+                  <img src="assets/3d/poster-mint.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
+                  <p><b>Crispy Mint</b> Cool and clean.</p>
+                  <button class="gal__pick" type="button" data-pick="mint">Pick<span class="gal__pick-n"> Crispy Mint</span></button>
                 </div>
+                <div class="gal__half gal__half--cherry">
+                  <img src="assets/3d/poster-cherry.webp" width="1200" height="1200" alt="" loading="lazy" decoding="async">
+                  <p><b>Black Cherry</b> Dark and tart.</p>
+                  <button class="gal__pick" type="button" data-pick="cherry">Pick<span class="gal__pick-n"> Black Cherry</span></button>
+                </div>
+                <figcaption class="visually-hidden">Same formula in both.</figcaption>
               </figure>
 
             </div>
-            <p class="gal__hint" data-gl-hint aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M6 6.5 2.5 10 6 13.5M14 6.5l3.5 3.5-3.5 3.5M3 10h14"/></svg><span class="gal__hint-fine">Drag to turn</span><span class="gal__hint-touch">Swipe</span></p>
+            <p class="gal__hint" data-gl-hint aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><path d="M6 6.5 2.5 10 6 13.5M14 6.5l3.5 3.5-3.5 3.5M3 10h14"/></svg><span>Drag to turn</span></p>
           </div>
-          <!-- The timecode: on the stage's top left from 600px, a caption
-               line under it on a phone. -->
-          <p class="gal__tc" aria-hidden="true"><span class="gal__clk" data-gal-clock>00:00</span><span data-gal-name>The tin</span></p>
 
-          <!-- The ruler: a hairline with a tick a minute, a playhead, and one
-               mark every five minutes, each a link to its frame. -->
+          <!-- The ruler, along the foot of the stage: a hairline with a tick
+               a minute, a playhead that carries the time, and a mark every
+               five minutes, each a link to its frame. -->
           <div class="tl" data-gal-ruler>
             <div class="tl__bar" data-tl-bar aria-hidden="true">
               <div class="tl__ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
               <span class="tl__fill"></span>
-              <span class="tl__ghost"><span data-tl-ghost>00:00</span></span>
-              <span class="tl__head"><span class="tl__knob"></span></span>
+              <span class="tl__head"><span class="tl__knob"></span><span class="tl__now" data-gal-clock>00:00</span></span>
             </div>
             <nav class="tl__marks" aria-label="Gallery timeline">
-              <a class="tl__mark" href="#g-tin" style="--at:0" aria-current="true"><span class="tl__t">00:00</span><span class="tl__n">Tin</span></a>
-              <a class="tl__mark" href="#g-open" style="--at:.2"><span class="tl__t">05:00</span><span class="tl__n">Open</span></a>
-              <a class="tl__mark" href="#g-pouch" style="--at:.4"><span class="tl__t">10:00</span><span class="tl__n">Pouch</span></a>
-              <a class="tl__mark" href="#g-use" style="--at:.6"><span class="tl__t">15:00</span><span class="tl__n">Use</span></a>
-              <a class="tl__mark" href="#g-box" style="--at:.8"><span class="tl__t">20:00</span><span class="tl__n">Box</span></a>
-              <a class="tl__mark" href="#g-both" style="--at:1"><span class="tl__t">25:00</span><span class="tl__n">Flavors</span></a>
+              <a class="tl__mark" href="#g-tin" style="--at:0" aria-current="true">Tin</a>
+              <a class="tl__mark" href="#g-open" style="--at:.2">Open</a>
+              <a class="tl__mark" href="#g-pouch" style="--at:.4">Pouch</a>
+              <a class="tl__mark" href="#g-use" style="--at:.6">Use</a>
+              <a class="tl__mark" href="#g-box" style="--at:.8">Box</a>
+              <a class="tl__mark" href="#g-both" style="--at:1">Flavors</a>
             </nav>
           </div>
         </div>
@@ -276,7 +240,7 @@
              The ship date and the price of a pouch are never authored:
              config.js SHIP_DATE is the one place the date is written, and
              a pouch is the pack price over its pouches (main.js 13c). -->
-        <div class="buy order" id="order" data-order data-buybox>
+        <div class="buy order is-single" id="order" data-order data-buybox>
           <h1 class="display buy__h" id="buy-h">Electrolytes and caffeine in one pouch.</h1>
           <p class="buy__lede">One under your top lip before you train, for up to 25 minutes.</p>
           <ul class="buy__facts">
@@ -290,7 +254,7 @@
                tins; hidden on a single tin) opens the mixer under them, a
                stepper a flavor. One more of one is one fewer of the other,
                so the counts always add up to the pack. -->
-          <fieldset class="buy__step">
+          <fieldset class="buy__step buy__step--flavor">
             <legend class="buy__k">Flavor</legend>
             <div class="fls" role="group" aria-label="Flavor">
               <button class="fl" type="button" data-pick="mint" aria-pressed="true">
@@ -335,25 +299,28 @@
                rest. No flat fee is shown anywhere. The 3- and 5-tin cards
                keep both price sets (.m-one / .m-sub); the card's mode class
                shows the one for the chosen plan. -->
-          <fieldset class="buy__step">
+          <fieldset class="buy__step buy__step--pack">
             <legend class="buy__k">Pack</legend>
             <div class="packs buy__packs">
               <label class="pack is-picked" for="o-pack-1">
                 <input class="pack__in" type="radio" name="o-pack" id="o-pack-1" value="single" checked>
                 <span class="pack__k">1 tin</span>
                 <span class="pack__ship">+ shipping</span>
+                <span class="pack__pile" data-pile="1" aria-hidden="true"><i></i></span>
                 <span class="pack__row"><span class="pack__amt" data-cfg="PRICE_1">$11</span></span>
               </label>
               <label class="pack" for="o-pack-3">
                 <input class="pack__in" type="radio" name="o-pack" id="o-pack-3" value="pro">
                 <span class="pack__k">3 tins</span>
                 <span class="pack__ship">+ shipping</span>
+                <span class="pack__pile" data-pile="3" aria-hidden="true"><i></i><i></i><i></i></span>
                 <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_3_SUB">$29</span><span class="m-one" data-cfg="PRICE_3">$33</span></span></span>
               </label>
               <label class="pack" for="o-pack-5">
                 <input class="pack__in" type="radio" name="o-pack" id="o-pack-5" value="elite">
                 <span class="pack__k">5 tins</span>
                 <span class="pack__ship">Free shipping</span>
+                <span class="pack__pile" data-pile="5" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="pack__row"><s class="pack__was" data-was hidden></s><span class="pack__amt"><span class="m-sub" data-cfg="PRICE_5_SUB">$42</span><span class="m-one" data-cfg="PRICE_5">$50</span></span></span>
               </label>
             </div>
@@ -429,118 +396,145 @@
     </section>
   </div>
 
-  <!-- ============ GOOD TO KNOW ============ -->
+  <!-- ============ HOW TO USE IT ============ -->
   <div class="stack__item">
-    <section class="stack__card is-dark" id="know" aria-labelledby="know-h">
-      <div class="wrap know">
-        <div class="know__use">
-          <div class="how__head">
-            <h2 class="display know__h" id="know-h">How to use it</h2>
-            <p class="timer__clock" aria-hidden="true"><span id="timer-clock">25:00</span></p>
+    <section class="stack__card is-dark guide" id="know" aria-labelledby="know-h">
+      <!-- Path-traced photographs of the same tin the stage shows
+           (tools/3d/model/photos.py); only the chosen flavor's is loaded. -->
+      <div class="guide__photo">
+        <img data-only="mint" src="assets/img/shop-use-mint.webp" srcset="assets/img/shop-use-mint-s.webp 1000w, assets/img/shop-use-mint.webp 1800w" sizes="(min-width:900px) 64vw, 100vw" width="1800" height="1350" alt="An open tin of Crispy Mint with its lid leaning on it and one pouch in front." loading="lazy" decoding="async">
+        <img data-only="cherry" src="assets/img/shop-use-cherry.webp" srcset="assets/img/shop-use-cherry-s.webp 1000w, assets/img/shop-use-cherry.webp 1800w" sizes="(min-width:900px) 64vw, 100vw" width="1800" height="1350" alt="An open tin of Black Cherry with its lid leaning on it and one pouch in front." loading="lazy" decoding="async">
+      </div>
+      <div class="wrap guide__in">
+        <h2 class="display guide__h" id="know-h">How to use it</h2>
+        <!-- The label's 00:00-25:00 ruler, stood on end (main.js 6b):
+             authored at 25:00, run through once when it comes into view. -->
+        <div class="vt" id="timer">
+          <div class="vt__rule" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <span class="vt__fill" id="timer-fill"></span>
+            <span class="vt__at"><b class="vt__now" id="timer-clock">25:00</b></span>
           </div>
-          <!-- The homepage's 00:00-25:00 timer (main.js 6b): authored at
-               25:00, counted up once when it comes into view. -->
-          <div class="timer" id="timer">
-            <div class="split split--dark timer__track" aria-hidden="true">
-              <div class="split__rule"><span class="split__fill" id="timer-fill"></span><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <div class="split__labels"><span>00:00</span><span class="split__label">Up to 25 minutes per pouch.</span><span>25:00</span></div>
-            </div>
-          </div>
-          <ol class="how">
-            <li>Put one pouch under your top lip.</li>
-            <li>Leave it in for up to 25 minutes. Train as normal.</li>
-            <li>Take it out and throw it away. Don't chew or swallow it.</li>
+          <ol class="vt__steps" role="list">
+            <li><span class="vt__t">00:00</span>Put one pouch under your top lip.</li>
+            <li><span class="vt__t">Up to 25:00</span>Leave it in for up to 25 minutes. Train as normal.</li>
+            <li><span class="vt__t">Done</span>Take it out and throw it away. Don't chew or swallow it.</li>
           </ol>
-          <p class="note">Start with one. Use up to three in a session and no more than six in a day.</p>
         </div>
-        <div class="know__in">
-          <h2 class="know__k">In one pouch</h2>
-          <dl class="know__list">
-            <div><dt data-formula="caffeine.label">Caffeine</dt><dd data-formula="caffeine.mg">40 mg</dd></div>
-            <div><dt data-formula="sodium.label">Sodium</dt><dd data-formula="sodium.mg">55 mg</dd></div>
-            <div><dt data-formula="chloride.label">Chloride</dt><dd data-formula="chloride.mg">85 mg</dd></div>
-            <div><dt data-formula="potassium.label">Potassium</dt><dd data-formula="potassium.mg">13 mg</dd></div>
-            <div><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg">12 mg</dd></div>
-            <div><dt>Sugar, nicotine, tobacco</dt><dd>None</dd></div>
-          </dl>
-          <p class="know__more"><a href="science.html#facts">Full Supplement Facts</a></p>
-        </div>
+        <p class="guide__note">Start with one. Use up to three in a session and no more than six in a day.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ IN ONE POUCH ============
+       On the flavor's own paper. The numbers are filled from formula.js. -->
+  <div class="stack__item">
+    <section class="stack__card one" id="inside" aria-labelledby="one-h">
+      <div class="one__bg" aria-hidden="true"><span class="set__c set__c--mint"></span><span class="set__c set__c--cherry"></span><span class="set__grain"></span></div>
+      <div class="wrap one__in">
+        <h2 class="display one__h" id="one-h">In one pouch</h2>
+        <img class="one__photo" src="assets/img/shop-pouch.webp" srcset="assets/img/shop-pouch-s.webp 1000w, assets/img/shop-pouch.webp 1800w" sizes="(min-width:900px) 66vw, 118vw" width="1800" height="1101" alt="One white pouch, close enough to see the weave of the cloth." loading="lazy" decoding="async">
+        <dl class="one__list">
+          <div><dt data-formula="caffeine.label">Caffeine</dt><dd data-formula="caffeine.mg">40 mg</dd></div>
+          <div><dt data-formula="sodium.label">Sodium</dt><dd data-formula="sodium.mg">55 mg</dd></div>
+          <div><dt data-formula="chloride.label">Chloride</dt><dd data-formula="chloride.mg">85 mg</dd></div>
+          <div><dt data-formula="potassium.label">Potassium</dt><dd data-formula="potassium.mg">13 mg</dd></div>
+          <div><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg">12 mg</dd></div>
+          <div><dt>Sugar, nicotine, tobacco</dt><dd>None</dd></div>
+        </dl>
+        <p class="one__more"><a href="science.html#facts">Full Supplement Facts</a></p>
       </div>
     </section>
   </div>
 
   <!-- ============ QUESTIONS ============
-       The section 5a accordion. The ship date and the shipping rule are
-       filled from config.js (SHIP_DATE, SHIPPING_LINE), so each is written
-       once. "When am I charged?" has an open and a closed answer; main.js
-       1c shows the one that matches SALES_OPEN. -->
+       The section 5a accordion, in three groups. The ship date and the
+       shipping rule are filled from config.js (SHIP_DATE, SHIPPING_LINE),
+       so each is written once. "When am I charged?" has an open and a
+       closed answer; main.js 1c shows the one that matches SALES_OPEN. -->
   <div class="stack__item">
     <section class="stack__card" id="faq" aria-labelledby="faq-h">
-      <div class="wrap">
-        <h2 class="display faq__h" id="faq-h">Questions</h2>
-        <div class="faq__list">
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q1" aria-expanded="true" aria-controls="a1">When does it ship?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a1"><p>The first batch is estimated to ship in <span data-cfg="SHIP_DATE"></span>, to US addresses only. If that date moves we will email you, and you can cancel for a full refund.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q2" aria-expanded="false" aria-controls="a2">What does shipping cost?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a2" hidden><p><span data-cfg="SHIPPING_LINE"></span> There is no flat shipping fee.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q3" aria-expanded="false" aria-controls="a3">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a3" hidden>
-              <p data-sales="open">When you place your pre-order. Your card is charged in full at checkout: the price of your pack, plus the shipping and any tax shown there. Your order is then estimated to ship in <span data-cfg="SHIP_DATE"></span>. A subscription is charged the same way for its first box; see the next question for renewals.</p>
-              <p data-sales="closed" hidden>Nothing yet: pre-orders are not open. When they open, you are charged in full at checkout.</p>
+      <div class="wrap faq">
+        <div class="faq__head">
+          <h2 class="display faq__h" id="faq-h">Questions</h2>
+          <p class="faq__mail">Not here? Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a></p>
+        </div>
+        <div class="faq__group" role="group" aria-labelledby="fq-order">
+          <h3 class="faq__k" id="fq-order">Your order</h3>
+          <div class="faq__list">
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q1" aria-expanded="true" aria-controls="a1">When does it ship?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a1"><p>The first batch is estimated to ship in <span data-cfg="SHIP_DATE"></span>, to US addresses only. If that date moves we will email you, and you can cancel for a full refund.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q2" aria-expanded="false" aria-controls="a2">What does shipping cost?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a2" hidden><p><span data-cfg="SHIPPING_LINE"></span> There is no flat shipping fee.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q3" aria-expanded="false" aria-controls="a3">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a3" hidden>
+                <p data-sales="open">When you place your pre-order. Your card is charged in full at checkout: the price of your pack, plus the shipping and any tax shown there. Your order is then estimated to ship in <span data-cfg="SHIP_DATE"></span>. A subscription is charged the same way for its first box; see the next question for renewals.</p>
+                <p data-sales="closed" hidden>Nothing yet: pre-orders are not open. When they open, you are charged in full at checkout.</p>
+              </div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q4" aria-expanded="false" aria-controls="a4">Can I cancel my pre-order?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a4" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> with your order number any time before it ships and we will refund it in full, shipping included. Once it has shipped, the <a href="shipping.html#returns">returns policy</a> applies.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">Can I return it?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a7" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> within 30 days of delivery and we'll refund the tins. Unopened tins need no reason; if you opened one and didn't like it, tell us why. Return postage is yours unless we sent it damaged or wrong. The details are in <a href="shipping.html#returns">Shipping &amp; returns</a>.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q6" aria-expanded="false" aria-controls="a6">Can I mix flavors?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a6" hidden><p>Yes, in a 3-pack or a 5-pack. Choose Mix both and split the tins any way you like with the + and &#8722; buttons; the total always matches your pack. A single tin is one flavor.</p></div>
             </div>
           </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="qs1" aria-expanded="false" aria-controls="as1">How do subscriptions work during pre-order?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="as1" hidden><p>A 3-pack or a 5-pack can be a subscription: <span data-cfg="PRICE_3_SUB"></span> for 3 tins or <span data-cfg="PRICE_5_SUB"></span> for 5, every 1, 2 or 3 months. A single tin is one time only. You pay for your first box at checkout and it ships with the first batch. Your first renewal is charged 1, 2 or 3 months after that box ships, to match your schedule, and never before it ships. It then renews on that schedule until you cancel.</p></div>
+        </div>
+        <div class="faq__group" role="group" aria-labelledby="fq-subs">
+          <h3 class="faq__k" id="fq-subs">Subscriptions</h3>
+          <div class="faq__list">
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="qs1" aria-expanded="false" aria-controls="as1">How do subscriptions work during pre-order?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="as1" hidden><p>A 3-pack or a 5-pack can be a subscription: <span data-cfg="PRICE_3_SUB"></span> for 3 tins or <span data-cfg="PRICE_5_SUB"></span> for 5, every 1, 2 or 3 months. A single tin is one time only. You pay for your first box at checkout and it ships with the first batch. Your first renewal is charged 1, 2 or 3 months after that box ships, to match your schedule, and never before it ships. It then renews on that schedule until you cancel.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="qs2" aria-expanded="false" aria-controls="as2">When do I get my free tin?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="as2" hidden><p>A 5-pack subscription includes one free tin, in the flavor you pick, in your second box (your first renewal), not your first. It is a one-time extra. 3-pack subscriptions, single tins and one-time orders do not include it.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="qs3" aria-expanded="false" aria-controls="as3">How do I skip, swap or cancel a subscription?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="as3" hidden><p>From your account, any time before your next renewal. There is no fee and no minimum number of boxes.</p></div>
+            </div>
           </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="qs2" aria-expanded="false" aria-controls="as2">When do I get my free tin?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="as2" hidden><p>A 5-pack subscription includes one free tin, in the flavor you pick, in your second box (your first renewal), not your first. It is a one-time extra. 3-pack subscriptions, single tins and one-time orders do not include it.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="qs3" aria-expanded="false" aria-controls="as3">How do I skip, swap or cancel a subscription?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="as3" hidden><p>From your account, any time before your next renewal. There is no fee and no minimum number of boxes.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q4" aria-expanded="false" aria-controls="a4">Can I cancel my pre-order?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a4" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> with your order number any time before it ships and we will refund it in full, shipping included. Once it has shipped, the <a href="shipping.html#returns">returns policy</a> applies.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q5" aria-expanded="false" aria-controls="a5">How long does a tin last?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a5" hidden><p>A tin holds <span data-formula="perTin">18</span> pouches. At one a day that is <span data-formula="perTin">18</span> days; at two a day, half that. A 5-pack is <span data-formula="perTin.x5">90</span> pouches.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q6" aria-expanded="false" aria-controls="a6">Can I mix flavors?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a6" hidden><p>Yes, in a 3-pack or a 5-pack. Choose Mix both and split the tins any way you like with the + and &#8722; buttons; the total always matches your pack. A single tin is one flavor.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">Can I return it?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a7" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> within 30 days of delivery and we'll refund the tins. Unopened tins need no reason; if you opened one and didn't like it, tell us why. Return postage is yours unless we sent it damaged or wrong. The details are in <a href="shipping.html#returns">Shipping &amp; returns</a>.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q8" aria-expanded="false" aria-controls="a8">What's the difference between the flavors?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a8" hidden><p>Only the taste. Crispy Mint is cool and clean; Black Cherry is dark and tart. Both have <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and <span data-formula="sodium.mg" data-fmt="compact">55mg</span> of sodium per pouch.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q9" aria-expanded="false" aria-controls="a9">Is there nicotine in it?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a9" hidden><p>No. There is no nicotine and no tobacco. It's a pouch with caffeine and electrolytes.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q10" aria-expanded="false" aria-controls="a10">How much caffeine is in one?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a10" hidden><p><span data-formula="caffeine.mg" data-fmt="compact">40mg</span> per pouch. Three pouches is 120mg. Don't use more than six in a day, and count your other caffeine.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q11" aria-expanded="false" aria-controls="a11">Can I use it if I get drug tested?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a11" hidden><p>Each pouch has <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and no nicotine. The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement.</p></div>
-          </div>
-          <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q12" aria-expanded="false" aria-controls="a12">What does it feel like?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a12" hidden><p>A light tingle under your lip and a clean flavor. You don't need water.</p></div>
+        </div>
+        <div class="faq__group" role="group" aria-labelledby="fq-pouch">
+          <h3 class="faq__k" id="fq-pouch">The pouch</h3>
+          <div class="faq__list">
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q5" aria-expanded="false" aria-controls="a5">How long does a tin last?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a5" hidden><p>A tin holds <span data-formula="perTin">18</span> pouches. At one a day that is <span data-formula="perTin">18</span> days; at two a day, half that. A 5-pack is <span data-formula="perTin.x5">90</span> pouches.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q12" aria-expanded="false" aria-controls="a12">What does it feel like?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a12" hidden><p>A light tingle under your lip and a clean flavor. You don't need water.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q8" aria-expanded="false" aria-controls="a8">What's the difference between the flavors?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a8" hidden><p>Only the taste. Crispy Mint is cool and clean; Black Cherry is dark and tart. Both have <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and <span data-formula="sodium.mg" data-fmt="compact">55mg</span> of sodium per pouch.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q9" aria-expanded="false" aria-controls="a9">Is there nicotine in it?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a9" hidden><p>No. There is no nicotine and no tobacco. It's a pouch with caffeine and electrolytes.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q10" aria-expanded="false" aria-controls="a10">How much caffeine is in one?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a10" hidden><p><span data-formula="caffeine.mg" data-fmt="compact">40mg</span> per pouch. Three pouches is 120mg. Don't use more than six in a day, and count your other caffeine.</p></div>
+            </div>
+            <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q11" aria-expanded="false" aria-controls="a11">Can I use it if I get drug tested?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a11" hidden><p>Each pouch has <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and no nicotine. The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement.</p></div>
+            </div>
           </div>
         </div>
       </div>

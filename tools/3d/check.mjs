@@ -1,79 +1,63 @@
-// Checks the packed tin (assets/3d/tin.glb) the way the kit's check.mjs
-// checks its originals: size, parts, clips, the authored lid pose, and that
-// the timeline gives the same pose forward and backward (scrubbing back
-// must never drift). Runs in Node 22+; image decoding is stubbed, so it
-// checks geometry and motion, not pixels.
+// Checks what the page ships for its tin, without a browser: the model's
+// parts, size and pouches, that the take runs the same forwards and
+// backwards, that every picture is there at its size, that the committed
+// bundle is what src/ builds to, and that nothing has grown too heavy.
 //
 //   node check.mjs
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {build} from 'esbuild';
+import sharp from 'sharp';
 import {readFileSync as read, statSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
 import {fileURLToPath} from 'node:url';
-import {bindTin, poseTin, closedCopy} from './src/rig.js';
+import {readModel, makeTin, act, TIN} from './src/tin.js';
+import {makeStudio} from './src/studio.js';
 
-const here = p => fileURLToPath(new URL(p, import.meta.url));
+const here = p => fileURLToPath(new URL(p, import.meta.url)), SITE = '../../assets/', KB = f => statSync(here(SITE + f)).size / 1024;
 globalThis.self = globalThis;
-globalThis.createImageBitmap = async blob => {
-  const b = Buffer.from(await blob.arrayBuffer());
-  // PNG, JPEG or WebP (RIFF)
-  assert(b[0] === 137 || b[0] === 255 || b.subarray(0, 4).toString() === 'RIFF');
-  return {width: 1, height: 1, close() {}};
-};
-
 await MeshoptDecoder.ready;
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const bytes = read(here('../../assets/3d/tin.glb'));
-const gltf = await loader.parseAsync(new Uint8Array(bytes).buffer, '');
-const tin = bindTin(gltf, 'tin');
-const pose = new T.Group(), assembly = new T.Group();
-pose.add(assembly); assembly.add(tin.group);
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(new Uint8Array(read(here(SITE + '3d/tin.glb'))).buffer, '');
 
-assert.deepEqual(gltf.animations.map(a => a.name).sort(), ['Lift_Pouch', 'Open_Lid']);
-assert.equal(tin.fill.children.length, 18, '18 pouches');
-for (const name of ['Lid', 'Base', 'Pouches', 'Hero_Pouch', 'Cup', 'Cap', 'Band', 'Face_label', 'Bottom_label', 'Band_tear_strip'])
-  assert(tin.group.getObjectByName(name), name);
-const mats = new Set();
-tin.group.traverse(o => { if (o.isMesh) mats.add(o.material.name); });
-for (const name of ['Satin_PP', 'Printed_band', 'Lid_spot_UV', 'Base_print', 'Nonwoven_fabric']) assert(mats.has(name), name);
+/* The parts, and how large the shut tin is. */
+const model = readModel(gltf), {geo, dq} = model, tris = n => geo[n].index.count / 3;
+const names = ['Lid', 'Lid_in', 'Front', 'Band_top', 'Base', 'Base_in', 'Band_low', 'Back', 'Pouches', 'Pouch'];
+for (const n of names) assert(geo[n] && tris(n) > 100, n + ' is missing');
+const at = (g, i, v) => v.fromBufferAttribute(g.attributes.position, i).multiplyScalar(dq.w).add(new T.Vector3(dq.x, dq.y, dq.z));
+const box = new T.Box3(), v = new T.Vector3();
+for (const n of ['Lid', 'Front', 'Band_top', 'Base', 'Band_low', 'Back']) for (let i = 0; i < geo[n].attributes.position.count; i++) box.expandByPoint(at(geo[n], i, v));
+const s = box.getSize(new T.Vector3());
+assert(Math.abs(s.x - 2 * TIN.r) < .6 && Math.abs(s.z - 2 * TIN.r) < .6 && Math.abs(s.y - TIN.h) < .4, 'the tin is ' + s.toArray().map(x => x.toFixed(2)));
 
-// Closed: 70 mm across (plus the 0.1 mm film), 25 mm tall.
-tin.setParts(0, 0);
-const v = new T.Box3().setFromObject(tin.group, true).getSize(new T.Vector3());
-console.log('closed mm', v.toArray().map(n => n.toFixed(3)).join(' x '));
-assert(v.x > 69.98 && v.x < 70.2 && Math.abs(v.y - 25) < .02, 'size');
+/* 18 pouches: 17 in the pile, one that comes out. Pieces that share no corner. */
+const g = geo.Pouches, up = Array.from({length: g.attributes.position.count}, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, same = new Map();
+for (let i = 0; i < up.length; i++) { const k = at(g, i, v).toArray().map(x => x.toFixed(3)).join(); if (same.has(k)) up[root(i)] = root(same.get(k)); else same.set(k, i); }
+for (let i = 0, a = g.index.array; i < a.length; i += 3) { up[root(a[i])] = root(a[i + 1]); up[root(a[i + 1])] = root(a[i + 2]); }
+const pieces = new Set(up.map((_, i) => root(i))).size;
+assert.equal(pieces + 1, 18, 'pouches: ' + pieces + ' in the pile and one lifted');
 
-let tri = 0;
-tin.group.traverse(o => { if (o.isMesh) tri += o.geometry.index.count / 3; });
+/* The take: 201 steps on, then back, landing on the same frames. */
+const tin = makeTin(model, makeStudio(), () => null, true), pose = new T.Group(), set = new T.Group(), path = [];
+const frame = i => { act(tin, pose, set, i / 100); const b = tin.body; return [b.lid.g, b.base.g, b.pouch.g].flatMap(o => [...o.position.toArray(), ...o.quaternion.toArray(), +o.visible]).concat(pose.rotation.toArray().slice(0, 3), set.position.toArray()); };
+for (let i = 0; i <= 200; i++) { path.push(frame(i)); assert(path[i].every(Number.isFinite), 'frame ' + i); }
+for (let i = 200; i >= 0; i--) assert.deepEqual(frame(i), path[i], 'backwards at ' + i);
+frame(0); assert(tin.up === 0 && !tin.body.pouch.g.visible, 'shut at 00:00');
+frame(200); assert(!tin.body.lid.g.visible && !tin.body.base.g.visible && tin.body.pouch.g.visible, 'one pouch at 10:00');
 
-// The timeline, 201 steps forward, then back.
-const path = [];
-let max = 0;
-for (let f = 0; f <= 200; f++) {
-  const fit = poseTin(tin, pose, assembly, f / 200);
-  pose.updateMatrixWorld();
-  const b = new T.Box3();
-  pose.traverseVisible(o => { if (o.isMesh) b.expandByObject(o, true); });
-  if (f <= 135 || f >= 186) max = Math.max(max, Math.max(...[b.min.x, b.min.y, b.max.x, b.max.y].map(Math.abs)) * 2 / fit);
-  assert(Number.isFinite(b.min.x));
-  path.push([tin.lid.position.y, tin.hero.position.y, fit]);
-  // The kit authors the lid at 72 mm here. meshopt's FILTER mode stores the
-  // keys lossily (0.02 mm off): invisible, and 91 KB smaller than exact.
-  if (f === 108) assert(Math.abs(tin.lid.position.y - .072) < .00005, 'lid at frame 108');
-  if (f === 200) assert(!tin.base.visible && tin.hero.visible, 'pouch alone at the end');
-}
-for (let i = 200; i >= 0; i--) {
-  const fit = poseTin(tin, pose, assembly, i / 200);
-  assert.deepEqual([tin.lid.position.y, tin.hero.position.y, fit], path[i], 'reverse at ' + i);
-}
-assert(max <= .96, 'frame occupancy ' + max);
+/* Every picture, at its size. */
+const both = f => ['mint', 'cherry'].map(x => f.replace('*', x));
+const pictures = [[1200, 1200, ['poster-*', 'open-*', 'pouch-*'].flatMap(both).map(f => '3d/' + f)], [1800, 1350, both('img/shop-use-*')], [1000, 750, both('img/shop-use-*-s')], [1800, 1101, ['img/shop-pouch']], [1000, 612, ['img/shop-pouch-s']]];
+for (const [w, h, files] of pictures) for (const f of files) { const m = await sharp(here(SITE + f + '.webp')).metadata(); assert(m.width === w && m.height === h, f + ' is ' + m.width + 'x' + m.height); }
+const maps = ['mint', 'cherry'].flatMap(f => ['lid', 'wrap', 'bottom'].map(p => '3d/' + f + '-' + p + '.webp')).concat(['bolt', 'cloth', 'peel'].map(f => '3d/' + f + '.webp'));
+for (const f of maps) assert((await sharp(here(SITE + f)).metadata()).width >= 256, f);
 
-// The stack's closed copies: no pouches, same size.
-const copy = closedCopy(tin);
-assert(!copy.getObjectByName('Pouches'), 'copy has no pouches');
-const c = new T.Box3().setFromObject(copy, true).getSize(new T.Vector3());
-assert(Math.abs(c.y - 25) < .02 && c.x > 69.98, 'copy size');
+/* The bundle is what src/ builds to. */
+const fresh = await build({entryPoints: [here('src/index.js')], bundle: true, minify: true, format: 'esm', target: 'es2020', legalComments: 'inline', write: false, banner: {js: '/* ZELYTE 3D stage. Built from tools/3d/src by tools/3d/build.mjs; do not edit by hand. */'}});
+assert(fresh.outputFiles[0].text === read(here(SITE + '3d/zelyte-3d.js'), 'utf8'), 'assets/3d/zelyte-3d.js is out of date: node build.mjs');
 
-console.log(tri, 'triangles; max frame occupancy', max.toFixed(3));
-console.log('tin.glb', (statSync(here('../../assets/3d/tin.glb')).size / 1024).toFixed(1), 'KB: ok');
+/* Weight. */
+const most = {'3d/tin.glb': 640, '3d/zelyte-3d.js': 760, '3d/poster-mint.webp': 80, '3d/poster-cherry.webp': 80};
+for (const f in most) assert(KB(f) <= most[f], f + ' is ' + KB(f).toFixed(0) + ' KB');
+console.log('tin', s.toArray().map(x => x.toFixed(1)).join(' x '), 'mm;', pieces + 1, 'pouches;', names.filter(n => !/_in$|Pouch/.test(n)).reduce((a, n) => a + tris(n), 0), 'triangles shut,', names.reduce((a, n) => a + tris(n), 0), 'open');
+console.log('tin.glb', KB('3d/tin.glb').toFixed(0), 'KB; maps', maps.reduce((a, f) => a + KB(f), 0).toFixed(0), 'KB; the take, the pictures and the bundle: ok');
