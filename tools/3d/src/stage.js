@@ -153,7 +153,13 @@ export async function mount(stage, opts = {}) {
   const shade = {hero: blob(), box: blob(), bonus: blob(), a: blob(), b: blob()};
 
   /* ---- State ------------------------------------------------------------ */
-  let p = clamp(opts.p || 0), dirty = true, raf = 0, visible = true, ready = false;   // ready: the first frame is drawn
+  let p = clamp(opts.p || 0), dirty = true, raf = 0, ready = false;   // ready: the first frame is drawn
+  // CAN IT BE SEEN? Nothing is drawn while it cannot: scrolled away, covered
+  // by the page (rest), or in a tab behind. Everything that moves by itself
+  // goes by time(), which stands still meanwhile, so it goes on from where
+  // it was. hidden: since when, or 0; lost: how long it has been so far.
+  let visible = true, resting = false, hidden = 0, lost = 0;
+  const time = () => (hidden || performance.now()) - lost;
   let heroFlavor = opts.flavor === 'cherry' ? 'cherry' : 'mint';
   const order = {slots: [], bonus: null};
   // The hand: q is the free turn, yaw the turntables' (radians).
@@ -161,7 +167,7 @@ export async function mount(stage, opts = {}) {
   const hello = {t0: 0};              // the small turn that shows the tin is live
   const table = () => p * 5 > 3.2;    // is what is on show on a turntable?
   const spin = {t0: 0, on: false, to: null, swapped: false};
-  let swayT0 = performance.now(), swayAmp = 0;
+  let swayT0 = time(), swayAmp = 0;
   const anims = [];   // stack: {slot, kind: in|out|flip, t0, dur, to}
 
   // The frame: the part of the canvas the page keeps free, in its pixels.
@@ -224,7 +230,7 @@ export async function mount(stage, opts = {}) {
   }
   function boxSet(ease) {
     const n = order.slots.filter(s => !s.gone).length, v = boxView(Math.max(1, n), !!order.bonus && !order.bonusGone);
-    if (ease) { boxFrom = Object.assign({}, boxAt); boxTo = v; boxT0 = performance.now(); } else { Object.assign(boxAt, v); boxTo = null; }
+    if (ease) { boxFrom = Object.assign({}, boxAt); boxTo = v; boxT0 = time(); } else { Object.assign(boxAt, v); boxTo = null; }
   }
   function framing(c) {
     const F = chapters(), i = Math.min(4, Math.floor(c)), a = F[i], b = F[i + 1];
@@ -489,16 +495,21 @@ export async function mount(stage, opts = {}) {
   /* ---- Loop ------------------------------------------------------------- */
   const pace = new Pace(coarse ? 1 : 3, coarse ? 3 : 8);
   film.k = quick;
-  function kick() { if (ready && !raf && !destroyed) raf = requestAnimationFrame(loop); }
-  function swaying() { return !reduced && !poster && !coarse && visible && !resting && !document.hidden; }
-  // The page has covered the stage (or uncovered it): no sway meanwhile.
-  let resting = false;
-  function rest(on) { if (resting === !!on) return; resting = !!on; if (!resting) kick(); }
+  function kick() { if (ready && !raf && !hidden && !destroyed) raf = requestAnimationFrame(loop); }
+  function swaying() { return !reduced && !poster && !coarse; }
+  function look() {
+    const off = !visible || resting || document.hidden;
+    if (off === !!hidden) return;
+    if (off) { hidden = performance.now(); cancelAnimationFrame(raf); raf = 0; clearTimeout(drag.wake); drag.wake = 0; return; }
+    lost += performance.now() - hidden; hidden = 0; kick();
+  }
+  // The page has covered the stage, or uncovered it.
+  function rest(on) { resting = !!on; look(); }
   let drawn = 0;
-  function loop(now) {
+  function loop(t) {
     raf = 0;
-    const active = step(now), sway = swaying();
-    pace.keep(now); film.k = quick * pace.k;
+    const now = t - lost, active = step(now), sway = swaying();
+    pace.keep(t); film.k = quick * pace.k;
     // The sway alone is slow enough for half the screen's frames.
     if (dirty || active || (sway && now - drawn > 24)) {
       drawn = now; dirty = false;
@@ -591,7 +602,7 @@ export async function mount(stage, opts = {}) {
       down = {x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, moved: false, touch: e.pointerType !== 'mouse', samples: []};
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
       drag.vx = drag.vy = 0; drag.from = null; drag.returnAt = 0; hello.t0 = 0; down.gain = gain();
-      if (turnedAway()) drag.returnAt = performance.now() + RETURN;      // held and let go without a turn: still goes home
+      if (turnedAway()) drag.returnAt = time() + RETURN;      // held and let go without a turn: still goes home
     });
     on(canvas, 'pointermove', e => {
       const prev = ptrs.get(e.pointerId);
@@ -622,18 +633,19 @@ export async function mount(stage, opts = {}) {
       stage.classList.remove('is-turning');
       if (d.moved) {
         drag.held = false;
-        if (!reduced && e.type === 'pointerup' && d.samples.length > 1) {
+        const still = performance.now() - d.samples[d.samples.length - 1].t > 60;      // held, then let go: it stays
+        if (!reduced && e.type === 'pointerup' && !still && d.samples.length > 1) {
           const span = Math.max(16, d.samples[d.samples.length - 1].t - d.samples[0].t);
           drag.vx = d.samples.reduce((s, x) => s + x.dx, 0) / span;
           drag.vy = d.samples.reduce((s, x) => s + x.dy, 0) / span;
           // The hardest flick is about half a turn more.
           const v = Math.hypot(drag.vx, drag.vy), most = table() ? .5 : .7; if (v > most) { drag.vx *= most / v; drag.vy *= most / v; }
-          drag.last = performance.now();
-        } else drag.returnAt = performance.now() + RETURN;
+          drag.last = time();
+        } else drag.returnAt = time() + RETURN;
         kick();
       } else if (!d.touch && e.type === 'pointerup' && performance.now() - d.t < 400) {
         opts.onTap && opts.onTap();
-      } else if (turnedAway()) { drag.returnAt = performance.now() + RETURN; kick(); }
+      } else if (turnedAway()) { drag.returnAt = time() + RETURN; kick(); }
     };
     on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up);
     on(canvas, 'lostpointercapture', e => { if (down && e.pointerId === down.id) up(e); });
@@ -654,12 +666,12 @@ export async function mount(stage, opts = {}) {
   // is turned.
   function refit() {
     resize(); if (!ready) return;
-    film.k = quick * pace.k; compose(performance.now()); film.start(true); expose(pace.n); overlays();
+    film.k = quick * pace.k; compose(time()); film.start(true); expose(pace.n); overlays();
   }
   const ro = new ResizeObserver(refit); ro.observe(slot); onDensity(refit, ac.signal);
-  const io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) kick(); });
+  const io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; look(); });
   io.observe(stage);
-  on(document, 'visibilitychange', () => { if (!document.hidden) { swayT0 = performance.now(); swayAmp = 0; dirty = true; kick(); } });
+  on(document, 'visibilitychange', () => { look(); dirty = true; kick(); });
 
   /* ---- The order and the flavor ----------------------------------------- */
   function dressHero(f) { heroFlavor = f; hero.tin.wear(f); dirty = true; }
@@ -677,7 +689,7 @@ export async function mount(stage, opts = {}) {
     for (let i = 0; i < (d.cherry || 0); i++) want.push('cherry');
     const bonus = d.bonus === 'mint' || d.bonus === 'cherry' ? d.bonus : null;
     const live = atBox() && !reduced && !poster && order.slots.length;
-    const now = performance.now();
+    const now = time();
     anims.length = 0;
     const old = order.slots.filter(s => !s.gone).map(s => s.flavor);
     let k = 0;
@@ -717,9 +729,9 @@ export async function mount(stage, opts = {}) {
       if (destroyed) return;
       back(f);
       // A turn of the tin hides the swap: halfway round, at full speed.
-      if (reduced || p * 5 > 3.4 || !visible) { spin.on = false; dressHero(f); kick(); return; }
-      spin.on = true; spin.t0 = performance.now(); spin.to = f; spin.swapped = false;
-      hello.t0 = 0; if (turnedAway()) goHome(performance.now(), true);
+      if (reduced || p * 5 > 3.4 || hidden) { spin.on = false; dressHero(f); kick(); return; }
+      spin.on = true; spin.t0 = time(); spin.to = f; spin.swapped = false;
+      hello.t0 = 0; if (turnedAway()) goHome(time(), true);
       kick();
     });
   }
@@ -729,17 +741,17 @@ export async function mount(stage, opts = {}) {
     if (v === p) return;
     const ch = Math.round(v * 5);
     // A new chapter starts at its own angle.
-    if (ch !== Math.round(p * 5) && !drag.held && turnedAway() && !drag.from) goHome(performance.now(), true);
+    if (ch !== Math.round(p * 5) && !drag.held && turnedAway() && !drag.from) goHome(time(), true);
     p = v; dirty = true; kick();
   }
 
   function hop(f) {
     const P = pair.find(x => x.flavor === f);
-    if (P && !reduced) { P.hop = performance.now(); kick(); }
+    if (P && !reduced) { P.hop = time(); kick(); }
   }
 
   // A small turn to and fro: it is live, take hold of it.
-  function wave() { if (!reduced && !drag.held && !turnedAway()) { hello.t0 = performance.now(); kick(); } }
+  function wave() { if (!reduced && !drag.held && !turnedAway()) { hello.t0 = time(); kick(); } }
 
   /* ---- First frame ------------------------------------------------------ */
   // The hero waits for its flavor's two front maps and the surface maps
@@ -750,19 +762,19 @@ export async function mount(stage, opts = {}) {
   for (const P of pair) P.tin.wear(P.flavor);
   if (opts.order) setOrder(opts.order);
   resize();
-  compose(performance.now()); lens.aim(film);
+  compose(time()); lens.aim(film);
   try { await renderer.compileAsync(scene, camera); } catch (err) {}
   if (destroyed) return null;
-  compose(performance.now()); film.start(true); expose(poster ? 1 : 4); overlays();
-  dirty = false; ready = true; swayT0 = performance.now();
+  compose(time()); film.start(true); expose(poster ? 1 : 4); overlays();
+  dirty = false; ready = true; swayT0 = time();
   // Then, without hurry: the open tin and its pouches made ready, this
   // flavor's back label, the other flavor, and the frames that show both.
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
   function warm(list) {
     if (list.length && !poster) idle(() => {
       if (destroyed) return;
-      const at = p; p = list.shift() / 5; compose(performance.now()); lens.aim(film); film.warm(scene, camera);
-      p = at; compose(performance.now()); lens.aim(film); kick(); warm(list);      // and back, before anything is shown
+      const at = p; p = list.shift() / 5; compose(time()); lens.aim(film); film.warm(scene, camera);
+      p = at; compose(time()); lens.aim(film); kick(); warm(list);      // and back, before anything is shown
     });
   }
   warm([1, 2]);
@@ -784,11 +796,11 @@ export async function mount(stage, opts = {}) {
   }
 
   return {
-    setP, setOrder, setFlavor, hop, wave, rest, destroy, resize,
+    setP, setOrder, setFlavor, hop, wave, rest, destroy, resize: refit,
     canvas, renderer,
     get p() { return p; },
     // For the poster script: a finished frame, now.
-    snapshot() { compose(performance.now()); film.start(false); expose(96); return canvas; },
+    snapshot() { compose(time()); film.start(false); expose(96); return canvas; },
     // For the bench: the light, the lens and the pace.
     bench: {studio, lens, pace, film, drag, boxAt, frame: fr, redraw() { dirty = true; kick(); }}
   };

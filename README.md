@@ -457,6 +457,10 @@ labels and 230 x 18 mm for the side one; the pouch (about 36 x 14 mm, 4 to
   the camera's rule (`--g3-fit`, `--g3-x`, `--g3-y` on `.gal__tins`, which
   stage.js reads too), so 3D takes over on the same pixels: within one
   screen pixel at 1440x900 and 390x844, both flavors.
+- **Out of sight.** Scrolled away, covered by the buy sheet or in a tab
+  behind, the stage draws nothing and its clock stands still (stage.js
+  `look()`, `time()`), so a throw or the turn home goes on when it is back in
+  view. Whatever moves by itself must go by `time()`, never the wall clock.
 - **Reduced motion:** no sway, peek or spin; jumps are instant.
 
 Over the wire, measured from the files (brotli for code and model):
