@@ -113,9 +113,13 @@ uniform vec2 uNear;                     // mm to the tin stacked on this one, an
 in vec3 position, normal;
 in vec2 uv;
 in vec4 _t0, _t1, _t2;
-out vec3 vP, vN, vE, vD, vM;
+out vec3 vP, vM;
 out vec2 vUv;
-out float vA, vS;
+// Which way it faces and how it is lit are read on the surface itself
+// (centroid). Along an outline the middle of a pixel can lie just past the
+// last triangle; read there, a moving tin's rims broke into beads.
+centroid out vec3 vN, vE, vD;
+centroid out float vA, vS;
 // How much of a round light (seen from P, centre L, radius r) the lid leaves open.
 float cap(vec3 P, vec3 L, float r) {
   vec3 d = L - P; float dn = dot(d, uCapN), t = dot(uCap.xyz - P, uCapN) / (abs(dn) < 1e-4 ? 1e-4 : dn);
@@ -170,9 +174,10 @@ const FRAG = HEAD + /* glsl */`
 uniform vec3 uEye;                      // the lens, from this subject's spot
 uniform sampler2D uLtc, uEnv, uPeel, uCloth, uMap, uBolt;
 uniform vec3 uPaper; uniform float uRoom, uEv;
-in vec3 vP, vN, vE, vD, vM;
+in vec3 vP, vM;
 in vec2 vUv;
-in float vA, vS;
+centroid in vec3 vN, vE, vD;
+centroid in float vA, vS;
 out vec4 frag;
 
 vec3 edge(vec3 a, vec3 b) {
@@ -221,6 +226,14 @@ vec3 tone(vec3 c) {
 vec3 srgb(vec3 c) { c = clamp(c, 0., 1.); return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 void show(vec3 c) { frag = vec4(srgb(tone(c * uEv)) + (grain(gl_FragCoord.xy) - .5) / 255., 1.); }
+// Where the surface curves away inside one pixel (a rim's tight edge), its
+// highlight is thinner than the pixel and would break into dashes as the
+// tin moves. There the finish is taken as rougher: the same light, spread.
+float soften(vec3 N, float rough) { vec3 a = dFdx(N), b = dFdy(N); return min(rough + 3. * min(dot(a, a) + dot(b, b), 1.), 2.); }
+// Ink stays ink. A softbox caught head on by a smooth print is many times
+// brighter than white, and would wipe the print out; a camera's film rolls
+// such light off. top is the most a glare may add.
+vec3 roll(vec3 s, float top) { return s / (1. + max(s.r, max(s.g, s.b)) / top); }
 vec2 peel(vec2 p) { return (texture(uPeel, p).rg - .5) * vec2(.24, -.24); }
 // The surface's own two directions along a map, from how it runs across the screen.
 void along(vec2 q, vec3 N, out vec3 X, out vec3 Y) {
@@ -236,7 +249,7 @@ void main() {
   vec3 N = normalize(vN), V = normalize(uEye - vP), w = abs(N); w *= w; w /= w.x + w.y + w.z;
   vec2 g = peel(vM.zy / 7.) * w.x + peel(vM.xz / 7.) * w.y + peel(vM.xy / 7.) * w.z;
   N = normalize(N + (abs(N.y) < .9 ? normalize(cross(N, vec3(0., 1., 0.))) : vec3(1., 0., 0.)) * g.x * .10 + vec3(0., g.y * .10, 0.));
-  float k; vec3 s = shine(N, V, 1., .0387, vA, k);
+  float k; vec3 s = shine(N, V, soften(normalize(vN), 1.), .0387, vA, k);
   show(vec3(.884, .884, .876) * vE * k + s);
 }`;
 
@@ -244,13 +257,10 @@ void main() {
 const FILM = FRAG + /* glsl */`
 void main() {
   vec3 N = normalize(vN), V = normalize(uEye - vP), c = texture(uMap, vec2(vUv.x, 1. - vUv.y)).rgb, X, Y;
-  float rough = 2., f0 = .035;
+  float rough = 2., f0 = .035, satin = 0.;
 #ifdef SIDE
   if (!gl_FrontFacing) { N = -N; c = vec3(.86); }
   vec2 q = vec2(vUv.x * 230., vUv.y * 18.);
-  // The pierced line round the middle, where the label tears.
-  float z = abs(q.y - 8.8), px = fwidth(q.y), cut = smoothstep(.07 + px, .02, z) * smoothstep(-px, px, abs(fract(q.x / .9) - .5) * .9 - .22);
-  c *= 1. - .20 * cut * smoothstep(.25, .05, px);
 #else
   vec2 q = (vUv - .5) * 60.;
 #endif
@@ -265,12 +275,16 @@ void main() {
       vec2 e = vec2(1.6 / 384., 1.6 / 488.);
       vec2 slope = vec2(texture(uBolt, b + vec2(e.x, 0.)).r - texture(uBolt, b - vec2(e.x, 0.)).r, texture(uBolt, b - vec2(0., e.y)).r - texture(uBolt, b + vec2(0., e.y)).r) / .125;
       g = g * mix(1., .19, in_) + (peel(q.yx / 3.1) * .02 - slope * .05 * smoothstep(.24, .0, d)) * in_;
-      rough = mix(2., 0., in_); f0 = mix(.035, .074, in_);
+      rough = mix(2., 0., in_); f0 = mix(.035, .074, in_); satin = in_;
     }
   }
 #endif
   N = normalize(N + X * g.x + Y * g.y);
   float k; vec3 s = shine(N, V, rough, f0, vA, k);
+  // The darker the ink, the less glare it can carry and still be read. The
+  // bolt carries more, and its sheen keeps some of the ink's own colour.
+  float ink = dot(c, vec3(.2126, .7152, .0722));
+  s = roll(s, mix(mix(.10, .20, satin), .62, smoothstep(0., .8, ink))) * mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .04), .34 * satin);
   show(c * vE * k + s);
 }`;
 

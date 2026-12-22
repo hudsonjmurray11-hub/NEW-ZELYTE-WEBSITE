@@ -209,14 +209,17 @@ config.js     the site's copy switches (CTA_LABEL, CTA_HREF, prices,
               SHIPPING_LINE, SHIP_DATE), browser credentials, and SALES_OPEN
 formula.js    the only file with formula numbers
 assets/fonts/ 6 WOFF2 faces, subsetted locally (925KB TTF -> 58KB)
-assets/img/   two tins (cut from CRISPYMINT.png / BLACKCHERRY.png), two
+assets/img/   the homepage's three tins (tin-hero, tin-crispy-mint,
+              tin-black-cherry; -s for phones), stills of the 3D tin, two
               open tins (open-mint/open-cherry.webp, frame 46 of each
               scroll clip), the product page's photographs (shop-use-*,
               shop-pouch*), the founder photo, three share images
 assets/scroll/ frames cut from zelyte-scroll.mp4 and crispymint-scroll.mp4
               (kept in the repo); the product page no longer uses them
-assets/3d/    the product page's 3D stage, built by tools/3d: zelyte-3d.js
-              (the module), tin.glb (the tin), each flavor's printed labels
+assets/3d/    the 3D tin, built by tools/3d: zelyte-3d.js (the module: the
+              product page's stage and the homepage's floating tins),
+              tin.glb (the tin), tin-shut.glb (the same tin without its
+              insides, for the homepage), each flavor's printed labels
               ({mint,cherry}-{lid,wrap,bottom}.webp), the bolt's varnish,
               the pouch cloth and the film's ripple (bolt, cloth, peel), the
               stage's own stills (poster-, open- and pouch-{mint,cherry};
@@ -439,7 +442,7 @@ labels and 230 x 18 mm for the side one; the pouch (about 36 x 14 mm, 4 to
 - **The film** (`src/film.js`). A finished frame is 40 exposures added up,
   each from a slightly different spot on the lens, so edges are clean and
   what is off the focus falls soft. While something moves a frame is a few
-  exposures at the size the device can keep up with (`pace` in stage.js);
+  exposures at the size the device can keep up with (`src/pace.js`);
   when it stops the picture sharpens over about half a second, at up to 3
   pixels a point on a phone, and then nothing is drawn at all. Testing on a
   Mac hides two things: Safari reports four cores on every iPhone (a Mac
@@ -461,14 +464,39 @@ Over the wire, measured from the files (brotli for code and model):
 | File | Raw | Sent | When |
 |---|---|---|---|
 | poster-mint / poster-cherry | 69 / 68 KB | the same | with the page |
-| zelyte-3d.js (three r187, GLTFLoader, meshopt decoder, the stage) | 712 KB | 194 KB | after load, on idle |
-| tin.glb | 596 KB | 442 KB | then |
+| zelyte-3d.js (three r187, GLTFLoader, meshopt decoder, the stage, the floating tins) | 722 KB | 198 KB | after load, on idle |
+| tin.glb | 605 KB | 443 KB | then |
 | lead flavor's lid and side labels, bolt, cloth, peel | 149 KB | the same | then, first frame |
 | its bottom label, the other flavor | 340 KB | the same | on idle after the first frame |
 
 **The photographs** (`assets/img/shop-use-*.webp`, `shop-pouch*.webp`) are
 path traced in Blender from the same model and labels
-(`model/photos.py`), so what is lower on the page is the same tin.
+(`model/photos.py`), so what is lower on the page is the same tin. The lid
+leans on the base there; it is set by hand to clear the rim (by 0.09 mm), so
+move it with care: a lid that dips into the rim looks cut off.
+
+**The homepage's tins** (`src/float.js`, driven by main.js 6e). Every
+`<img data-tin="mint|cherry">` on `index.html` is a still first and becomes
+the real tin once the page has loaded, on the same pixels and at the same
+size: the hero's, and the one on each flavor's tile. They drift slowly, turn
+a little as the page scrolls, and a tile's tin turns to the pointer. The
+hero's can be taken hold of and turned (a finger that starts up or down
+scrolls the page) and goes home after five seconds. `data-paper` is the color
+a tin is lit on where that is not the tile's own: the hero's is dark, like
+the black cards a photographer puts beside a white tin on a white page.
+
+- One WebGL canvas, which is never in the page, draws all three and each is
+  copied to a plain canvas over its picture. The model is `tin-shut.glb`: 221
+  KB, 139 KB sent. The back label is fetched when the hero's tin is first
+  taken hold of.
+- **Nothing runs that cannot be seen.** A tin is drawn only while at least a
+  fifth of it is on screen, is not under another card (main.js 7
+  `showing()`; an observer alone calls a covered card visible), the menu and
+  the popup are shut and the tab is in front. When none is, there is no loop
+  and no timer. A drift too small to see is not drawn either.
+- The stills stay, and nothing 3D is fetched, with reduced motion, `?no3d`,
+  Save-Data, 2g or no real GPU. If the graphics card is taken away they come
+  back.
 
 **Rebuilding.** Node 22+, from `tools/3d` (`npm install` there on a new
 machine; every version is pinned). Blender 5 only for the first group.
@@ -476,11 +504,13 @@ machine; every version is pinned). Blender 5 only for the first group.
 ```
 model/run.sh           the tin from nothing, about ten minutes (run.sh light:
                        only its light; run.sh photos: only the photographs)
-node pack.mjs          model/tin.raw.br -> assets/3d/tin.glb
+node photos.mjs        the photographs -> assets/img/ (run.sh photos ends with it)
+node pack.mjs          model/tin.raw.br -> assets/3d/tin.glb and tin-shut.glb
 node maps.mjs          art/ (the label file at full size) -> the label maps
 node tables.mjs        studio/*.json -> src/data.js, the lights
 node build.mjs         src/ -> assets/3d/zelyte-3d.js
-node posters.mjs       the stage's own stills -> assets/3d/ (needs Chrome)
+node posters.mjs       the stills of both pages -> assets/3d/ and assets/img/
+                       (needs Chrome; the same files every time)
 node check.mjs         size, 18 pouches, the take forwards = backwards, every
                        picture's size, that the bundle is up to date, weight
 ```
@@ -1097,8 +1127,8 @@ where it really starts. Without JS nothing sticks.
 
 **The scroll hub.** `main.js` section 7 owns the page's one scroll listener
 (passive, at most one `requestAnimationFrame` per frame) and hands
-`pageYOffset` to whatever registers with `onFrame()`: the waiting cards and
-the pouches.
+`pageYOffset` to whatever registers with `onFrame()`: the waiting cards, the
+timer, the pouches and the 3D tins.
 
 **The pouches** (section 6c) are the old hero orbit, ported: the same image
 and five rings, frozen around the tin. They move only while the page scrolls,
@@ -1113,15 +1143,18 @@ cherry, each linking to the shop with its flavor chosen. From 768 up the
 tiles take all the height left under the heading and each tin fills its
 tile's spare height (`object-fit: contain`, up to 460px), so the card is
 exactly one screen and always pins: the hero slides away to uncover it.
-No prices or packs on the homepage; those are on `shop.html`.
+A phone on its side (768 up, at most 560 tall) has no spare height, so there
+each tin stands beside its words. No prices or packs on the homepage; those
+are on `shop.html`.
 
 **How to use it** is a navy card (the one card that is not chalk or asphalt):
 the three steps on one full-width 00:00-25:00 ruler, with a tin-blue mono
 clock beside the heading and a tin-blue bar. Its type is large on purpose
 (steps up to 30px, step numbers 34px, the note 24px, the ruler labels 17px,
 the middle one chalk) and still fits one screen at 1280x720. The clock and the bar (section 6b) count
-00:00 to 25:00 over six seconds the first time the ruler is half on screen,
-once. They are authored at 25:00 with a full bar.
+00:00 to 25:00 over six seconds the first time half of the ruler can be seen
+(not while its card waits underneath), once; scrolled out of sight they are
+done at once. They are authored at 25:00 with a full bar.
 
 **The loader** (every page but the product page, every load and reload; main.js section 3,
 styles.css section 07) is the one from the previous live site: blank asphalt,

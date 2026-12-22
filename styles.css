@@ -444,6 +444,13 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
 .hero__btn{margin-top:clamp(16px,2vw,26px);min-height:48px;min-width:12em}
 .hero__tin{position:relative;z-index:1;width:auto;height:min(130px,17svh)}
 .hero__copy{position:relative;z-index:2}
+/* The 3D tins (main.js 6e, tools/3d/src/float.js): a canvas laid over each
+   tin's picture, a little larger than it to leave room for the turn. The
+   picture keeps its place and its words. A tile's tin lets the pointer
+   through to the link; the hero's can be taken hold of. */
+.tin3d{position:absolute;z-index:1;display:block;pointer-events:none}
+.tin3d--hand.is-on{pointer-events:auto;cursor:grab;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none}
+.tin3d--hand.is-held{cursor:grabbing}
 /* The pouches: an absolute layer centred on the tin, sized from the tin, and
    clipped by the card's own rounded edge. Hidden below 768, where main.js
    does not build it either. Each pouch is placed and moved by transform only. */
@@ -472,7 +479,7 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
   background:var(--sku);color:var(--sku-ink);
   border-radius:calc(var(--r-card) - 6px);
   padding:clamp(16px,2.8vw,40px);
-  display:flex;flex-direction:column;overflow:hidden;
+  position:relative;display:flex;flex-direction:column;overflow:hidden;
 }
 .sku--mint{--sku:var(--mint-panel);--sku-ink:var(--white)}
 .sku--cherry{--sku:var(--cherry);--sku-ink:var(--chalk)}
@@ -1879,9 +1886,11 @@ html.js .reveal.is-now{transition:none}
 .pack:not(.is-picked) .pack__btn:hover{background:var(--asphalt);color:var(--chalk);border-color:var(--asphalt)}
 .pack:has(.pack__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:3px}
 
-/* Flavor cards answer the pointer: the tin turns a little toward you. */
-.sku__img{transition:transform 320ms var(--ease)}
+/* Flavor cards answer the pointer: the tin turns a little toward you. In 3D
+   it really does (main.js 6e), so there it only comes closer here. */
+.sku__img,.sku .tin3d{transition:transform 320ms var(--ease)}
 .sku:hover .sku__img{transform:scale(1.05) rotate(-4deg)}
+.sku:hover .tin3d{transform:scale(1.05)}
 .qa__btn:hover{color:var(--iron)}
 
 /* Founder (dark). */
@@ -1988,6 +1997,14 @@ html.js .reveal.is-now{transition:none}
   #packs .sku__img{flex:1 1 0;min-height:0;height:auto;max-height:460px;width:100%;object-fit:contain;margin:auto 0}
   #packs .sku__txt{margin-top:clamp(14px,2.4vw,28px)}
   #packs .sku__name{font-size:clamp(1.6rem,3.2vw,3rem)}
+}
+/* A phone on its side has no height to spare, and the tins shrank to
+   nothing: there each one stands beside its words. */
+@media (min-width:768px) and (max-height:560px){
+  #packs .sku{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;padding-block:14px}
+  #packs .sku__txt{order:-1;flex:none;margin-top:0}
+  #packs .sku__name{width:min-content}
+  #packs .sku__img{align-self:stretch;width:0;min-width:0;margin:0}
 }
 
 

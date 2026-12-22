@@ -32,11 +32,12 @@
 // stops off screen, in a hidden tab, with reduced motion and on a touch
 // screen (where nothing redraws while the page scrolls).
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {makeStudio, place, lamp, LAMP} from './studio.js';
-import {readModel, makeTin, act, HERO, TIN, clamp, smooth, mix, rad} from './tin.js';
-import {Film, spot} from './film.js';
+import {makeTin, act, HERO, TIN, clamp, smooth, mix, rad} from './tin.js';
+import {Film} from './film.js';
+import {Lens} from './lens.js';
+import {Pace, onDensity} from './pace.js';
+import {fetchProps} from './props.js';
 
 const outCubic = t => 1 - Math.pow(1 - clamp(t), 3);
 const inCubic = t => Math.pow(clamp(t), 3);
@@ -82,54 +83,27 @@ export async function mount(stage, opts = {}) {
   // nothing: Safari claims four on every iPhone, and does not tell the
   // memory. Any other phone that cannot keep up is caught by the pace, below.
   const lowEnd = coarse && (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4;
-  const dpr = Math.min(window.devicePixelRatio || 1, opts.dpr || (lowEnd ? 2 : coarse ? 3 : 2)), quick = Math.min(1, (lowEnd ? 1.5 : 2) / dpr);
-  renderer.setPixelRatio(dpr);
+  let dpr = 0, quick = 1;
+  function density() {
+    const d = Math.min(window.devicePixelRatio || 1, opts.dpr || (lowEnd ? 2 : coarse ? 3 : 2)); if (d === dpr) return;
+    dpr = d; quick = Math.min(1, (lowEnd ? 1.5 : 2) / dpr); renderer.setPixelRatio(dpr);
+  }
+  density();
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false;
   if (opts.plain) Film.plain = true;
-  const film = new Film(renderer, 4);
-  const scene = new T.Scene(), camera = new T.Camera();
+  const film = new Film(renderer, 4), lens = new Lens(), camera = lens.camera;
+  const scene = new T.Scene();
   scene.matrixWorldAutoUpdate = false;
 
   /* ---- The model and its maps ------------------------------------------- */
   const studio = makeStudio();
-  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-  await MeshoptDecoder.ready;
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltfLoad = loader.loadAsync(base + 'tin.glb');
-  const textures = [];
-  function texture(url, set) {
-    return gltfLoad.then(g => g.parser.textureLoader.loadAsync(url)).then(img => {
-      const t = img.isTexture ? img : new T.Texture(img);
-      t.flipY = false; t.anisotropy = maxAniso; Object.assign(t, set); t.needsUpdate = true;
-      textures.push(t); return t;
-    });
-  }
-  const tile = {wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping};
-  const grounds = Promise.all([
-    texture(base + 'peel.webp', tile).then(t => { studio.uPeel.value = t; }),
-    texture(base + 'cloth.webp', tile).then(t => { studio.uCloth.value = t; }),
-    texture(base + 'bolt.webp', {generateMipmaps: false, minFilter: T.LinearFilter}).then(t => { studio.uBolt.value = t; })
-  ]);
-  grounds.catch(() => {});      // if the model itself fails, that error is the one to report
-  const model = readModel(await gltfLoad);
+  const tins = [];
+  const {model, grounds, art, front, back, dispose} = await fetchProps(renderer, studio, base, {onPrint(f) {
+    for (const x of tins) if (x.flavor === f) x.wear(f);
+    dirty = true; kick();
+  }});
   if (destroyed) return null;
-
-  // One printed set per flavor, from assets/3d/{flavor}-{part}.webp: the
-  // round label and the side label first; the back label follows after the
-  // first frame (it is under the tin). White film until a map is in.
-  const blank = new T.DataTexture(new Uint8Array([242, 243, 243, 255]), 1, 1);
-  blank.colorSpace = T.SRGBColorSpace; blank.needsUpdate = true;
-  const prints = {mint: {}, cherry: {}}, loads = {mint: {}, cherry: {}}, tins = [];
-  const art = (f, part) => prints[f][part] || blank;
-  function load(f, part) {
-    return loads[f][part] || (loads[f][part] = texture(base + f + '-' + part + '.webp', {colorSpace: T.SRGBColorSpace}).then(t => {
-      prints[f][part] = t;
-      for (const x of tins) if (x.flavor === f) x.wear(f);
-      dirty = true; kick();
-    }));
-  }
-  const front = f => Promise.all([load(f, 'lid'), load(f, 'wrap')]), back = f => load(f, 'bottom');
   const tinOf = full => { const t = makeTin(model, studio, art, full); tins.push(t); return t; };
 
   /* ---- Subjects --------------------------------------------------------- */
@@ -261,25 +235,11 @@ export async function mount(stage, opts = {}) {
   }
 
   /* ---- The lens --------------------------------------------------------- */
-  // A long lens straight on. The picture is framed by shifting the film
-  // behind it, not by moving it, so the tin looks the same wherever it sits.
-  const lens = {d: 470, l: -1, r: 1, b: -1, t: 1, focus: 0, glass: 0, eye: new T.Vector3()};
   function frameCam(f) {
     const S = side(), k = f.fit / S, X = (fr.x + fr.w / 2 + f.x * S) * k, Y = (fr.y + fr.h / 2 + f.y * S) * k;      // the subject, mm from the canvas's top left
-    Object.assign(lens, {d: f.d, l: -X, r: vw.w * k - X, b: Y - vw.h * k, t: Y, focus: f.focus, glass: f.glass}); lens.eye.set(0, 0, f.d);
+    lens.frame(vw.w, vw.h, k, X, Y, f);
   }
-  // Point the lens for one exposure: [x, y in the pixel; x, y on the glass].
-  function aim(s) {
-    const {d, l, r, b, t, focus: z, glass: A} = lens, ax = s[2] * A, ay = s[3] * A;
-    const k = (d - z) / d, near = Math.max(20, d - 260), n = near / (d - z), [pw, ph] = film.px, jx = s[0] * (r - l) / pw, jy = s[1] * (t - b) / ph;
-    camera.position.set(ax, ay, d); camera.updateMatrixWorld();
-    camera.projectionMatrix.makePerspective(((l + jx) * k - ax) * n, ((r + jx) * k - ax) * n, ((t + jy) * k - ay) * n, ((b + jy) * k - ay) * n, near, d + 500);
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-  }
-  const STILL = [0, 0, 0, 0];
-  // The first exposures of a still wait until there are enough of them to
-  // stand next to the moving picture they take over from.
-  function expose(n) { for (let i = 0; i < n; i++) { aim(spot(film.n)); film.add(scene, camera); } if (film.quick || film.n >= FIRST) film.show(); aim(STILL); }
+  const expose = n => lens.expose(film, scene, n, FIRST);
 
   /* ---- Compose: p -> scene ---------------------------------------------- */
   const Q = new T.Quaternion(), Qy = new T.Quaternion(), Qs = new T.Quaternion(), E = new T.Euler(), AX_Y = new T.Vector3(0, 1, 0);
@@ -527,30 +487,8 @@ export async function mount(stage, opts = {}) {
   }
 
   /* ---- Loop ------------------------------------------------------------- */
-  // What a moving frame can afford: more exposures while the screen keeps
-  // its pace; when it slips, fewer, and then fewer pixels. The screen's own
-  // pace is its best run of eight frames, never one frame: after a late one
-  // the next come early, and a single short gap taken for the pace makes
-  // every ordinary frame look late (Safari does this; the tin was then drawn
-  // at a third of the screen's pixels whenever it moved). Forty-five frames
-  // a second are always enough, twenty-four never are.
-  const pace = {n: coarse ? 1 : 3, max: coarse ? 3 : 8, last: 0, run: [], best: 34, slow: 0, fast: 0};
+  const pace = new Pace(coarse ? 1 : 3, coarse ? 3 : 8);
   film.k = quick;
-  function keepPace(now) {
-    const dt = now - pace.last, run = pace.run; pace.last = now;
-    if (dt > 120 || dt <= 0) { run.length = 0; return; }
-    if (run.push(dt) > 8) run.shift();
-    if (run.length === 8) pace.best = Math.max(6, Math.min(pace.best, run.reduce((a, b) => a + b) / 8));
-    if (dt > clamp(pace.best * 1.55, 22, 42)) {
-      pace.fast = 0; if (++pace.slow <= 2) return;
-      if (pace.n > 1) pace.n--; else if (film.k > quick * .6) film.k *= .84;
-      pace.slow = 0;
-    } else {
-      pace.slow = Math.max(0, pace.slow - .25); if (++pace.fast <= 40) return;
-      if (film.k < quick) film.k = Math.min(quick, film.k / .84); else if (pace.n < pace.max) pace.n++;
-      pace.fast = 0;
-    }
-  }
   function kick() { if (ready && !raf && !destroyed) raf = requestAnimationFrame(loop); }
   function swaying() { return !reduced && !poster && !coarse && visible && !resting && !document.hidden; }
   // The page has covered the stage (or uncovered it): no sway meanwhile.
@@ -560,7 +498,7 @@ export async function mount(stage, opts = {}) {
   function loop(now) {
     raf = 0;
     const active = step(now), sway = swaying();
-    keepPace(now);
+    pace.keep(now); film.k = quick * pace.k;
     // The sway alone is slow enough for half the screen's frames.
     if (dirty || active || (sway && now - drawn > 24)) {
       drawn = now; dirty = false;
@@ -707,11 +645,18 @@ export async function mount(stage, opts = {}) {
     // Whole CSS pixels, set on the canvas too: one of its pixels is one of
     // the screen's, and nothing is resampled.
     vw.w = Math.max(1, slot.clientWidth); vw.h = Math.max(1, slot.clientHeight);
-    renderer.setSize(vw.w, vw.h, true); film.size(canvas.width, canvas.height, quick);
+    density(); renderer.setSize(vw.w, vw.h, true); film.size(canvas.width, canvas.height, quick);
     readFrame(); measureLabels(); boxSet(false);
     dirty = true; kick();
   }
-  const ro = new ResizeObserver(resize); ro.observe(slot);
+  // A canvas is empty from the moment its size is set, so it is drawn at once
+  // and not on the next frame: no blink while a window is dragged or a phone
+  // is turned.
+  function refit() {
+    resize(); if (!ready) return;
+    film.k = quick * pace.k; compose(performance.now()); film.start(true); expose(pace.n); overlays();
+  }
+  const ro = new ResizeObserver(refit); ro.observe(slot); onDensity(refit, ac.signal);
   const io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) kick(); });
   io.observe(stage);
   on(document, 'visibilitychange', () => { if (!document.hidden) { swayT0 = performance.now(); swayAmp = 0; dirty = true; kick(); } });
@@ -805,7 +750,7 @@ export async function mount(stage, opts = {}) {
   for (const P of pair) P.tin.wear(P.flavor);
   if (opts.order) setOrder(opts.order);
   resize();
-  compose(performance.now()); aim(STILL);
+  compose(performance.now()); lens.aim(film);
   try { await renderer.compileAsync(scene, camera); } catch (err) {}
   if (destroyed) return null;
   compose(performance.now()); film.start(true); expose(poster ? 1 : 4); overlays();
@@ -816,8 +761,8 @@ export async function mount(stage, opts = {}) {
   function warm(list) {
     if (list.length && !poster) idle(() => {
       if (destroyed) return;
-      const at = p; p = list.shift() / 5; compose(performance.now()); aim(STILL); film.warm(scene, camera);
-      p = at; compose(performance.now()); aim(STILL); kick(); warm(list);      // and back, before anything is shown
+      const at = p; p = list.shift() / 5; compose(performance.now()); lens.aim(film); film.warm(scene, camera);
+      p = at; compose(performance.now()); lens.aim(film); kick(); warm(list);      // and back, before anything is shown
     });
   }
   warm([1, 2]);
@@ -834,8 +779,7 @@ export async function mount(stage, opts = {}) {
     cancelAnimationFrame(raf); clearTimeout(drag.wake);
     ac.abort(); ro.disconnect(); io.disconnect();
     scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-    for (const t of textures.concat(blank, studio.uLtc.value, studio.uEnv.value)) { if (t.image && t.image.close) t.image.close(); t.dispose(); }
-    film.dispose(); renderer.dispose();
+    dispose(); film.dispose(); renderer.dispose();
     canvas.remove();
   }
 

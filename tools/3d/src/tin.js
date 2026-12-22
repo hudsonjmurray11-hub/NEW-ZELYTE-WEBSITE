@@ -26,7 +26,9 @@ export function readModel(gltf) {
   gltf.scene.updateMatrixWorld(true);
   const inv = new T.Matrix4().copy(root.matrixWorld).invert();
   for (const name of Object.keys(PARTS)) {
-    const o = gltf.scene.getObjectByName(name), e = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld).elements;
+    const o = gltf.scene.getObjectByName(name);
+    if (!o) continue;                                       // tin-shut.glb has no insides
+    const e = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld).elements;
     geo[name] = o.geometry;
     if (o.material) o.material.dispose();
     dq = new T.Vector4(e[12], e[13], e[14], e[0]);           // how the file packs positions

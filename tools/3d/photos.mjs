@@ -5,8 +5,13 @@
 //
 // Each comes in two widths, 1800 for large and sharp screens and 1000 for
 // phones. The pouch has a clear background; its soft shadow is drawn into
-// the picture here, so the page has no filter to run.
+// the picture here, so the page has no filter to run. A picture that has not
+// been rendered keeps the file it has.
+//
+// The open tin is saved finer than the rest: at quality 80 the long soft
+// shadow on the dark table broke up into squares.
 import sharp from 'sharp';
+import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
@@ -16,8 +21,12 @@ const save = async (img, name, w, o) => {
   console.log(name.padEnd(24), i.width + 'x' + i.height, (i.size / 1024).toFixed(0).padStart(4), 'KB');
 };
 
-for (const f of ['mint', 'cherry']) for (const [s, w, q] of [['', 1800, 80], ['-s', 1000, 80]])
-  await save(sharp(IN + 'use-' + f + '.png').removeAlpha().png(), 'shop-use-' + f + s + '.webp', w, {quality: q});
+const have = f => existsSync(IN + f) || void console.log(f.padEnd(24), 'not rendered, left alone');
+
+for (const f of ['mint', 'cherry']) if (have('use-' + f + '.png')) for (const [s, w] of [['', 1800], ['-s', 1000]])
+  await save(sharp(IN + 'use-' + f + '.png').removeAlpha().png(), 'shop-use-' + f + s + '.webp', w, {quality: 93});
+
+if (!have('pouch.png')) process.exit();
 
 // Room below and to the right, so the shadow ends inside the picture.
 const MORE = {r: 60, b: 130};

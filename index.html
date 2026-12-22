@@ -135,7 +135,11 @@
           <!-- The old site's orbit of pouches, frozen in place. Built by main.js
                section 6c from 768px up only, so phones never load the image. -->
           <div class="orbit" id="orbit" aria-hidden="true"></div>
-          <img class="hero__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
+          <!-- The three tins on this page ([data-tin]) are pictures first and
+               become the real 3D tin once the page has loaded (main.js 6e).
+               data-paper: the dark cards either side of the hero's tin, which
+               give a white tin its edges on a light page. -->
+          <img class="hero__tin" data-tin="mint" data-paper="#3A4654" src="assets/img/tin-hero.webp" srcset="assets/img/tin-hero-s.webp 405w, assets/img/tin-hero.webp 990w" sizes="(min-width:768px) clamp(220px,33vw,470px), 128px" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
         </div>
     </div>
   </section>
@@ -150,7 +154,7 @@
         <h2 class="display" id="packs-h">Two flavors.</h2>
         <div class="flavors__grid">
           <a class="sku sku--mint" href="shop.html?flavor=crispy-mint">
-            <img class="sku__img" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
+            <img class="sku__img" data-tin="mint" src="assets/img/tin-crispy-mint.webp" srcset="assets/img/tin-crispy-mint-s.webp 405w, assets/img/tin-crispy-mint.webp 990w" sizes="(min-width:768px) 450px, 130px" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
             <div class="sku__txt">
               <h3 class="sku__name">Crispy Mint</h3>
               <p class="sku__desc">Cool and clean.</p>
@@ -158,7 +162,7 @@
             </div>
           </a>
           <a class="sku sku--cherry" href="shop.html?flavor=black-cherry">
-            <img class="sku__img" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
+            <img class="sku__img" data-tin="cherry" src="assets/img/tin-black-cherry.webp" srcset="assets/img/tin-black-cherry-s.webp 405w, assets/img/tin-black-cherry.webp 990w" sizes="(min-width:768px) 450px, 130px" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
             <div class="sku__txt">
               <h3 class="sku__name">Black Cherry</h3>
               <p class="sku__desc">Dark and tart.</p>

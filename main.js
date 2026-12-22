@@ -3,13 +3,15 @@
    Shared by every page. No libraries. Every page-specific block is gated on
    its elements existing. The homepage's only scroll-linked work runs through
    one passive listener and one rAF per frame (section 7): clipping covered
-   cards and drifting the hero pouches.
+   cards, drifting the hero pouches and turning the 3D tins (6e). The tins
+   also drift on their own, and only while they can be seen.
 
    Settings and copy come from config.js; formula numbers from formula.js.
 
-     1. Helpers + reduced motion      6b. The 25-minute timer
-     1b. Formula: hydrate + drift     7. Card stack + the scroll hub
+     1. Helpers + reduced motion      7. Card stack + the scroll hub
+     1b. Formula: hydrate + drift     6b. The 25-minute timer
      1c. Site config                  6c. The pouches
+     1d. The 3D files                 6e. The tins that float
      2. Nav height                    12b. One time / Subscribe
      2b. Sticky mobile CTA            12c. Pick a pack
      3. Loader                        13. Email capture
@@ -288,6 +290,48 @@
   $$('[data-cta]').forEach(function (n) { n.setAttribute('href', ctaHref()); });
 
 
+  /* 1d. THE 3D FILES -------------------------------------------------------
+     assets/3d/zelyte-3d.js (tools/3d) draws the real tin: on the product
+     page's stage (13f) and in place of the homepage's three pictures (6e).
+     It is fetched once the page has loaded and has a moment to spare, as a
+     <script type="module">, so this file stays ES5 and an old browser never
+     parses it. Ask can3d() first: Save-Data, 2g, an old browser and ?no3d
+     keep the pictures. Then load3d(yes, no) calls yes() when
+     window.ZELYTE_3D is there, or no(why): 'off' (no WebGL2, or only a
+     software one) or 'fallback' (the file did not come). */
+  function can3d() {
+    if (/[?&]no3d(&|=|$)/.test(location.search)) return false;
+    if (!window.WebGL2RenderingContext || !window.Promise || !('noModule' in document.createElement('script'))) return false;
+    var c = navigator.connection;
+    return !(c && (c.saveData || /2g$/.test(c.effectiveType || '')));
+  }
+  function gpu() {
+    try {
+      var gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      if (!gl) return false;
+      var x = gl.getExtension('WEBGL_lose_context');
+      if (x) x.loseContext();
+      return true;
+    } catch (err) { return false; }
+  }
+  function load3d(yes, no) {
+    var go = function () {
+      if (!gpu()) { no('off'); return; }
+      if (window.ZELYTE_3D) { yes(); return; }
+      document.addEventListener('zelyte:3d', yes);
+      var s = document.createElement('script');
+      s.type = 'module';
+      s.src = 'assets/3d/zelyte-3d.js';
+      s.onerror = function () { no('fallback'); };
+      document.head.appendChild(s);
+    };
+    var idle = function () {
+      if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 200);
+    };
+    if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
+  }
+
+
   /* 2. NAV HEIGHT --------------------------------------------------------- */
   var nav = $('#nav');
   function measureNav() {
@@ -354,7 +398,8 @@
        visible one. So each element the observer reports as in view is also
        hit-tested at its centre: it counts only if it is the thing on top
        there. That test runs on scroll, rAF-throttled, and only at widths
-       where the bar exists. */
+       where the bar exists. While the loader is up it is on top of
+       everything, so the first look is when it has gone (section 3). */
     var barWidth = window.matchMedia('(max-width: 820px)');
     var barRaf = 0;
     var onTop = function (n) {
@@ -367,6 +412,7 @@
     };
     var checkBar = function () {
       barRaf = 0;
+      if (!root.classList.contains('is-ready')) return;
       var shown = false;
       inView.forEach(function (n) { if (!shown && onTop(n)) shown = true; });
       setBar(!shown);
@@ -402,6 +448,7 @@
      Section 13b's five-second timer is the reason this exists: started at parse
      it would spend part of its wait behind the overlay. */
   var onPageReady = [];
+  if (queueBar) onPageReady.push(queueBar);      // 2b
 
   function revealPage() {
     root.classList.add('is-ready');
@@ -547,40 +594,6 @@
   });
 
 
-  /* 6b. THE 25-MINUTE TIMER -------------------------------------------------
-     When the timer is first half on screen it counts 00:00 to 25:00 in six
-     seconds, once, and stays at 25:00. Time-based, not tied to the scroll
-     position. The markup is authored at 25:00 with a full bar, so with JS
-     off or reduced motion that is what shows and nothing moves. On the
-     product page the ruler stands on end and the clock rides down it. */
-  var timer = $('#timer');
-  var timerClock = $('#timer-clock');
-  var timerFill = $('#timer-fill');
-  if (timer && timerClock && timerFill && !reduced && 'IntersectionObserver' in window) {
-    var mmss = function (sec) {
-      var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-    };
-    var setTimer = function (p) {
-      timerClock.textContent = mmss(p * 1500);
-      timer.style.setProperty('--p', p.toFixed(4));   // the fill and, on the product page, the clock both read it
-    };
-    setTimer(0);
-    var timerIO = new IntersectionObserver(function (entries) {
-      if (!entries.some(function (e) { return e.isIntersecting; })) return;
-      timerIO.disconnect();
-      var t0 = null, DUR = 6000;
-      (function step(now) {
-        if (t0 === null) t0 = now;
-        var t = Math.min((now - t0) / DUR, 1);
-        setTimer(1 - Math.pow(1 - t, 3));          // ease-out: lands softly on 25:00
-        if (t < 1) requestAnimationFrame(step);
-      })(performance.now());
-    }, { threshold: 0.5 });
-    timerIO.observe(timer);
-  }
-
-
   /* 7. CARD STACK ----------------------------------------------------------
      Reveal underneath. The homepage cards are siblings in .stack and earlier
      cards paint above later ones (z-index set here). From 768px up, a card
@@ -602,8 +615,8 @@
      A pinned card's reveal fade runs when it stops waiting.
 
      onFrame() is the page's one scroll hub: a passive listener, at most one
-     requestAnimationFrame per frame. Section 6c (below) registers the
-     pouches on it.
+     requestAnimationFrame per frame. Sections 6b, 6c and 6e (below)
+     register the timer, the pouches and the 3D tins on it.
      ---------------------------------------------------------------------- */
   var frameFns = [];
   var frameQueued = false;
@@ -624,6 +637,8 @@
   var cards = $$('.stack > .stack__card');
   var stackWide = window.matchMedia('(min-width: 768px)');
   var cardTops = [], cardGap = 0, viewH = window.innerHeight;
+  var fitFns = [];
+  function onFit(fn) { fitFns.push(fn); }      // fn() whenever the cards have been measured
   function fitCards() {
     viewH = window.innerHeight;
     var y = stack.getBoundingClientRect().top + window.pageYOffset;
@@ -635,6 +650,7 @@
       y += c.offsetHeight + cardGap;
     });
     waitCards(window.pageYOffset);
+    fitFns.forEach(function (fn) { fn(); });
   }
   function waitCards(y) {
     for (var k = 1; k < cards.length; k++) {
@@ -648,6 +664,40 @@
   function cardOf(n) {
     var c = n && n.closest ? n.closest('.stack > .stack__card') : null;
     return c ? cards.indexOf(c) : -1;
+  }
+
+  /* CAN IT BE SEEN? A card waiting underneath is on the screen as far as the
+     browser knows, and nobody sees it, so an observer is not enough here.
+     place() measures where an element stands in its card; showing() then
+     says from the cached numbers, with no layout reads, how much of it is on
+     screen and uncovered, 0 to 1. onSeen(n, fn) calls fn(share) when that
+     changes; on a page without the stack an observer does say it. Whatever
+     runs on its own (6b, 6e) asks here first and stops at 0. */
+  function place(n) {
+    var k = cardOf(n), r = n.getBoundingClientRect(), c = cards[k].getBoundingClientRect();
+    return { k: k, pin: cards[k].classList.contains('is-pin'), card: c.height, top: r.top - c.top, h: r.height };
+  }
+  function showing(p, y) {
+    var home = cardTops[p.k] - y;                                 // its card's top, were it not pinned
+    var top = (p.pin ? Math.min(home, viewH - p.card) : home) + p.top;
+    var from = Math.max(top, 0, p.pin ? home - cardGap : 0);      // the card before it ends there
+    return Math.max(0, Math.min(top + p.h, viewH) - from) / (p.h || 1);
+  }
+  function onSeen(n, fn) {
+    if (cardOf(n) < 0) {
+      new IntersectionObserver(function (entries) {
+        var e = entries[entries.length - 1];
+        fn(e.isIntersecting ? e.intersectionRatio : 0);
+      }, { threshold: [0, 0.5] }).observe(n);
+      return;
+    }
+    var at = place(n), was = -1;
+    var look = function (y) {
+      var share = showing(at, y);
+      if (share !== was) fn(was = share);
+    };
+    onFit(function () { at = place(n); look(window.pageYOffset); });
+    onFrame(look);
   }
   function jumpTo(hash) {
     var k = cardOf(hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null);
@@ -687,6 +737,45 @@
       if (!jumpTo(a.hash)) return;
       e.preventDefault();
       if (history.pushState) history.pushState(null, '', a.hash);
+    });
+  }
+
+
+  /* 6b. THE 25-MINUTE TIMER -------------------------------------------------
+     When half of the timer can be seen it counts 00:00 to 25:00 in six
+     seconds, once, and stays at 25:00. Time-based, not tied to the scroll
+     position; if it is scrolled out of sight before that, it is done there
+     and then. The markup is authored at 25:00 with a full bar, so with JS
+     off or reduced motion that is what shows and nothing moves. On the
+     product page the ruler stands on end and the clock rides down it. */
+  var timer = $('#timer');
+  var timerClock = $('#timer-clock');
+  var timerFill = $('#timer-fill');
+  if (timer && timerClock && timerFill && !reduced && 'IntersectionObserver' in window) {
+    var mmss = function (sec) {
+      var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    };
+    var setTimer = function (p) {
+      timerClock.textContent = mmss(p * 1500);
+      timer.style.setProperty('--p', p.toFixed(4));   // the fill and, on the product page, the clock both read it
+    };
+    var timerIs = 'waiting';                           // then 'counting', then 'done'
+    var countUp = function () {
+      var t0 = null, DUR = 6000;
+      timerIs = 'counting';
+      (function step(now) {
+        if (timerIs !== 'counting') return;
+        if (t0 === null) t0 = now;
+        var t = Math.min((now - t0) / DUR, 1);
+        setTimer(1 - Math.pow(1 - t, 3));              // ease-out: lands softly on 25:00
+        if (t < 1) requestAnimationFrame(step); else timerIs = 'done';
+      })(performance.now());
+    };
+    setTimer(0);
+    onSeen(timer, function (share) {
+      if (timerIs === 'waiting' && share >= 0.5) countUp();
+      else if (timerIs === 'counting' && !share) { timerIs = 'done'; setTimer(1); }
     });
   }
 
@@ -826,6 +915,62 @@
         if (t < 1) requestAnimationFrame(step); else kicker.textContent = final;
       })(performance.now());
     })();
+  }
+
+
+  /* 6e. THE TINS THAT FLOAT -------------------------------------------------
+     The homepage's three tins ([data-tin]: the hero's and one on each flavor
+     tile) are pictures in the HTML. Once the page has loaded, each becomes
+     the real 3D tin (tools/3d/src/float.js) on the very same pixels, and
+     begins to drift: a slow turn, a rise and a fall. Scrolling turns it on,
+     the pointer on a tile turns its tin to you, and the hero's can be taken
+     hold of. Without 3D (1d), or with reduced motion, the pictures stay and
+     nothing is fetched.
+
+     NOTHING MOVES THAT CANNOT BE SEEN. float.js draws a tin only while its
+     picture is on screen and the tab is in front. What it cannot know, this
+     says (rest): that its card still lies under the one before it (section
+     7, showing), or that the loader, the menu or the popup is over the page.
+     A tin rests until a fifth of it is out. When every tin rests, no frame
+     runs at all. */
+  var tins = $$('[data-tin]');
+  if (tins.length && cards.length && !reduced && can3d()) {
+    load3d(function () {
+      var view = null, at = [];
+      function measure() { at = tins.map(place); look(window.pageYOffset); }
+      function look(y) {
+        var on = document.body.classList;
+        var over = on.contains('menu-open') || on.contains('popup-open') || !root.classList.contains('is-ready');
+        at.forEach(function (t, i) {
+          view.rest(i, over || showing(t, y) < 0.2);
+          /* How many screens past its place it is: the hero's place is the
+             top of the page, a tile's the middle of the screen. */
+          view.scroll(i, clamp(t.k ? 0.5 - (cardTops[t.k] - y + t.top + t.h / 2) / viewH : y / viewH, -1, 1));
+        });
+      }
+      window.ZELYTE_3D.float(tins.map(function (img) {
+        var tile = img.closest('.sku');
+        return { img: img, flavor: img.dataset.tin, hand: !tile, paper: tile ? getComputedStyle(tile).backgroundColor : img.dataset.paper };
+      }), {
+        base: 'assets/3d/',
+        onTurn: function () { track('tin_turn', { page: 'home' }); }
+      }).then(function (v) {
+        if (!v) return;
+        view = v;
+        onFit(measure);
+        measure();
+        onFrame(look);
+        var again = function () { look(window.pageYOffset); };
+        onPageReady.push(again);
+        if (window.MutationObserver) new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        tins.forEach(function (img, i) {
+          var tile = img.closest('.sku');
+          if (!tile) return;
+          tile.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') v.near(i, true); });
+          tile.addEventListener('pointerleave', function () { v.near(i, false); });
+        });
+      }, function () {});
+    }, function () {});
   }
 
 
@@ -3245,36 +3390,9 @@
         hintT = setTimeout(function () { hint(false); }, 4200);
       }
 
-      /* Loading the 3D stage. */
-      function can3d() {
-        if (N !== 6 || /[?&]no3d(&|=|$)/.test(location.search)) return false;
-        if (!window.WebGL2RenderingContext || !window.Promise || !('noModule' in document.createElement('script'))) return false;
-        var c = navigator.connection;
-        return !(c && (c.saveData || /2g$/.test(c.effectiveType || '')));
-      }
+      /* The 3D stage (its files: 1d). Without it the strip stays. */
       function ms() { return Math.round(window.performance && performance.now ? performance.now() : 0); }
       var started = false, failed = false;
-      /* A real GPU, asked once before the stage's files are fetched: no
-         WebGL2 context, or only a software one, keeps the strip. */
-      function gpu() {
-        try {
-          var gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-          if (!gl) return false;
-          var x = gl.getExtension('WEBGL_lose_context');
-          if (x) x.loseContext();
-          return true;
-        } catch (err) { return false; }
-      }
-      function load3d() {
-        if (!gpu()) { fallback('off'); return; }
-        if (window.ZELYTE_3D) { start(); return; }
-        document.addEventListener('zelyte:3d', start);
-        var s = document.createElement('script');
-        s.type = 'module';
-        s.src = 'assets/3d/zelyte-3d.js';
-        s.onerror = function () { fallback('fallback'); };
-        document.head.appendChild(s);
-      }
       function start() {
         if (started || failed || !window.ZELYTE_3D) return;
         started = true;
@@ -3356,12 +3474,8 @@
       settled = cur;
       lay();
       gal.classList.add('is-live');
-      if (can3d()) {
-        var idle = function () {
-          if (window.requestIdleCallback) requestIdleCallback(load3d, { timeout: 2000 }); else setTimeout(load3d, 200);
-        };
-        if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
-      } else {
+      if (N === 6 && can3d()) load3d(start, fallback);
+      else {
         stills();
         if (N === 6) track('gallery_3d', { status: 'off', ms: 0 });
       }

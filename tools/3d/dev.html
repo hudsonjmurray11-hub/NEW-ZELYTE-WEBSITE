@@ -2,7 +2,8 @@
 <!-- Dev bench for the 3D stage (not deployed): node serve.mjs, then http://127.0.0.1:8090/tools/3d/dev.html
      ?out runs out/zelyte-3d.js (node build.mjs out), ?p=.2 a frame, ?f=cherry a flavor, ?reduced no motion;
      ?w=950&h=780 sizes the stage, ?in=28,0,92,0 the frame inside it (top, right, bottom, left);
-     ?poster=mint|cherry renders a poster square. -->
+     ?poster=mint|cherry renders a poster square;
+     ?float=mint&paper=%23E9EBEA&w=470&h=480 a homepage tin (float.js), &still its picture. -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -50,6 +51,17 @@
   if (poster) { stage.classList.add('poster'); document.querySelectorAll('.bar,.lab,#leads,#chip,#sp,#dk').forEach(e => e.remove()); }
   const base = q.has('out') ? '/tools/3d/out/' : '/assets/3d/';     // ?out: the files being worked on
   await import(base + 'zelyte-3d.js');
+  if (q.has('float')) {
+    // A homepage tin over an empty picture of the same shape.
+    const box = document.createElement('div'), img = new Image(900, 920), still = q.has('still');
+    document.body.replaceChildren(box); document.body.style.cssText = 'padding:0;margin:0;background:' + (still ? 'transparent' : q.get('paper') || '#E9EBEA');
+    box.style.cssText = 'position:relative;width:' + (+q.get('w') || 470) + 'px;height:' + (+q.get('h') || 480) + 'px;margin:' + (q.get('m') || 0) + 'px'; img.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain'; box.append(img);
+    document.head.insertAdjacentHTML('beforeend', '<style>.tin3d{position:absolute;touch-action:pan-y pinch-zoom}</style>');
+    const view = window.view = await ZELYTE_3D.float([{img, flavor: q.get('float'), paper: q.get('paper') || '#E9EBEA', hand: true}], {base});
+    if (still) { view.rest(0, true); view.still(0); }
+    window.floatReady = true;
+    throw 'float';                                   // the rest of this page is the stage's
+  }
   const inset = q.get('in'), frame = document.getElementById('frame');
   if (inset) { frame.style.inset = inset.split(',').map(v => v + 'px').join(' '); document.body.classList.toggle('lines', q.has('lines')); }
   const labels = [...document.querySelectorAll('.lab')];

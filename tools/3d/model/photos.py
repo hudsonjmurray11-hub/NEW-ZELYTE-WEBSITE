@@ -42,16 +42,18 @@ def shot_open(g):
     fl=g('flavor','mint'); root,lid,bs,o=tin(fl,plastic(rough=.34),band_turn=math.radians(222)); bpy.context.view_layer.update()
     zs=[(ob.matrix_world@Vector(c)).z for k in ('lid','under') for ob in (o[k],) for c in ob.bound_box]; rim=max((o['base'].matrix_world@Vector(c)).z for c in o['base'].bound_box); low=min((o['lid'].matrix_world@Vector(c)).z for c in o['lid'].bound_box); print('T lid from',round(low,2),'to',round(max(zs),2),'base rim',round(rim,2))
     bx,by=g('tin',[18,-4]); root.matrix_world=Matrix.Translation((bx,by,0))@R(g('turn',-14),'Z')
-    # the lid leans on the tin: its lower rim touches the table at the front and the tin's rim at the back
-    lean,way,spin,gap=g('lid',[17.5,166,-14,68]); d=Vector((math.cos(math.radians(way)),math.sin(math.radians(way)),0)); foot=Vector((bx,by,0))+d*gap; up=-d
+    # the lid leans on the tin: its lower rim stands on the table at the front and its side rests on the tin's rim. 20.7 degrees is where
+    # the two just touch; any flatter and the rim would cut through the lid.
+    lean,way,spin,gap=g('lid',[20.8,166,-14,68]); d=Vector((math.cos(math.radians(way)),math.sin(math.radians(way)),0)); foot=Vector((bx,by,0))+d*gap; up=-d
     lid.parent=None; lid.matrix_world=Matrix.Translation(foot)@Matrix.Rotation(math.radians(lean),4,up.cross(Vector((0,0,1))))@Matrix.Translation(up*35.0+Vector((0,0,-low)))@R(spin,'Z')
+    bpy.context.view_layer.update(); lid.location.z-=min((ob.matrix_world@v.co).z for ob in (o['lid'],o['bandT']) for v in ob.data.vertices)
     f=fabric(); pouches(f,root); H=PL.Shape('hero'); p=pouch('out',H,H.v,f); x,y,a=g('pouch',[14,-53,12]); p.matrix_world=Matrix.Translation((x,y,floor_rest(H.v)))@R(a,'Z')
     table(rough=g('rough',.36)); world((.86,.93,1.0),g('room',.012))
-    L=dict(key=dict(d=(-.70,.42,.62),dist=330,w=230,h=260,L=3.4,col=(1.,.985,.96)), top=dict(d=(.16,.62,.80),dist=380,w=360,h=150,L=4.6,col=(1,1,1)), wall=dict(d=(.93,.10,.32),dist=330,w=80,h=330,L=3.2,col=(.96,.98,1.)), front=dict(d=(.1,-.86,.50),dist=620,w=420,h=260,L=.42,col=(1,1,1)))
+    L=dict(key=dict(d=(-.70,.42,.62),dist=330,w=230,h=260,L=3.4,col=(1.,.985,.96)), top=dict(d=(.16,.62,.80),dist=380,w=360,h=150,L=3.2,col=(1,1,1)), wall=dict(d=(.93,.10,.32),dist=330,w=80,h=330,L=4.2,col=(.96,.98,1.)), front=dict(d=(.1,-.86,.50),dist=620,w=420,h=260,L=1.5,col=(1,1,1)))
     for k,v in g('light',{}).items(): L[k].update(v)
     cam=eye(g('elev',44),g('w',142),g('dist',620),g('at',[11,-10,8]),g('azim',0),g('iris',6),g('focus',[-10,-34,14])); lamps(L,(bx*.4,by*.4,10))
-    # one small lamp, placed where the lens sees it mirrored in the bolt: the varnish's satin glint
-    q=g('sheen',dict(at=[-15,31],dist=300,size=60,L=4.5)); bpy.context.view_layer.update(); M=lid.matrix_world; a=M@Vector((*q['at'],24.95)); n=(M.to_3x3()@Vector((0,0,1))).normalized(); v=(cam.matrix_world.translation-a).normalized(); r=(2*n.dot(v)*n-v).normalized()
+    # one small lamp, placed where the lens sees it mirrored in the bolt: the varnish's satin glint, weak enough that the ink keeps its colour
+    q=g('sheen',dict(at=[-15,31],dist=300,size=60,L=1.6 if fl=='mint' else 1.2)); bpy.context.view_layer.update(); M=lid.matrix_world; a=M@Vector((*q['at'],24.95)); n=(M.to_3x3()@Vector((0,0,1))).normalized(); v=(cam.matrix_world.translation-a).normalized(); r=(2*n.dot(v)*n-v).normalized()
     if q['L']: softbox('sheen',r,q['dist'],q['size'],q['size'],q['L'],(1.,.99,.975)).location+=a
 def shot_pouch(g):
     f=fabric(grain=g('grain',1.0)); H=PL.Shape('hero'); p=pouch('pouch',H,H.v,f); p.matrix_world=R(g('yaw',0),'Z')@R(g('tip',56),'X')@R(g('spin',-18),'Z')@R(g('lean',0),'Y')
@@ -61,4 +63,4 @@ def shot_pouch(g):
 if __name__=='__main__':
     for a in json.loads(sys.argv[sys.argv.index('--')+1]):
         g=a.get; clear(); t0=time.time(); dict(open=shot_open,pouch=shot_pouch)[g('shot')](g); px=g('px',480); clear_bg=g('shot')=='pouch'
-        render(g('out'),px,int(px*g('ratio',.75 if g('shot')=='open' else .56)),g('spp',48),view='Khronos PBR Neutral',exposure=g('ev',.25 if g('shot')=='open' else .1),transparent=clear_bg); print('T',g('out'),round(time.time()-t0,1),'s')
+        render(g('out'),px,int(px*g('ratio',.75 if g('shot')=='open' else .56)),g('spp',48),view='Khronos PBR Neutral',exposure=g('ev',.3 if g('shot')=='open' else .1),transparent=clear_bg); print('T',g('out'),round(time.time()-t0,1),'s')

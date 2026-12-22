@@ -68,10 +68,11 @@ Z_TOP=25.0
 def lid_wall(z):  return 35.0-(np.asarray(z)-Z_GAP1)*(0.16/11.6)     # a little draft, like any moulded part
 def base_wall(z): return 34.88-(Z_GAP0-np.asarray(z))*(0.30/11.2)
 LID=[(33.90,Z_GAP1,.22),(35.0,Z_GAP1,.30),(34.9007,20.6,0),(34.84,25.0,2.55),(31.86,24.94,.38),(31.74,22.15,.18),(30.60,22.05,0)]
-DISC=[(0.0,24.36,0),(30.22,24.38,.06),(30.40,24.52,.10),(31.36,24.50,.32),(31.33,22.92,.22),(30.4,22.86,0)]
+DISC=[(0.0,24.36,0),(30.22,24.38,.06),(30.40,24.52,.10),(31.36,24.50,.32),(31.33,22.27,.12),(30.4,22.22,0)]      # it stands on the lid's ledge, a tenth of a millimetre clear
 LID_UNDER=[(0.0,19.9,0),(29.6,19.9,.25),(29.75,19.1,.3),(30.55,19.1,.3),(30.7,19.9,.25),(33.84,19.9,.9),(33.90,Z_GAP1,.22),(35.0,Z_GAP1,.30)]
 BASE=[(0.0,.50,0),(30.9,.50,.35),(31.15,0.0,.30),(34.55,0.0,1.35),(34.88,Z_GAP0,.38),(33.16,Z_GAP0,.22),(33.06,16.2,.35),(33.34,16.75,.25),(33.34,17.25,.25),(33.02,17.75,.35),
       (32.96,19.25,.36),(32.02,19.25,.36),(31.98,17.1,.35),(31.72,16.75,.35),(31.36,1.15,2.3),(28.45,1.15,.15),(28.3,1.36,.12),(27.95,1.36,.12),(27.8,1.15,.15),(0.0,1.12,0)]
+EDGE=.14                            # how far inside its edge the notch's end wall turns flat
 NOTCH=dict(a0=-np.radians(18.0),a1=np.radians(18.0),fil=1.75,step=.16)  # crisp step at a0, scooped at a1
 LABEL_T=.10; Z_LAB0,Z_LAB1=3.5,21.5; Z_PERF=12.30
 
@@ -125,7 +126,7 @@ def notch_columns(n_far,fine):
     N=NOTCH; r=33.2; R0,R1=N['step'],N['fil']; full=2.75
     fil=lambda x,R:R-np.sqrt(max(R*R-(R-x)**2,0)) if x<R else 0.
     c=[(N['a0']+x/r,None) for x in (-1.2,-.75,-.45,-.28,-.18,-.11,-.05)]
-    c+=[(N['a0'],h) for h in (2.62,2.5,2.3,2.0,1.6,1.2,.8,.45,.25,R0)]
+    c+=[(N['a0'],h) for h in (2.80,2.76,2.70,2.62,2.51,2.38,2.22,2.04,1.84,1.62,1.38,1.14,.90,.68,.48,.32,.22,R0)]
     c+=[(N['a0']+x/r,fil(x,R0)) for x in (.02,.05,.09,.13,.18)]
     x1=(N['a1']-N['a0'])*r; xs=np.r_[.35,.7,np.linspace(1.2,x1-R1-.4,max(6,int(x1/(TAU*r)*n_far)))]; c+=[(N['a0']+x/r,0.) for x in xs]
     c+=[(N['a1']-x/r,fil(x,R1)) for x in R1*(1-np.sin(np.linspace(0,np.pi/2,12)))[:-1]]
@@ -146,7 +147,9 @@ def lid_shell(n_far=360,fine=.05,dl=.5,da=np.radians(7.5)):
                 i0,i1=np.nonzero(up)[0][[0,-1]]
                 def cross(j,k):
                     f=lambda m:q[m,1]-fl(q[m,0]); t=f(j)/(f(j)-f(k)); return q[j]+(q[k]-q[j])*t,s[j]+(s[k]-s[j])*t
-                w0,s0=cross(i0-1,i0); w1,s1=cross(i1,i1+1); t=(s[i0:i1+1]-s0)/(s1-s0); t=(t-t[0])/(t[-1]-t[0]) if i1>i0 else t; p[i0:i1+1]=w0+(w1-w0)*t[:,None]
+                w0,s0=cross(i0-1,i0); w1,s1=cross(i1,i1+1); t=(s[i0:i1+1]-s0)/(s1-s0); t=(t-t[0])/(t[-1]-t[0]) if i1>i0 else t; w=np.hypot(*(w1-w0))
+                if i1-i0>4 and w>.6: e=EDGE/w; t[1:-1]=e+(1-2*e)*(t[1:-1]-t[1])/(t[-2]-t[1])
+                p[i0:i1+1]=w0+(w1-w0)*t[:,None]
         d0=(a-N['a0'])*r; d1=(N['a1']-a)*r; act[i,3:-3]=min(d0,d1)>-.5
         V[i]=np.c_[p[:,0]*np.cos(a),p[:,0]*np.sin(a),p[:,1]]
     P=V.reshape(-1,3); A=act.reshape(-1)
@@ -164,7 +167,7 @@ def lid_under(n=180,dl=1.5):
     k=len(q); q,nn=q[:k],nn[:k]; v,nv,f=lathe(q,nn,np.linspace(0,TAU,n,endpoint=False),False); return v,nv,f,(n,len(q))
 def disc_back(n=168,dl=3.2):
     """Underside of the lift-off disc. Never seen; it makes the disc a solid plate, so light that soaks in comes back out."""
-    q=np.c_[np.r_[30.4,np.linspace(30.,1.,12),1e-4],np.full(14,22.86)]; nn=np.tile([0.,-1.],(14,1)); v,nv,f=lathe(q,nn,np.linspace(0,TAU,n,endpoint=False),True); return v,nv,f,(n,14)
+    q=np.c_[np.r_[30.4,np.linspace(30.,1.,12),1e-4],np.full(14,DISC[-1][1])]; nn=np.tile([0.,-1.],(14,1)); v,nv,f=lathe(q,nn,np.linspace(0,TAU,n,endpoint=False),True); return v,nv,f,(n,14)
 def well(n=168):
     """Floor of the hollow under the disc: the top of the lid's own plate. Never seen; closes the lid into a solid."""
     q,nn,_=sample(fillet_path([(30.60,22.05,0),(30.48,21.2,.12),(0.0,21.2,0)]),da=np.radians(20),dl=3.,side=-1); q[-1,0]=1e-4; nn=np.where((nn[:,1:]<0),-nn,nn); v,nv,f=lathe(q,nn,np.linspace(0,TAU,n,endpoint=False),True); return v,nv,f,(n,len(q))
@@ -179,17 +182,21 @@ def band_r(z):
     a,b=base_wall(lo),lid_wall(hi); t=np.clip((z-lo)/(hi-lo),0,1); s=t*t*(3-2*t)
     r=np.where(z<=lo,base_wall(z),np.where(z>=hi,lid_wall(z),a+(b-a)*s-.13*np.sin(np.pi*t)**1.5)); return r+LABEL_T
 R_BAND=35.0+LABEL_T; U_START=9.2; U_TOTAL=230.0; TURN=TAU*R_BAND
-def band(top,nth=360,open_edge=True):
-    """Half of the side label. u runs 9.2..230 mm along the art; the last 9.4 mm lie over the start."""
-    if top: zs=np.r_[Z_LAB1,Z_LAB1-.03,Z_LAB1-.1,np.linspace(Z_LAB1-.6,Z_GAP1+.5,9),np.linspace(Z_GAP1+.24,Z_PERF+.012,8)]
-    else:   zs=np.r_[np.linspace(Z_PERF-.012,Z_GAP0-.30,8),np.linspace(Z_GAP0-.5,Z_LAB0+.6,9),Z_LAB0+.1,Z_LAB0+.03,Z_LAB0]
-    us=np.unique(np.r_[np.linspace(U_START,U_TOTAL,nth),np.linspace(TURN+U_START-1.6,TURN+U_START+1.6,9),U_TOTAL-.03,U_TOTAL-.1])
-    R=band_r(zs); dz=np.gradient(R,zs); lift=LABEL_T*1.05*(lambda t:t*t*(3-2*t))(np.clip((us-(TURN+U_START-1.2))/2.0,0,1))
-    th=us/R_BAND; V=np.zeros((len(us),len(zs),3)); N=np.zeros_like(V); UV=np.zeros((len(us),len(zs),2))
+LAP=.02                              # how much the lap stands proud: film is thin, and it is pressed flat
+def band(top,nth=360):
+    """Half of the side label. u runs 9.2..230 mm along the art; its end lies over its start. Its long edge and its end are
+    closed down to the plastic (the first or last row, the last column); along the tear it is open."""
+    if top: zs=np.r_[Z_LAB1,Z_LAB1,Z_LAB1-.03,Z_LAB1-.1,np.linspace(Z_LAB1-.6,Z_GAP1+.5,9),np.linspace(Z_GAP1+.24,Z_PERF+.012,8)]; e=[(0,-LABEL_T-.06,0,1),(1,-.018,.55,.84)]
+    else:   zs=np.r_[np.linspace(Z_PERF-.012,Z_GAP0-.30,8),np.linspace(Z_GAP0-.5,Z_LAB0+.6,9),Z_LAB0+.1,Z_LAB0+.03,Z_LAB0,Z_LAB0]; e=[(-1,-LABEL_T-.06,0,-1),(-2,-.018,.55,-.84)]
+    us=np.unique(np.r_[np.linspace(U_START,U_TOTAL,nth),np.linspace(TURN+U_START-1.6,TURN+U_START+1.6,9),U_TOTAL-.03,U_TOTAL-.1]); us=np.r_[us[us<=U_TOTAL],U_TOTAL+.004]
+    R=band_r(zs); dz=np.gradient(band_r(np.linspace(zs.max(),zs.min(),400)),np.linspace(zs.max(),zs.min(),400)); dz=np.interp(-zs,-np.linspace(zs.max(),zs.min(),400),dz); lift=LAP*(lambda t:t*t*(3-2*t))(np.clip((us-(TURN+U_START-1.2))/2.0,0,1)); lift[-1]=-.02
+    nn=np.c_[np.ones_like(dz),-dz]
+    for i,dr,a,b in e: R[i]+=dr; nn[i]=(a,b)
+    nn/=np.linalg.norm(nn,axis=1,keepdims=True); th=us/R_BAND; V=np.zeros((len(us),len(zs),3)); N=np.zeros_like(V); UV=np.zeros((len(us),len(zs),2))
     for i,(a,l) in enumerate(zip(th,lift)):
-        r=R+l; V[i]=np.c_[r*np.cos(a),r*np.sin(a),zs]; nn=np.c_[np.ones_like(dz),-dz]; nn/=np.linalg.norm(nn,axis=1,keepdims=True)
-        N[i]=np.c_[nn[:,0]*np.cos(a),nn[:,0]*np.sin(a),nn[:,1]]; UV[i]=np.c_[np.full(len(zs),us[i]/U_TOTAL),(zs-Z_LAB0)/(Z_LAB1-Z_LAB0)]
-    f=grid(len(us),len(zs),False,not False); return V.reshape(-1,3),N.reshape(-1,3),f,UV.reshape(-1,2),(len(us),len(zs)),us,zs,lift
+        r=R+l; c,s=np.cos(a),np.sin(a); V[i]=np.c_[r*c,r*s,zs]; N[i]=np.c_[nn[:,0]*c,nn[:,0]*s,nn[:,1]]; UV[i]=np.c_[np.full(len(zs),min(us[i],U_TOTAL)/U_TOTAL),(zs-Z_LAB0)/(Z_LAB1-Z_LAB0)]
+    N[-1]=.35*N[-1]+.94*np.array([-np.sin(th[-1]),np.cos(th[-1]),0])
+    f=grid(len(us),len(zs),False,True); return V.reshape(-1,3),N.reshape(-1,3),f,UV.reshape(-1,2),(len(us),len(zs)),us,zs,lift
 
 def round_label(r,z,up,n=144,rings=None):
     """A 60 mm round label: face plus its thin rounded edge. uv: 0..1 over the 60 mm square, art upright along +y."""
