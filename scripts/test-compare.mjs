@@ -1,50 +1,71 @@
-// The homepage comparison (main.js 13e) on the real data files: config.js,
-// formula.js and competitors.js. Pins the per-pouch and "price for both"
-// numbers so a data change that moves them shows up here.
+// The homepage comparison (index.html #compare, main.js 13e) on the real
+// data files: formula.js and competitors.js. It compares what is in one
+// pouch of each brand. It compares NO PRICE, for any brand (December 23,
+// 2026): the per-pouch price row, its Subscribe / Buy once toggle and the
+// pricing notes are gone, and these tests keep them gone.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const visible = f => read(f).replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
 const main = read('main.js');
-const start = main.indexOf('/* compareRows:start */');
-const end = main.indexOf('/* compareRows:end */');
-assert.ok(start > 0 && end > start, 'compareRows markers in main.js');
-const moneySrc = main.slice(main.indexOf('function money(n) {'), main.indexOf('\n  }', main.indexOf('function money(n) {')) + 4);
-
+const section = main.slice(main.indexOf('/* 13e.'), main.indexOf('/* 13f.'));
+assert.ok(section.length > 200, 'section 13e in main.js');
 const ctx = { window: {} };
 vm.createContext(ctx);
-for (const f of ['config.js', 'formula.js', 'competitors.js']) vm.runInContext(read(f), ctx);
-vm.runInContext(moneySrc + main.slice(start, end) + `
-  var CFG = window.ZELYTE_CONFIG;
-  function dollars(v) { return parseFloat(String(v).replace(/[^0-9.]/g, '')); }
-  var prices = {
-    pro:   { tins: 3, one: dollars(CFG.PRICE_3), sub: dollars(CFG.PRICE_3_SUB) },
-    elite: { tins: 5, one: dollars(CFG.PRICE_5), sub: dollars(CFG.PRICE_5_SUB) }
-  };
-  globalThis.R = compareRows(window.ZELYTE_COMPETITORS, prices, window.ZELYTE_FORMULA.perTin, money);
-  globalThis.money = money;`, ctx);
-const { R, money } = ctx;
-const m = x => (x ? money(x.v) : null);
+for (const f of ['formula.js', 'competitors.js']) vm.runInContext(read(f), ctx);
+const C = ctx.window.ZELYTE_COMPETITORS, F = ctx.window.ZELYTE_FORMULA;
+const page = read('index.html');
+const card = page.slice(page.indexOf('<section class="stack__card" id="compare"'), page.indexOf('</section>', page.indexOf('id="compare"')));
 
-test('price per pouch, same basis for every brand', () => {
-  assert.deepEqual([m(R.us.sub), m(R.us.one)], ['$0.47', '$0.56']);
-  assert.deepEqual([m(R.each.zalt.sub), m(R.each.zalt.one)], ['$0.51', '$0.60']);
-  assert.deepEqual([m(R.each.wip.sub), m(R.each.wip.one)], ['$0.38', '$0.44']);
-  assert.deepEqual([m(R.each.ultra.sub), m(R.each.ultra.one)], ['$0.53', null]);
+test('the card is on the homepage with four rows: both, electrolytes, caffeine, pouches per tin', () => {
+  assert.ok(card.length > 500, '#compare is on index.html');
+  assert.deepEqual([...card.matchAll(/<span class="cmp__k">([^<]+)<\/span>/g)].map(m => m[1]),
+    ['Both in one pouch', 'Electrolytes', 'Dosed to stack', 'Pouches per tin']);
+  // Every competitor cell is filled from competitors.js, never typed in.
+  for (const id of C.order) {
+    for (const f of ['both', 'electrolytes', 'caffeine', 'perCan']) assert.ok(card.includes('data-cmp="' + id + ':' + f + '"'), id + ':' + f);
+  }
+  assert.ok(card.includes('data-cmp="us:both"'));
 });
 
-test('price for both, Subscribe and Buy once', () => {
-  const row = mode => ['us', 'zalt', 'wip', 'ultra'].map(k => m(R.both[k][mode]));
-  assert.deepEqual(row('sub'), ['$0.47', '$0.89', '$0.89', '$1.04']);
-  assert.deepEqual(row('one'), ['$0.56', '$1.04', '$1.04', null]);   // Ultra: subscription only
+test('no price is compared, for any brand, ours included', () => {
+  assert.ok(!/\$\s?\d/.test(visible('index.html').slice(visible('index.html').indexOf('id="compare"'), visible('index.html').indexOf('id="why"'))), 'a price in #compare');
+  assert.ok(!/Price per pouch|a pouch\./i.test(card));
+  assert.ok(!/:sub"|:one"|mode__btn|is-mode-|cmp__main|cmp__p\b/.test(card), 'price cells or the toggle are back');
+  assert.ok(!/compareRows|SHOP_PRICES|money\(|perPouch\(|PRICE_/.test(section), 'main.js 13e works a price out');
+  // competitors.js holds facts about the pouch, not what it costs.
+  for (const id of C.order) {
+    assert.deepEqual(Object.keys(C.brands[id]).sort(), ['both', 'caffeine', 'electrolyteTypes', 'name', 'perCan', 'url'], id);
+  }
+  assert.ok(!/\$\d|price:|subscribe:|packs:/.test(visible('competitors.js')));
+  // The Subscribe / Buy once pill went with the prices.
+  assert.ok(!/mode__btn|class="mode"|^\.mode\{/m.test(main + read('styles.css') + page));
 });
 
-test('ZELYTE uses the ongoing subscription price; the box-2 free tin is left out', () => {
-  assert.equal(R.us.sub.how, '5 tins, $42 / 90 pouches');
-  const notes = main.slice(main.indexOf('/* 13e.'));
-  assert.ok(notes.includes(`'We left out our free tin (box ' + FREE_BOX + " of a 5-tin subscription) and every brand's first-order promos"`));
-  assert.ok(!/first.box/i.test(notes));
-  assert.ok(!/\$36|first 5-tin box/.test(notes));
+test('the facts shown: ZELYTE is the only one with both, at 18 a tin', () => {
+  assert.deepEqual([...C.order], ['zalt', 'wip', 'ultra']);
+  assert.deepEqual([...C.order].map(id => C.brands[id].both), [false, false, false]);
+  assert.deepEqual([...C.order].map(id => C.brands[id].perCan), [15, 15, 15]);
+  assert.deepEqual([...C.order].map(id => C.brands[id].electrolyteTypes), [2, 0, 0]);
+  assert.deepEqual([...C.order].map(id => C.brands[id].caffeine), ['None', '100 or 200 mg', '180 mg']);
+  assert.equal(F.perTin, 18);
+  assert.equal(F.perPouch.caffeine.mg, 40);
+  // ZELYTE's own cells are formula.js tokens.
+  for (const t of ['electrolytes.types', 'caffeine.mg', 'dose.range', 'perTin']) assert.ok(card.includes('data-formula="' + t + '"'), t);
+});
+
+test('each brand on its own: no pairs, no sums', () => {
+  for (const id of C.order) assert.ok(!('pair' in C.brands[id]), id + ' has no pair');
+  assert.ok(!/R\.both|\.pair\b|Price for both/.test(section));
+});
+
+test('sources: the date checked, a link a brand, and whose names these are', () => {
+  assert.match(C.checked, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(card.includes('data-cmp="checked"'));
+  assert.match(card, /<summary>Sources<\/summary>/);
+  for (const id of C.order) assert.match(C.brands[id].url, /^https:\/\//, id);
+  assert.ok(section.includes("' are trademarks of their owners, who are not affiliated with ZELYTE.'"));
 });

@@ -70,7 +70,7 @@
 <!-- Sticky mobile CTA. main.js section 2b shows it only while no other CTA
      is on screen, and never over the footer. -->
 <div class="cta-bar" id="cta-bar">
-  <span class="cta-bar__text">3 tins · <span data-cfg="PRICE_3"></span></span>
+  <span class="cta-bar__text">1 tin · <span data-cfg="PRICE_1"></span></span>
   <a class="btn" data-cta></a>
 </div>
 
@@ -100,7 +100,7 @@
       <div class="wrap">
         <h2 class="visually-hidden" id="doc-h">Terms of service</h2>
         <div class="legal">
-          <p class="legal__updated">Last updated: October 7, 2026</p>
+          <p class="legal__updated">Last updated: December 20, 2026</p>
           <ol class="legal__toc">
             <li><a href="#t-accept">Acceptance</a></li>
             <li><a href="#t-eligible">Eligibility</a></li>
@@ -125,26 +125,31 @@
           <p>You must be <strong>18 or older</strong> to buy from or create an account on this site. This is a caffeinated product and that limit is not negotiable.</p>
 
           <h2 id="t-account">03 &#8212; Your account</h2>
-          <p>You are responsible for keeping your password to yourself and for what happens under your account. Tell us at <a href="mailto:hudsonjmurray11@gmail.com">hudsonjmurray11@gmail.com</a> if you think someone else has access to it. We may suspend or close an account that is being used to break these terms.</p>
+          <p>You are responsible for keeping your password to yourself and for what happens under your account. Tell us at <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> if you think someone else has access to it. We may suspend or close an account that is being used to break these terms.</p>
 
           <h2 id="t-orders">04 &#8212; Orders and pricing</h2>
-          <p>There is no checkout on this site yet. Everything below governs orders from the moment one opens.</p>
+          <div class="legal__note">
+            <p><strong>Orders placed now are pre-orders.</strong> The first batch is estimated to ship in <strong data-cfg="SHIP_DATE"></strong>. Your card is charged in full when you place the order. The ship date is an estimate, not a guarantee: if it moves, we will email you the new date, and you may cancel for a full refund, shipping included, at any time before your order ships.</p>
+          </div>
           <ul>
-            <li>All prices are in US dollars and <strong>exclude shipping</strong>. Shipping charges and any applicable tax are shown at checkout before you pay. See <a href="shipping.html">shipping and returns</a>.</li>
+            <li>All prices are in US dollars. Single tins and 3-packs pay the <strong>carrier-calculated shipping rate</strong> for your address; 5-packs ship free. There is no flat shipping fee. Shipping and any applicable tax are shown at checkout before you pay. See <a href="shipping.html">shipping and returns</a>.</li>
             <li>Placing an order is an offer to buy. We accept it when we ship, and we may decline any order &#8212; including for suspected resale or fraud.</li>
             <li>The first batch is limited. We may cap quantities per customer, and we will say so before you pay.</li>
             <li>If a price or a product detail is wrong, we may cancel the affected order and refund you in full. We will not charge you the higher price without asking first.</li>
           </ul>
 
           <h2 id="t-subs">05 &#8212; Subscriptions</h2>
+          <p>A 3-pack or a 5-pack can be bought once or as a subscription. A single tin is a one-time purchase only.</p>
           <div class="legal__note">
-            <p><strong>A subscription renews automatically every month until you cancel.</strong> Each renewal charges the card you subscribed with for the Subscribe &amp; Save price of your pack (Pro Pack $30.00, Elite Pack $45.00), plus the recurring shipping charge shown at checkout and any tax. The first charge is on the day you subscribe; each renewal falls on the same date in the following month.</p>
+            <p><strong>A subscription renews automatically on the schedule you choose &#8212; every 1, 2 or 3 months &#8212; until you cancel.</strong> Each renewal charges the card you subscribed with for the subscription price of your pack, which is the same at every schedule (3-pack: $29.00; 5-pack: $42.00), plus shipping and any tax. 5-pack deliveries ship free; 3-pack deliveries pay the carrier-calculated shipping rate shown at checkout. There is no flat shipping fee.</p>
+            <p><strong>While pre-orders are open, your first box is a pre-order.</strong> You are charged for it on the day you subscribe, and it is estimated to ship in <strong data-cfg="SHIP_DATE"></strong>. <strong>Your first renewal is not charged before your first box ships.</strong> It is charged 1, 2 or 3 months after the day that box ships, to match your schedule, and each later renewal follows 1, 2 or 3 months after the one before. For a subscription started after pre-orders close, the first charge is on the day you subscribe and each renewal falls 1, 2 or 3 months later.</p>
           </div>
           <p>When you subscribe:</p>
           <ul>
             <li>Every renewal ships the same pack and the same flavor split you chose at checkout, at the price shown when you subscribed. We will email you at least 30 days before a price changes, and you can cancel before it takes effect.</li>
-            <li>You can <strong>cancel at any time</strong>, online, with no fee and no minimum number of shipments: open <a href="https://zrzdws-4z.myshopify.com/account">your Shopify account</a> and sign in with the email you ordered with, or email <a href="mailto:hudsonjmurray11@gmail.com">hudsonjmurray11@gmail.com</a>. The same page changes your card or shipping address.</li>
+            <li>You can <strong>cancel at any time</strong>, online, with no fee and no minimum number of shipments: open <a href="https://zrzdws-4z.myshopify.com/account">your Shopify account</a> and sign in with the email you ordered with, or email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a>. The same page changes your card or shipping address.</li>
             <li>Cancelling stops every renewal that has not yet been charged. A renewal already charged and on its way is handled under the <a href="shipping.html#returns">returns policy</a> instead.</li>
+            <li>A 5-pack subscription includes <strong>one free tin</strong>, in the flavor you pick at checkout, in your second delivery (the first renewal), not your first. It is a one-time extra, not part of every renewal, and has no cash value. 3-pack subscriptions, single tins and one-time orders do not include it.</li>
             <li>A launch code applies to the first charge only, not to renewals.</li>
           </ul>
 
@@ -178,10 +183,10 @@
           <h2 id="accessibility">13 &#8212; Accessibility</h2>
           <p>We build this site to meet <strong>WCAG 2.1 Level AA</strong>, and we test it. Every page carries a skip link, every image has alt text or is explicitly marked decorative, every interactive element is reachable and operable by keyboard, and colour contrast is measured rather than assumed.</p>
           <p>The site also respects <code>prefers-reduced-motion</code>: set it and the loader, the scroll-pinned sections, and the moving type all resolve into a still page with nothing lost.</p>
-          <p>If any part of this site is difficult for you to use, email <a href="mailto:hudsonjmurray11@gmail.com">hudsonjmurray11@gmail.com</a> and tell us what happened and what you were using. We will fix it and reply to you.</p>
+          <p>If any part of this site is difficult for you to use, email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> and tell us what happened and what you were using. We will fix it and reply to you.</p>
 
           <h2 id="t-contact">14 &#8212; Contact</h2>
-          <address>ZELYTE Inc.<br>Washington, DC<br><a href="mailto:hudsonjmurray11@gmail.com">hudsonjmurray11@gmail.com</a></address>
+          <address>ZELYTE Inc.<br>Washington, DC<br><a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a></address>
           <p>See also our <a href="privacy.html">privacy policy</a> and <a href="shipping.html">shipping and returns policy</a>.</p>
 
         </div>

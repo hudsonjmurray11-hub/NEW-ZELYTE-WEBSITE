@@ -59,7 +59,7 @@
         "contactPoint": {
           "@type": "ContactPoint",
           "contactType": "customer support",
-          "email": "hudsonjmurray11@gmail.com",
+          "email": "hudson@takezelyte.com",
           "availableLanguage": "en"
         }
       },
@@ -104,7 +104,7 @@
 <!-- Sticky mobile CTA. main.js section 2b shows it only while no other CTA
      is on screen, and never over the footer. -->
 <div class="cta-bar" id="cta-bar">
-  <span class="cta-bar__text">3 tins · <span data-cfg="PRICE_3"></span></span>
+  <span class="cta-bar__text">1 tin · <span data-cfg="PRICE_1"></span></span>
   <a class="btn" data-cta></a>
 </div>
 
@@ -117,7 +117,8 @@
 </div>
 
 <main id="main">
-<!-- Seven cards, all children of .stack so each one can stick and the next
+<!-- Eight cards (hero, flavors, how, what's in it, founder, comparison, why
+     a pouch, questions), all children of .stack so each one can stick and the next
      slides over it. main.js section 7 adds .is-pin (position:sticky) only to
      a card that fits the viewport; a taller card scrolls normally, so nothing
      is ever hidden under the card after it. No spacer height anywhere. -->
@@ -129,18 +130,73 @@
         <div class="hero__copy">
           <h1 class="display hero__h1" id="hero-h"><span class="hero__line">KEEP MOVING.</span> <span class="hero__line">IT KEEPS WORKING.</span></h1>
           <p class="hero__kicker"><span class="visually-hidden">Electrolytes and caffeine in a pouch.</span><span id="hero-kicker" aria-hidden="true">ELECTROLYTES AND CAFFEINE IN A POUCH.</span></p>
-          <a class="btn hero__btn" data-cta></a>
+          <!-- What it is not, on the first screen: someone who has never
+               heard of ZELYTE sees a white tin of pouches and thinks
+               nicotine. Nicotine first, then what is in it; the
+               electrolytes are the four of them added up (formula.js). -->
+          <ul class="hero__facts" aria-label="In every pouch">
+            <li><b>0</b> nicotine</li>
+            <li><b data-formula="electrolytes.mg" data-fmt="compact">165mg</b> electrolytes</li>
+            <li><b data-formula="caffeine.mg" data-fmt="compact">40mg</b> caffeine</li>
+            <li><b>0</b> sugar</li>
+          </ul>
+          <!-- config.js SALES_OPEN picks one (main.js 1c). Open: the
+               PRE-ORDER button. Closed: the email form itself, so the
+               waitlist's one ask is on the first screen and nobody has to
+               go looking for the field. -->
+          <a class="btn hero__btn" data-cta data-sales="open"></a>
+          <div class="hero__join" data-sales="closed" hidden>
+            <form class="capture__form hero__form" data-signup="hero-status" data-source="hero" aria-label="Join the list" novalidate>
+              <label class="visually-hidden" for="hero-email">Email address</label>
+              <input class="capture__input" id="hero-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
+              <button class="btn hero__go" type="submit" data-form-btn></button>
+            </form>
+            <p class="capture__micro" id="hero-status" role="status" aria-live="polite" data-micro></p>
+          </div>
         </div>
         <div class="hero__stage">
           <!-- The old site's orbit of pouches, frozen in place. Built by main.js
                section 6c from 768px up only, so phones never load the image. -->
           <div class="orbit" id="orbit" aria-hidden="true"></div>
-          <img class="hero__tin" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
+          <!-- The three tins on this page ([data-tin]) are pictures first and
+               become the real 3D tin once the page has loaded (main.js 6e).
+               data-paper: the dark cards either side of the hero's tin, which
+               give a white tin its edges on a light page. -->
+          <img class="hero__tin" data-tin="mint" data-paper="#3A4654" src="assets/img/tin-hero.webp" srcset="assets/img/tin-hero-s.webp 405w, assets/img/tin-hero.webp 990w" sizes="(min-width:768px) clamp(220px,33vw,470px), 128px" width="900" height="920" alt="A ZELYTE tin in Crispy Mint, tilted to show the lid and side." fetchpriority="high" decoding="async">
         </div>
     </div>
   </section>
 
-  <!-- ============ 2 HOW TO USE IT ============ -->
+  <!-- ============ 2 THE TWO FLAVORS ============
+       A black card with just the two flavor tiles, each linking to the shop
+       with its flavor chosen. Packs and prices live on shop.html. From 768 up
+       the tiles fill the height left under the heading, so the card is one
+       screen tall and pins like the others (main.js section 7). -->
+  <section class="stack__card is-dark" id="packs" aria-labelledby="packs-h">
+    <div class="wrap reveal">
+        <h2 class="display" id="packs-h">Two flavors.</h2>
+        <div class="flavors__grid">
+          <a class="sku sku--mint" href="shop.html?flavor=crispy-mint">
+            <img class="sku__img" data-tin="mint" src="assets/img/tin-crispy-mint.webp" srcset="assets/img/tin-crispy-mint-s.webp 405w, assets/img/tin-crispy-mint.webp 990w" sizes="(min-width:768px) 450px, 130px" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
+            <div class="sku__txt">
+              <h3 class="sku__name">Crispy Mint</h3>
+              <p class="sku__desc">Cool and clean.</p>
+              <span class="sku__go">See Crispy Mint <span aria-hidden="true">&rarr;</span></span>
+            </div>
+          </a>
+          <a class="sku sku--cherry" href="shop.html?flavor=black-cherry">
+            <img class="sku__img" data-tin="cherry" src="assets/img/tin-black-cherry.webp" srcset="assets/img/tin-black-cherry-s.webp 405w, assets/img/tin-black-cherry.webp 990w" sizes="(min-width:768px) 450px, 130px" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
+            <div class="sku__txt">
+              <h3 class="sku__name">Black Cherry</h3>
+              <p class="sku__desc">Dark and tart.</p>
+              <span class="sku__go">See Black Cherry <span aria-hidden="true">&rarr;</span></span>
+            </div>
+          </a>
+        </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 HOW TO USE IT ============ -->
   <section class="stack__card is-dark" id="how" aria-labelledby="how-h">
     <div class="wrap reveal">
       <div class="how__head">
@@ -165,7 +221,7 @@
     </div>
   </section>
 
-  <!-- ============ 3 WHAT'S IN ONE POUCH ============ -->
+  <!-- ============ 4 WHAT'S IN ONE POUCH ============ -->
   <section class="stack__card" id="inside" aria-labelledby="form-h">
     <div class="wrap reveal">
         <h2 class="display" id="form-h">What's in one pouch</h2>
@@ -178,100 +234,41 @@
           <div class="num"><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg" data-fmt="compact">12mg</dd></div>
         </dl>
         <p class="inside__line">No sugar. No nicotine. No tobacco.</p>
-        <p class="inside__more"><a href="science.html#facts">Full Supplement Facts</a></p>
+        <p class="inside__more"><a href="science.html#ingredients">Full ingredients</a><a href="science.html#tested">Drug tested? Read this</a></p>
     </div>
   </section>
 
-  <!-- ============ 4 WHY A POUCH ============ -->
-  <section class="stack__card is-dark" id="why" aria-labelledby="why-h">
-    <div class="wrap reveal">
-        <h2 class="display" id="why-h">Why a pouch instead of a drink</h2>
-        <ul class="why">
-          <li><span class="why__n" aria-hidden="true">01</span><span class="why__t">Nothing to carry.</span></li>
-          <li><span class="why__n" aria-hidden="true">02</span><span class="why__t">Your hands stay free.</span></li>
-          <li><span class="why__n" aria-hidden="true">03</span><span class="why__t">No sugar, and nothing sloshing in your stomach.</span></li>
-          <li><span class="why__n" aria-hidden="true">04</span><span class="why__t">You choose the dose: one, two or three.</span></li>
-        </ul>
-    </div>
-  </section>
-
-  <!-- ============ 5 FLAVORS AND PACKS ============
-       One buy box. The card carries the purchase option as a class
-       (.is-mode-one / .is-mode-sub) and CSS shows the matching price, so
-       with JavaScript off the one-time prices still show. -->
-  <section class="stack__card is-mode-sub" id="packs" aria-labelledby="packs-h">
-    <div class="wrap reveal">
-        <h2 class="display" id="packs-h">Two flavors. Pick your pack.</h2>
-        <div class="flavors__grid">
-          <a class="sku sku--mint" href="crispy-mint.html">
-            <img class="sku__img" src="assets/img/tin-crispy-mint.webp" width="900" height="920" alt="ZELYTE Crispy Mint tin" loading="lazy" decoding="async">
-            <div class="sku__txt">
-              <h3 class="sku__name">Crispy Mint</h3>
-              <p class="sku__desc">Cool and clean.</p>
-              <span class="sku__go">See Crispy Mint <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-          <a class="sku sku--cherry" href="black-cherry.html">
-            <img class="sku__img" src="assets/img/tin-black-cherry.webp" width="900" height="920" alt="ZELYTE Black Cherry tin" loading="lazy" decoding="async">
-            <div class="sku__txt">
-              <h3 class="sku__name">Black Cherry</h3>
-              <p class="sku__desc">Dark and tart.</p>
-              <span class="sku__go">See Black Cherry <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
+  <!-- ============ 5 FOUNDER ============
+       The one proof on this page that an athlete uses it: who made it,
+       in a real photograph and his own words. Fifth, not seventh. -->
+  <section class="stack__card is-dark" id="founder" aria-labelledby="founder-h">
+    <div class="wrap reveal founder">
+        <img class="founder__img" src="assets/img/founder-rowing.webp" width="1104" height="736" alt="Hudson Murray mid-stroke in a racing shell on open water." loading="lazy" decoding="async">
+        <div>
+        <h2 class="display" id="founder-h">Started by a high school athlete</h2>
+        <figure class="founder__quote">
+          <blockquote><p>&#8220;I rowed in high school. Halfway through a race your mouth is dry and there's nothing you can do about it, because you can't put the oars down to drink. I wanted something I could put in before the start and forget about. Nobody made it, so I did.&#8221;</p></blockquote>
+          <figcaption>Hudson Murray, founder</figcaption>
+        </figure>
         </div>
-
-        <!-- Each pack is a radio card: the transparent radio covers the card, so
-             a click or tap anywhere on it selects it; the CTA sits above it.
-             5 tins starts selected. main.js section 12c mirrors the choice in
-             .is-picked for browsers without :has(). Subscribe prices only:
-             each button opens shop.html with that pack, Subscribe and its
-             best-fit frequency (main.js, after the 13c offer helpers); One
-             time is chosen there. -->
-        <div class="packs" role="radiogroup" aria-labelledby="packs-h">
-          <div class="pack">
-            <input class="pack__in" type="radio" name="pack" id="pick-3" value="pro" aria-labelledby="pack-3 save-3">
-            <span class="pack__dot" aria-hidden="true"></span>
-            <h3 class="pack__n" id="pack-3"><span class="pack__k">3 tins:</span> <s class="pack__was" data-was hidden></s> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_3"></span><span class="m-sub" data-cfg="PRICE_3_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x3">54</span> pouches.</span></h3>
-            <span class="pack__chips"><span class="pack__save" id="save-3" data-save hidden></span><span class="pack__tag" data-freeship>Free shipping</span></span>
-            <a class="btn pack__btn" data-cta data-pack="pro" aria-describedby="pack-3"></a>
-          </div>
-          <div class="pack is-picked">
-            <input class="pack__in" type="radio" name="pack" id="pick-5" value="elite" aria-labelledby="pack-5 tag-5 save-5" checked>
-            <span class="pack__dot" aria-hidden="true"></span>
-            <h3 class="pack__n" id="pack-5"><span class="pack__k">5 tins:</span> <s class="pack__was" data-was hidden></s> <span class="pack__amt"><span class="m-one" data-cfg="PRICE_5"></span><span class="m-sub" data-cfg="PRICE_5_SUB"></span></span> <span class="pack__vs" data-vs hidden></span> <span class="pack__pc"><span data-formula="perTin.x5">90</span> pouches.</span></h3>
-            <span class="pack__chips"><span class="pack__save" id="save-5" data-save hidden></span><span class="pack__tag" id="tag-5" data-freeship>Free shipping</span></span>
-            <a class="btn pack__btn" data-cta data-pack="elite" aria-describedby="pack-5"></a>
-          </div>
-        </div>
-        <p class="packs__line packs__refund">Not for you? Email us within 30 days and we'll refund your first order.</p>
-        <p class="packs__line">Mix flavors however you want. <span data-cfg="SHIPPING_LINE"></span></p>
-    </div>
+      </div>
   </section>
 
-  <!-- ============ 5b HOW ZELYTE COMPARES ============
-       A scorecard against ZALT, Wip and Ultra. Every number is filled by
-       main.js section 13e: competitors from competitors.js (sources and
-       dates there and in README "Comparison"), ZELYTE from config.js and
-       formula.js. The Subscribe / Buy once toggle is section 12b's: it sets
-       .is-mode-sub / .is-mode-one on this card, and both prices sit in the
-       same grid cell, so switching never moves anything. -->
-  <section class="stack__card is-mode-sub" id="compare" aria-labelledby="compare-h">
+  <!-- ============ 6 HOW ZELYTE COMPARES ============
+       What is in one pouch of each brand, against ZALT, Wip and Ultra.
+       Every cell is filled by main.js section 13e: competitors from
+       competitors.js (sources and the date there and in README
+       "Comparison"), ZELYTE from formula.js. No price is compared, for any
+       brand: ZELYTE's prices are on shop.html. -->
+  <section class="stack__card" id="compare" aria-labelledby="compare-h">
     <div class="wrap reveal">
         <h2 class="display" id="compare-h">One pouch does both.</h2>
-        <p class="cmp__line"><span data-formula="perTin">18</span> pouches a tin. Caffeine + electrolytes from <span class="cmp__v"><span class="m-sub" data-cmp="us:sub"></span><span class="m-one" data-cmp="us:one"></span></span>.</p>
-        <p class="cmp__src">Prices from each brand's site, checked <span data-cmp="checked"></span>. Same basis for every brand.</p>
-
-        <div class="cmp__modes">
-          <div class="mode" role="group" aria-label="Price basis">
-            <button class="mode__btn is-on" type="button" data-mode="sub" aria-pressed="true">Subscribe</button>
-            <button class="mode__btn" type="button" data-mode="one" aria-pressed="false">Buy once</button>
-          </div>
-        </div>
+        <p class="cmp__line">Caffeine and electrolytes together, <span data-formula="perTin">18</span> pouches a tin.</p>
+        <p class="cmp__src">From each brand's site, checked <span data-cmp="checked"></span>.</p>
 
         <div class="cmp">
           <table class="cmp__t">
-            <caption class="visually-hidden">ZELYTE compared with ZALT, Wip and Ultra pouches. Prices follow the Subscribe or Buy once choice.</caption>
+            <caption class="visually-hidden">What is in one pouch: ZELYTE compared with ZALT, Wip and Ultra.</caption>
             <thead>
               <tr>
                 <td></td>
@@ -290,18 +287,18 @@
                 <td data-brand="Ultra" data-cmp="ultra:both"></td>
               </tr>
               <tr>
-                <th scope="row"><span class="cmp__k">Dosed to stack</span><span class="cmp__cap">Caffeine per pouch</span></th>
-                <td class="is-us" data-brand="ZELYTE"><span data-formula="caffeine.mg">40 mg</span> · take <span data-formula="dose.range">1–3</span></td>
-                <td data-brand="ZALT" data-cmp="zalt:caffeine"></td>
-                <td data-brand="Wip" data-cmp="wip:caffeine"></td>
-                <td data-brand="Ultra" data-cmp="ultra:caffeine"></td>
-              </tr>
-              <tr>
                 <th scope="row"><span class="cmp__k">Electrolytes</span></th>
                 <td class="is-us" data-brand="ZELYTE"><span data-formula="electrolytes.types">4</span> types</td>
                 <td data-brand="ZALT" data-cmp="zalt:electrolytes"></td>
                 <td data-brand="Wip" data-cmp="wip:electrolytes"></td>
                 <td data-brand="Ultra" data-cmp="ultra:electrolytes"></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="cmp__k">Dosed to stack</span><span class="cmp__cap">Caffeine per pouch</span></th>
+                <td class="is-us" data-brand="ZELYTE"><span data-formula="caffeine.mg">40 mg</span> · take <span data-formula="dose.range">1–3</span></td>
+                <td data-brand="ZALT" data-cmp="zalt:caffeine"></td>
+                <td data-brand="Wip" data-cmp="wip:caffeine"></td>
+                <td data-brand="Ultra" data-cmp="ultra:caffeine"></td>
               </tr>
               <tr>
                 <th scope="row"><span class="cmp__k">Pouches per tin</span></th>
@@ -310,40 +307,35 @@
                 <td data-brand="Wip" data-cmp="wip:perCan"></td>
                 <td data-brand="Ultra" data-cmp="ultra:perCan"></td>
               </tr>
-              <tr class="cmp__main">
-                <th scope="row"><span class="cmp__k">Price for both</span><span class="cmp__cap">Per serving</span></th>
-                <td class="is-us" data-brand="ZELYTE"><span class="cmp__p"><span class="m-sub" data-cmp="us:both:sub"></span><span class="m-one" data-cmp="us:both:one"></span></span><small>One pouch</small></td>
-                <td data-brand="ZALT"><span class="cmp__p"><span class="m-sub" data-cmp="zalt:both:sub"></span><span class="m-one" data-cmp="zalt:both:one"></span></span><small data-cmp="zalt:pair"></small></td>
-                <td data-brand="Wip"><span class="cmp__p"><span class="m-sub" data-cmp="wip:both:sub"></span><span class="m-one" data-cmp="wip:both:one"></span></span><small data-cmp="wip:pair"></small></td>
-                <td data-brand="Ultra"><span class="cmp__p"><span class="m-sub" data-cmp="ultra:both:sub"></span><span class="m-one" data-cmp="ultra:both:one"></span></span><small data-cmp="ultra:pair"></small></td>
-              </tr>
             </tbody>
           </table>
         </div>
 
         <details class="cmp__how">
-          <summary>How we priced this</summary>
+          <summary>Sources</summary>
           <div class="cmp__how-body" data-cmp-how></div>
         </details>
     </div>
   </section>
 
-  <!-- ============ 6 FOUNDER ============ -->
-  <section class="stack__card is-dark" id="founder" aria-labelledby="founder-h">
-    <div class="wrap reveal founder">
-        <img class="founder__img" src="assets/img/founder-rowing.webp" width="1104" height="736" alt="Hudson Murray mid-stroke in a racing shell on open water." loading="lazy" decoding="async">
-        <div>
-        <h2 class="display" id="founder-h">Started by a college athlete</h2>
-        <figure class="founder__quote">
-          <blockquote><p>&#8220;I rowed in high school. Halfway through a race your mouth is dry and there's nothing you can do about it, because you can't put the oars down to drink. I wanted something I could put in before the start and forget about. Nobody made it, so I did.&#8221;</p></blockquote>
-          <figcaption>Hudson Murray, founder</figcaption>
-        </figure>
-        <p class="founder__line">Winner of Pitch George at George Washington University, November 2025.</p>
-        </div>
-      </div>
+  <!-- ============ 7 WHY A POUCH ============ -->
+  <section class="stack__card is-dark" id="why" aria-labelledby="why-h">
+    <div class="wrap reveal">
+        <h2 class="display" id="why-h">Why a pouch instead of a drink</h2>
+        <ul class="why">
+          <li><span class="why__n" aria-hidden="true">01</span><span class="why__t">Nothing to carry.</span></li>
+          <li><span class="why__n" aria-hidden="true">02</span><span class="why__t">Your hands stay free.</span></li>
+          <li><span class="why__n" aria-hidden="true">03</span><span class="why__t">No sugar, and nothing sloshing in your stomach.</span></li>
+          <li><span class="why__n" aria-hidden="true">04</span><span class="why__t">You choose the dose: one, two or three.</span></li>
+        </ul>
+    </div>
   </section>
 
-  <!-- ============ 7 QUESTIONS + FINAL SIGN-UP ============ -->
+  <!-- ============ 8 QUESTIONS + THE CLOSING BLOCK ============
+       config.js SALES_OPEN decides what the closing block is (main.js 1c).
+       Closed, the waitlist: the email form alone, as the main action.
+       Open: the PRE-ORDER button first, then the same form as the small
+       "email me updates" option. Both write to the same list (main.js 13). -->
   <section class="stack__card" id="faq" aria-labelledby="faq-h">
     <div class="wrap reveal">
         <h2 class="display" id="faq-h">Questions</h2>
@@ -356,12 +348,12 @@
             <div class="qa__a" id="a1"><p>No. There is no nicotine and no tobacco. It's a pouch with caffeine and electrolytes.</p></div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q2" aria-expanded="false" aria-controls="a2">How much caffeine is in one?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a2" hidden><p><span data-formula="caffeine.mg" data-fmt="compact">40mg</span> per pouch. Three pouches is 120mg. Don't use more than six in a day, and count your other caffeine.</p></div>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q3" aria-expanded="false" aria-controls="a3">Can I use it if I get drug tested?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a3" hidden><p>Each pouch has <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and no nicotine. The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement. <a href="science.html#tested">Everything in a pouch, for you and your trainer</a>.</p></div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q3" aria-expanded="false" aria-controls="a3">Can I use it if I get drug tested?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a3" hidden><p>Each pouch has <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and no nicotine. The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement.</p></div>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q2" aria-expanded="false" aria-controls="a2">How much caffeine is in one?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a2" hidden><p><span data-formula="caffeine.mg" data-fmt="compact">40mg</span> per pouch. Three pouches is 120mg. Don't use more than six in a day, and count your other caffeine.</p></div>
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q4" aria-expanded="false" aria-controls="a4">What does it feel like?<span class="qa__i" aria-hidden="true"></span></button></h3>
@@ -369,32 +361,34 @@
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q5" aria-expanded="false" aria-controls="a5">When does it ship, and what does shipping cost?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a5" hidden><p>The first batch ships in <span data-cfg="SHIP_DATE"></span>, in the US only. <span data-cfg="SHIPPING_LINE"></span></p></div>
+            <div class="qa__a" id="a5" hidden><p>The first batch is estimated to ship in <span data-cfg="SHIP_DATE"></span>, in the US only. <span data-cfg="SHIPPING_LINE"></span></p></div>
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q6" aria-expanded="false" aria-controls="a6">Can I return it?<span class="qa__i" aria-hidden="true"></span></button></h3>
             <div class="qa__a" id="a6" hidden><p>Yes. Email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> within 30 days and we'll refund your first order.</p></div>
           </div>
           <div class="qa">
-            <h3 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">How do I skip, swap or cancel?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a7" hidden><p>From your account, any time before your next renewal.</p></div>
+            <h3 class="qa__h"><button class="qa__btn" type="button" id="q7" aria-expanded="false" aria-controls="a7">Can I cancel a pre-order or a subscription?<span class="qa__i" aria-hidden="true"></span></button></h3>
+            <div class="qa__a" id="a7" hidden><p>Yes. To cancel a pre-order, email <a href="mailto:hudson@takezelyte.com">hudson@takezelyte.com</a> with your order number any time before it ships and we will refund it in full, shipping included. A subscription you can skip, swap or cancel from your account, any time before your next renewal.</p></div>
           </div>
           <div class="qa">
             <h3 class="qa__h"><button class="qa__btn" type="button" id="q8" aria-expanded="false" aria-controls="a8">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h3>
-            <div class="qa__a" id="a8" hidden><p>When you order, then on each renewal at the frequency you picked.</p></div>
+            <div class="qa__a" id="a8" hidden><p data-sales="open">When you place your pre-order. Your card is charged in full at checkout: the price of your pack, plus the shipping and any tax shown there. Your order is then estimated to ship in <span data-cfg="SHIP_DATE"></span>. If you subscribe, your first renewal is charged 1, 2 or 3 months after your first box ships, to match the schedule you picked, and never before it ships.</p><p data-sales="closed" hidden>Nothing yet: pre-orders are not open. When they open, you are charged in full at checkout.</p></div>
           </div>
         </div>
       <div class="signup is-dark" id="signup">
         <span id="capture"></span><!-- old links, including the ones in the policy text -->
         <svg class="signup__mark" viewBox="0 0 552 754" aria-hidden="true" focusable="false"><use href="#strike"/></svg>
         <h2 class="display" id="signup-h">First batch ships <span data-cfg="SHIP_DATE"></span>.</h2>
-        <p class="lede">It's a limited run. People on the list order first.</p>
-        <form class="capture__form" data-signup="signup-status" novalidate>
+        <p class="lede" data-sales="open">It's a limited run. Pre-orders are open now.</p>
+        <a class="btn signup__buy" data-cta data-sales="open"></a>
+        <p class="signup__or" data-sales="open">Not ready? Get an email when it ships.</p>
+        <form class="capture__form signup__form" data-signup="signup-status" aria-labelledby="signup-h" novalidate>
           <label class="visually-hidden" for="email">Email address</label>
           <input class="capture__input" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
-          <button class="btn" type="submit" data-cta-label></button>
+          <button class="btn btn--ghost" type="submit" data-form-btn></button>
         </form>
-        <p class="capture__micro" id="signup-status" role="status" aria-live="polite">One email when it ships. No spam.</p>
+        <p class="capture__micro" id="signup-status" role="status" aria-live="polite" data-micro></p>
       </div>
     </div>
   </section>
