@@ -37,7 +37,9 @@ test('the ship date is February 2027, written only in config.js', () => {
 });
 
 test('shipping: no flat fee anywhere, and free shipping only on 5-packs', () => {
-  assert.equal(CFG.SHIPPING_LINE, 'Single tins and 3-packs: you pay the full carrier-calculated rate for your address, shown at checkout. 5-packs: free shipping, we cover the full cost.');
+  assert.equal(CFG.SHIPPING_LINE, "5-packs ship free. On a single tin or a 3-pack, the carrier's rate for your address is shown at checkout, before you pay.");
+  // The site names no shipping amount at all: only Shopify checkout knows the carrier's rate.
+  assert.ok(!/\$\d/.test(CFG.SHIPPING_LINE));
   assert.ok(!('SHIP_3' in CFG));
   const flat = /\$\s?(4\.99|5(\.00)?)\s+(flat\s+)?shipping|shipping (is|costs?|for) \$|ship for \$|flat[- ]rate/i;
   for (const f of shipped) {
@@ -92,7 +94,7 @@ test('nothing says pre-orders are open unless SALES_OPEN shows it, and each such
   for (const f of withClaims) assert.match(read(f), /data-sales="closed"/, f + ' has no waitlist wording');
   // The homepage's closing block: the lede and the button are open-only, with a waitlist lede beside them.
   const home = read('index.html');
-  assert.match(home, /<p class="lede" data-sales="closed" hidden>It's a limited run\. People on the list order first\.<\/p>/);
+  assert.match(home, /<p class="lede" data-sales="open">It's a limited run\. Pre-orders are open now\.<\/p>/);
   assert.match(home, /<a class="btn signup__buy" data-cta data-sales="open"><\/a>/);
   // Both "When am I charged?" answers have the same waitlist answer.
   for (const f of ['index.html', 'shop.html']) {
@@ -203,5 +205,104 @@ test('LAUNCH GATE: every pack has its Shopify variant IDs while sales are open',
     assert.deepEqual(missing, [], 'config.js SHOP.VARIANTS is missing: ' + missing.join(', ') +
       '. Paste the variant IDs before this goes live.');
     assert.deepEqual(repeated, [], 'config.js SHOP.VARIANTS repeats a variant ID: ' + repeated.join(', '));
+  }
+});
+
+test('THE WAITLIST FORMS carry no promise and no small print: the field and its button', () => {
+  // Removed by the owner on December 23, 2026, everywhere it showed.
+  assert.ok(!('WAITLIST_LINE' in CFG) && !('WAITLIST_MICRO' in CFG));
+  assert.equal(CFG.UPDATES_MICRO, 'One email when it ships. No spam.');
+  const gone = /order first|hear first|orders before anyone|we will tell you when they are|One email when pre-orders open\. No spam|WAITLIST_(LINE|MICRO)/i;
+  for (const f of shipped) assert.ok(!gone.test(visible(f)), f + ': ' + (visible(f).match(gone) || [])[0]);
+  // The status line stays under every form, empty, for an error or the thank-you.
+  assert.equal(read('index.html').match(/data-micro/g).length, 2);
+  assert.equal(read('shop.html').match(/data-micro/g).length, 1);
+  const js = read('main.js');
+  assert.match(js, /function formMicro\(\) \{ return CFG\.SALES_OPEN === true \? String\(CFG\.UPDATES_MICRO \|\| ''\) : ''; \}/);
+  assert.match(js, /"You're on the list\. We'll email you when " \+ \(CFG\.SALES_OPEN === true \? 'the first batch ships\.' : 'pre-orders open\.'\)/);
+});
+
+test('NO NICOTINE is on the first screen: in the hero, and first in the buy box, ahead of the flavor', () => {
+  const home = read('index.html');
+  const hero = home.slice(home.indexOf('id="hero"'), home.indexOf('id="packs"'));
+  assert.match(hero, /<ul class="hero__facts"[^>]*>\s*<li><b>0<\/b> nicotine<\/li>\s*<li><b data-formula="electrolytes\.mg" data-fmt="compact">(\d+)mg<\/b> electrolytes<\/li>/);
+  // The electrolytes figure is the four of them in formula.js, added up.
+  const sum = F.order.filter(k => k !== 'caffeine').reduce((n, k) => n + F.perPouch[k].mg, 0);
+  assert.equal(Number(hero.match(/data-formula="electrolytes\.mg"[^>]*>(\d+)mg/)[1]), sum);
+  const shop = read('shop.html');
+  const facts = shop.indexOf('<ul class="buy__facts">');
+  assert.ok(facts > 0 && facts < shop.indexOf('buy__step--flavor'));
+  assert.match(shop.slice(facts, facts + 120), /<ul class="buy__facts">\s*<li><b>0<\/b> nicotine<\/li>/);
+  // On a phone the facts are not pushed below the fold again.
+  const css = read('styles.css');
+  assert.ok(!/\.buy__facts\{[^}]*order:5/.test(css), 'the buy box facts are ordered last on a phone');
+});
+
+test('WAITLIST: the email box is where the button is', () => {
+  const home = read('index.html');
+  const hero = home.slice(home.indexOf('id="hero"'), home.indexOf('id="packs"'));
+  // The hero carries the form itself while closed, the button while open.
+  assert.match(hero, /<a class="btn hero__btn" data-cta data-sales="open"><\/a>/);
+  assert.match(hero, /<div class="hero__join" data-sales="closed" hidden>\s*<form class="capture__form hero__form" data-signup="hero-status" data-source="hero"/);
+  assert.match(hero, /<input class="capture__input" id="hero-email" name="email" type="email"/);
+  // Every other primary button opens the dialog with the field focused.
+  const js = read('main.js');
+  assert.match(js, /if \(CFG\.SALES_OPEN !== true\) \{\s*document\.addEventListener\('click', function \(e\) \{[\s\S]{0,260}closest\('a\[data-cta\]'\);\s*if \(!a \|\| !openWaitlist\) return;\s*e\.preventDefault\(\);\s*openWaitlist\(a\);/);
+  assert.match(js, /if \(byHand && field && !form\.hidden\) field\.focus\(\); else panel\.focus\(\);/);
+  assert.match(js, /if \(openWaitlist\) \{ openWaitlist\(barBtn\); return; \}/);
+  // On the product page the form moves up to stand right after the facts.
+  assert.match(js, /if \(!salesOpen\) \{\s*var updEl = \$\('\.upd', order\), factsEl = \$\('\.buy__facts', order\);\s*if \(updEl && factsEl\) factsEl\.parentNode\.insertBefore\(updEl, factsEl\.nextSibling\);/);
+  // No ask on top of an ask: an uninvited popup stays shut while a form is on screen.
+  assert.match(js, /if \(formShowing\(\)\) return;/);
+  // A field is 16px, or an iPhone zooms the page when it is tapped.
+  const css = read('styles.css');
+  assert.match(css, /\.hero__form \.capture__input\{[^}]*font-size:16px/);
+  assert.match(css, /\.wlp \.capture__input,\.signup \.capture__input\{font-size:16px/);
+});
+
+test('THE CHECKOUT SHEET asks nothing, keeps its button on screen, and says nothing about launch codes', () => {
+  const js = read('main.js');
+  const sheet = js.slice(js.indexOf('/* 13c.'), js.indexOf('/* 13d.'));
+  assert.ok(!/launch code/i.test(visible('main.js')), 'the launch-code line is back');
+  assert.ok(!/function stepper|step__btn|modeBtns|mode__btn/.test(sheet), 'the sheet asks for the mix or the plan again');
+  assert.match(sheet, /ui\.status = el\('p', 'capture__micro', 'Secure checkout by Shopify\.'\);/);
+  assert.match(sheet, /var foot = el\('div', 'sheet__foot'\);/);
+  const css = read('styles.css');
+  assert.match(css, /\.wlp__panel\.sheet\{display:flex;flex-direction:column;padding:0;overflow:hidden\}/);
+  assert.match(css, /\.sheet__body\{flex:1 1 auto;min-height:0;overflow-y:auto/);
+  assert.match(css, /\.sheet__foot\{\s*flex:none;/);
+  assert.match(css, /max-height:calc\(100dvh - 16px\)/);
+  assert.match(css, /max-height:calc\(100dvh - \(var\(--gutter\) \* 2\)\)/);
+});
+
+test('ONE TIME is what the product page opens on, and the first plan offered', () => {
+  const shop = read('shop.html');
+  assert.match(shop, /<section class="stack__card prod is-mode-one"/);
+  const seg = shop.slice(shop.indexOf('data-plan hidden'), shop.indexOf('data-plan-body'));
+  assert.ok(seg.indexOf('id="o-plan-one"') > 0 && seg.indexOf('id="o-plan-one"') < seg.indexOf('id="o-plan-sub"'), 'One time comes first');
+  assert.ok(!/id="o-plan-sub"[^>]*checked/.test(shop));
+  assert.match(read('main.js'), /function planFor\(pack, want\) \{ return want === 'sub' && canSubscribe\(pack\) \? 'sub' : 'one'; \}/);
+});
+
+test('TESTED ATHLETES: one page with the drug-test answer and the label\'s full ingredient list', () => {
+  const sci = read('science.html');
+  // The ingredient list is the printed label's, from formula.js, names only.
+  assert.deepEqual([...F.otherIngredients], ['Microcrystalline Cellulose', 'Water', 'Vegetable Glycerin', 'Salt', 'Potassium Citrate',
+    'Magnesium Oxide', 'Sodium Carbonate', 'Xylitol', 'Natural and Artificial Flavors', 'Sucralose']);
+  assert.ok(F.otherIngredients.every(n => !/\d/.test(n)), 'no weight in the ingredient list');
+  assert.equal(F.madeIn, 'Sweden');
+  const authored = sci.match(/<p class="ingr__list" data-formula="otherIngredients">([^<]*)<\/p>/);
+  assert.ok(authored, 'science.html lists the other ingredients');
+  assert.equal(authored[1], F.otherIngredients.join(', ') + '.');
+  assert.match(sci, /<div class="ingr" id="ingredients">/);
+  // The answer is the FAQ's, word for word, and claims no certification.
+  const answer = /The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter\. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement\./;
+  assert.match(sci, /<section class="stack__card is-dark" id="tested"/);
+  for (const f of ['science.html', 'index.html', 'shop.html']) assert.match(read(f), answer, f);
+  assert.ok(!/NSF|Informed.Sport|WADA|banned.substance.tested|third-party tested/i.test(visible('science.html').replace(/not third-party certified for sport yet/gi, '')), 'science.html claims a certification');
+  // Both selling pages link to it and to the ingredients.
+  for (const f of ['index.html', 'shop.html']) {
+    assert.match(read(f), /href="science\.html#tested"/, f);
+    assert.match(read(f), /href="science\.html#ingredients"/, f);
   }
 });

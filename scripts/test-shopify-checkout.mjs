@@ -130,7 +130,8 @@ test('missing subscription defaults to one-time with clear UI and blocks forced 
   const env = setup({ config }); env.api.open('pro', 'sub');
   assert.equal(env.api.getState().mode, 'one');
   assert.match(env.api.ui.status.textContent, /is not available yet/);
-  assert.equal(env.api.ui.modeBtns.find(b => b.dataset.mode === 'sub').disabled, true);
+  assert.equal(env.api.ui.plan.textContent, 'One time');
+  assert.equal(env.api.ui.go.textContent, 'Pre-order \u00b7 $33');
   env.api.getState().mode = 'sub';
   await env.api.checkout();
   assert.equal(env.calls.length, 0);
@@ -203,7 +204,7 @@ test('double submits are ignored; closing prevents a late response from redirect
   env.api.open('pro', 'one');
   const first = env.api.checkout(); await env.api.checkout();
   assert.equal(env.calls.length, 1); assert.equal(env.api.ui.go.disabled, true);
-  assert.equal(env.api.ui.mint.plus.disabled, true);
+  assert.equal(env.api.ui.back.disabled, true);
   env.api.shut(); resolveFetch(); await first;
   assert.equal(env.calls[0].options.signal.aborted, true);
   assert.equal(env.redirects.length, 0); assert.equal(env.api.busy(), false);
@@ -382,8 +383,8 @@ test('SUBSCRIPTIONS off: every order is one time, with no purchase option and no
   for (const pack of ['single', 'pro', 'elite']) {
     env.api.open(pack, 'sub', null, null, 2, 'mint');
     assert.equal(env.api.getState().mode, 'one');
-    assert.equal(env.api.ui.mode.hidden, true);
-    assert.equal(env.api.ui.go.textContent, 'Pre-order');
+    assert.equal(env.api.ui.plan.textContent, 'One time');
+    assert.match(env.api.ui.go.textContent, /^Pre-order \u00b7 \$(11|33|50)$/);
     assert.equal(env.api.ui.status.textContent, env.api.ui.micro);
     env.api.getState().mode = 'sub';   // forced: still no plan to send
     await env.api.checkout();
@@ -409,4 +410,25 @@ test('the sheet is the cart: price, shipping, the ship date and the charge, befo
   assert.match(env.api.ui.price.textContent, /^\$50 . free shipping$/);
   assert.equal(env.api.ui.terms.textContent, 'One delivery. Free shipping: we cover the full cost.');
   assert.equal(env.api.ui.ships.textContent, 'Estimated ship date: February 2027. Your card is charged today.');
+});
+
+test('the sheet reads the order back and asks nothing: the mix, the plan, and a button that says what it charges', () => {
+  const env = setup();
+  env.api.open('elite', 'one', null, { mint: 3, cherry: 2 });
+  assert.equal(env.api.ui.h.textContent, '5 tins.');
+  assert.equal(env.api.ui.mix.textContent, '3 Crispy Mint + 2 Black Cherry');
+  assert.equal(env.api.ui.plan.textContent, 'One time');
+  assert.equal(env.api.ui.go.textContent, 'Pre-order \u00b7 $50');
+  env.api.open('pro', 'sub', null, { mint: 0, cherry: 3 }, 2);
+  assert.equal(env.api.ui.mix.textContent, '3 Black Cherry');
+  assert.equal(env.api.ui.plan.textContent, 'Subscribe, every 2 months');
+  assert.equal(env.api.ui.go.textContent, 'Subscribe \u00b7 $30');
+  assert.equal(env.api.ui.terms.textContent, 'Renews: pro 2');
+  // A single tin is just its flavor.
+  env.api.open('single', 'one', null, { mint: 0, cherry: 1 });
+  assert.equal(env.api.ui.mix.textContent, 'Black Cherry');
+  // Nothing in the sheet changes the order: no steppers, no plan buttons.
+  assert.deepEqual(Object.keys(env.api.ui).sort(), ['back', 'go', 'h', 'micro', 'mix', 'plan', 'price', 'ships', 'status', 'terms']);
+  assert.equal(env.api.ui.micro, 'Secure checkout by Shopify.');
+  assert.equal(env.api.ui.back.textContent, 'Change order');
 });

@@ -12,8 +12,8 @@
      1b. Formula: hydrate + drift     6b. The 25-minute timer
      1c. Site config                  6c. The pouches
      1d. The 3D files                 6e. The tins that float
-     2. Nav height                    12b. One time / Subscribe
-     2b. Sticky mobile CTA            12c. Pick a pack
+     2. Nav height                    12c. Pick a pack
+     2b. Sticky mobile CTA
      3. Loader                        13. Email capture
      4. Reveals                       13b. Waitlist popup
      5. Mobile menu + accordion       13c. Pack sheet + checkout
@@ -76,7 +76,7 @@
      this block overwrites the authored text from formula.js on load.
 
      Why author it twice. The same reason both price sets are in the markup at
-     section 12b: with JavaScript off the page still has to be right. Empty
+     the buy box (shop.html): with JavaScript off the page still has to be right. Empty
      spans would leave the spec tables blank. So the markup carries the value
      as a fallback and this block makes formula.js authoritative whenever JS
      runs — and, on localhost, warns about any fallback that has drifted out of
@@ -134,9 +134,18 @@
     /* electrolytes.types: how many electrolytes are in a pouch (every
        ingredient but caffeine). A count only, never their milligrams. */
     if (key === 'electrolytes') {
+      /* electrolytes.mg: those same ingredients added up, elemental. Worked
+         out, never stored, so it follows any change to one of them. */
+      if (field === 'mg') {
+        return F.order.reduce(function (sum, k) { return k === 'caffeine' ? sum : sum + mgOf(k, 1); }, 0) + (compact ? 'mg' : ' mg');
+      }
       if (field === 'types') return String(F.order.filter(function (k) { return k !== 'caffeine'; }).length);
       return null;
     }
+    /* The printed label's "Other Ingredients" (names only) and where it
+       is made. */
+    if (key === 'otherIngredients') return F.otherIngredients && F.otherIngredients.length ? F.otherIngredients.join(', ') + '.' : null;
+    if (key === 'madeIn') return F.madeIn || null;
     if (!F.perPouch[key]) return null;
     if (field === 'mg') return mgText(key, 1, compact);
     if (field === 'dv') return dvPct(key, 1);
@@ -256,6 +265,10 @@
      answers, the homepage's closing block and the confirmation page's
      second step. The open one is authored visible, the closed one hidden.
 
+     [data-micro] is the line under an email form: config.js UPDATES_MICRO
+     while sales are open, empty while they are closed (it still shows an
+     error or the thank-you).
+
      [data-form-btn] is an email form's button. While sales are closed the
      form is the page's main action: the button reads CTA_LABEL and is
      solid. While they are open it is the quiet second option: it reads
@@ -287,6 +300,14 @@
     n.textContent = formLabel();
     n.classList.toggle('btn--ghost', CFG.SALES_OPEN === true);
   });
+  /* The line under an email form ([data-micro]): while sales are open, what
+     the address is for (config.js). While they are closed there is none. */
+  function formMicro() { return CFG.SALES_OPEN === true ? String(CFG.UPDATES_MICRO || '') : ''; }
+  $$('[data-micro]').forEach(function (n) { n.textContent = formMicro(); });
+  /* What a saved address is told. */
+  function formThanks() {
+    return "You're on the list. We'll email you when " + (CFG.SALES_OPEN === true ? 'the first batch ships.' : 'pre-orders open.');
+  }
   $$('[data-cta]').forEach(function (n) { n.setAttribute('href', ctaHref()); });
 
 
@@ -357,8 +378,8 @@
   /* 2b. STICKY MOBILE CTA -------------------------------------------------
      Below 820 the stylesheet hides .nav__cta and shows #cta-bar instead. The
      bar is on screen only while no other CTA is: an IntersectionObserver
-     tracks every [data-cta] and [data-cta-label] outside the bar, plus the
-     footer, and the bar shows when none of them is in view.
+     tracks every [data-cta], [data-cta-label] and email form outside the
+     bar, plus the footer, and the bar shows when none of them is in view.
 
      On the product page ([data-buybox], shop.html) the bar stands in for
      the buy box itself, so it watches only the buy box and the footer: it
@@ -372,7 +393,7 @@
   var buyBox = $('[data-buybox]');
   if (ctaBar && 'IntersectionObserver' in window) {
     var inView = new Set();
-    var watched = (buyBox ? [buyBox, $('.footer')] : $$('[data-cta],[data-cta-label],.footer')).filter(function (n) {
+    var watched = (buyBox ? [buyBox, $('.footer')] : $$('[data-cta],[data-cta-label],form[data-signup],.footer')).filter(function (n) {
       return n && !ctaBar.contains(n);
     });
     var barBtn = $('a.btn,button.btn', ctaBar) || $('a,button', ctaBar);
@@ -1213,30 +1234,6 @@
   }
 
 
-  /* 12b. ONE TIME / SUBSCRIBE & SAVE --------------------------------------
-     Both price sets are in the markup; a class on the owning card decides
-     which one CSS shows. With JS off the authored .is-mode-one stands and the
-     one-time prices render.
-     ---------------------------------------------------------------------- */
-  $$('.mode').forEach(function (group) {
-    var card = group.closest('.stack__card');
-    if (!card) return;
-    var btns = $$('.mode__btn', group);
-    group.addEventListener('click', function (e) {
-      var hit = e.target.closest('.mode__btn');
-      if (!hit) return;
-      var sub = hit.dataset.mode === 'sub';
-      card.classList.toggle('is-mode-sub', sub);
-      card.classList.toggle('is-mode-one', !sub);
-      btns.forEach(function (b) {
-        var on = b === hit;
-        b.classList.toggle('is-on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-    });
-  });
-
-
   /* 12c. PICK A PACK ----------------------------------------------------------
      The packs are radio cards (shop.html's buy box). This mirrors the checked
      radio in .is-picked, which styles.css uses alongside :has() so older
@@ -1381,7 +1378,9 @@
          there would be rejected and lose the signup. */
       var isOrder = form.classList.contains('order__form') && typeof orderChoice === 'function';
       var extra = null;
-      if (isOrder) flavor = orderChoice().flavor;
+      /* On the product page every form saves the flavor the box is in:
+         the buy box's own, and the dialog a button opens (13b). */
+      if (typeof orderChoice === 'function') flavor = orderChoice().flavor;
       input.removeAttribute('aria-invalid');
       btn.disabled = true;
       say('Submitting…');
@@ -1392,7 +1391,7 @@
         if (isOrder) {
           rememberPopup('signed');
           form.hidden = true;
-          say("You're on the list. We'll email you when the first batch ships.", 'ok');
+          say(formThanks(), 'ok');
           return;
         }
         /* A real save earns the confirmation page. The STUBBED path — no
@@ -1408,7 +1407,7 @@
            telling them something false about their own signup. */
         if (res && res.stubbed) {
           form.hidden = true;
-          say('You are on the list. We will email you once when the first batch ships.', 'ok');
+          say(formThanks(), 'ok');
           return;
         }
         /* Recorded BEFORE navigating: this is what stops the popup asking a
@@ -1469,10 +1468,18 @@
     } catch (e) { return false; }
   }
 
-  if (document.body.hasAttribute('data-waitlist-popup') && !popupAnswered()) {
+  /* openWaitlist(from) opens the dialog by hand, with the email field
+     focused. While sales are closed it is what every primary button does
+     (the handler under this block), on every page, whatever was answered
+     before: someone who taps "Get early access" has asked for the form.
+     The timed and exit triggers are the uninvited ask, so they stay gated
+     on `data-waitlist-popup` and on not having been answered. */
+  var openWaitlist = null;
+  var popupAuto = document.body.hasAttribute('data-waitlist-popup') && !popupAnswered();
+
+  if (popupAuto || CFG.SALES_OPEN !== true) {
     (function () {
-      var wlp = null, panel = null, lastPopupFocus = null, fired = false;
-      var captureSection = $('#signup');
+      var wlp = null, panel = null, form = null, field = null, lastPopupFocus = null, fired = false;
 
       function el(tag, cls, text) {
         var n = document.createElement(tag);
@@ -1490,9 +1497,10 @@
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-modal', 'true');
         panel.setAttribute('aria-labelledby', 'wlp-h');
-        /* Focus lands here, not on the first control. A screen reader then
-           hears the dialog and its heading rather than the word "Close", and a
-           phone does not throw up a keyboard for a box nobody asked for. */
+        /* When it opens uninvited, focus lands here, not on the first
+           control. A screen reader then hears the dialog and its heading
+           rather than the word "Close", and a phone does not throw up a
+           keyboard for a box nobody asked for. */
         panel.setAttribute('tabindex', '-1');
 
         var close = el('button', 'wlp__x', '×');
@@ -1501,14 +1509,12 @@
         panel.appendChild(close);
 
         /* The final sign-up's copy, word for word. While sales are closed
-           it is the email ask alone. */
+           it is the email ask alone: the heading, the field, the button. */
         var open = CFG.SALES_OPEN === true;
         var h = el('h2', 'display wlp__h', open ? 'Pre-orders are open.' : 'First batch ships ' + (CFG.SHIP_DATE || '') + '.');
         h.id = 'wlp-h';
         panel.appendChild(h);
-        panel.appendChild(el('p', 'lede', open
-          ? 'First batch ships ' + (CFG.SHIP_DATE || '') + ". It's a limited run."
-          : "It's a limited run. People on the list hear first."));
+        if (open) panel.appendChild(el('p', 'lede', 'First batch ships ' + (CFG.SHIP_DATE || '') + ". It's a limited run."));
         if (open) {
           var buy = el('a', 'btn wlp__buy', CFG.CTA_LABEL);
           buy.href = ctaHref();
@@ -1520,7 +1526,7 @@
           panel.appendChild(el('p', 'wlp__or', 'Not ready? Get an email when it ships.'));
         }
 
-        var form = el('form', 'capture__form');
+        form = el('form', 'capture__form');
         form.setAttribute('data-signup', 'popup-status');
         form.setAttribute('data-source', 'popup');
         form.setAttribute('novalidate', '');
@@ -1529,22 +1535,22 @@
         lab.setAttribute('for', 'popup-email');
         form.appendChild(lab);
 
-        var input = el('input', 'capture__input');
-        input.id = 'popup-email';
-        input.name = 'email';
-        input.type = 'email';
-        input.setAttribute('inputmode', 'email');
-        input.setAttribute('autocomplete', 'email');
-        input.placeholder = 'Email address';
-        input.required = true;
-        form.appendChild(input);
+        field = el('input', 'capture__input');
+        field.id = 'popup-email';
+        field.name = 'email';
+        field.type = 'email';
+        field.setAttribute('inputmode', 'email');
+        field.setAttribute('autocomplete', 'email');
+        field.placeholder = 'Email address';
+        field.required = true;
+        form.appendChild(field);
 
         var submit = el('button', open ? 'btn btn--ghost' : 'btn', formLabel());
         submit.type = 'submit';
         form.appendChild(submit);
         panel.appendChild(form);
 
-        var status = el('p', 'capture__micro', 'One email when it ships. No spam.');
+        var status = el('p', 'capture__micro', formMicro());
         status.id = 'popup-status';
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');
@@ -1562,31 +1568,43 @@
         });
       }
 
-      /* Same selector as the mobile menu's. The flavor radios are
-         .visually-hidden, which is the clip pattern, not display:none — they
-         are still focusable and still in the tab order, so leaving them out
-         would compute the wrong last element and let Tab walk out of the
-         dialog onto the page behind it. */
+      /* Same selector as the mobile menu's. */
       function popupFocusables() {
         return $$('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])', panel);
       }
 
-      function openPopup() {
-        if (fired) return;
-        /* Re-checked at fire time, not only at setup: the menu can open and
-           #capture can scroll into view during the five seconds we waited. */
-        if (menu && !menu.hidden) return;
-        if (captureSection && inView(captureSection)) return;
+      function onScreen(node) {
+        var r = node.getBoundingClientRect();
+        return r.width > 0 && r.top < (window.innerHeight || 0) && r.bottom > 0;
+      }
+      /* No ask on top of an ask: an email form already on screen (the
+         hero's, the closing block's, the buy box's) is the ask. */
+      function formShowing() {
+        return $$('form[data-signup]').some(function (f) { return !(wlp && wlp.contains(f)) && onScreen(f); });
+      }
+
+      /* byHand: a button asked for it. Otherwise a trigger did, once. */
+      function openPopup(byHand, from) {
+        if (wlp && !wlp.hidden) { if (byHand && field) field.focus(); return; }
+        if (!byHand) {
+          if (fired) return;
+          /* Re-checked at fire time, not only at setup: the menu can open
+             and a form can scroll into view during the five seconds. */
+          if (menu && !menu.hidden) return;
+          if (formShowing()) return;
+        }
         if (document.body.classList.contains('popup-open')) return;   // a pack sheet is up
         fired = true;
         detach();
 
-        build();
+        if (!wlp) build();
+        /* `source` says which it was, so the popup's value stays measurable. */
+        form.setAttribute('data-source', byHand ? 'cta' : 'popup');
         wlp.hidden = false;
-        lastPopupFocus = document.activeElement;
+        lastPopupFocus = from || document.activeElement;
         wlp.classList.add('is-on');
         document.body.classList.add('popup-open');
-        panel.focus();
+        if (byHand && field && !form.hidden) field.focus(); else panel.focus();
       }
 
       function closePopup(answered) {
@@ -1598,13 +1616,10 @@
         if (lastPopupFocus && lastPopupFocus.focus) lastPopupFocus.focus();
       }
 
+      openWaitlist = function (from) { openPopup(true, from); };
+
       // Give the pack builder sole focus if it opens while this ask is visible.
       document.addEventListener('zelyte:open-pack', function () { closePopup(false); });
-
-      function inView(node) {
-        var r = node.getBoundingClientRect();
-        return r.top < (window.innerHeight || 0) && r.bottom > 0;
-      }
 
       /* Escape and the tab trap, mirroring the mobile menu in section 5. */
       document.addEventListener('keydown', function (e) {
@@ -1622,7 +1637,7 @@
       var timer = null;
 
       function onExitIntent(e) {
-        if (e.clientY <= 0 && !e.relatedTarget) openPopup();
+        if (e.clientY <= 0 && !e.relatedTarget) openPopup(false);
       }
 
       /* The coarse-pointer stand-in for exit intent: a hard flick upward is
@@ -1632,7 +1647,7 @@
       var lastY = window.pageYOffset, lastT = 0;
       function onFlick() {
         var y = window.pageYOffset, t = Date.now(), dt = t - lastT;
-        if (dt > 0 && y < lastY && (lastY - y) / dt > 1.6 && y > 200) openPopup();
+        if (dt > 0 && y < lastY && (lastY - y) / dt > 1.6 && y > 200) openPopup(false);
         lastY = y; lastT = t;
       }
 
@@ -1642,9 +1657,11 @@
         window.removeEventListener('scroll', onFlick);
       }
 
+      if (!popupAuto) return;
+
       /* Five seconds after the page is ready. */
       function startTimer() {
-        timer = setTimeout(openPopup, 5000);
+        timer = setTimeout(function () { openPopup(false); }, 5000);
       }
 
       if (root.classList.contains('is-ready')) startTimer();
@@ -1658,14 +1675,32 @@
     })();
   }
 
+  /* WHILE SALES ARE CLOSED, "GET EARLY ACCESS" IS THE EMAIL BOX. Every
+     primary button ([data-cta]: the nav, the phone bar, the menu, the 404)
+     opens the dialog with the email field focused, instead of going to the
+     product page to look for it. A click that means "new tab" is left
+     alone, and without JS the link still goes to CTA_HREF. The product
+     page's own bar button does the same from 13d. */
+  if (CFG.SALES_OPEN !== true) {
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[data-cta]');
+      if (!a || !openWaitlist) return;
+      e.preventDefault();
+      openWaitlist(a);
+    });
+  }
+
 
   /* 13c. PACK BUILDER + CHECKOUT ===========================================
-     A pack is 1, 3 or 5 tins in any split of the two flavors, so the split
-     has to be settled before paying. The PRE-ORDER button opens a small
-     sheet instead of going straight to Shopify. The sheet is the cart: two
-     steppers that always add up to the pack, the price, what shipping costs,
-     the estimated ship date and when the card is charged, and a button that
-     creates a Shopify cart from CFG.SHOP and opens its secure checkout. Each
+     A pack is 1, 3 or 5 tins in any split of the two flavors, chosen in the
+     buy box (13d). The PRE-ORDER button opens a small sheet instead of
+     going straight to Shopify. The sheet is the cart, read back: the mix
+     and the plan as chosen, the price, what shipping costs, the estimated
+     ship date and when the card is charged. It asks nothing a second
+     time. Its button, pinned to the foot of the sheet so it is always on
+     screen, creates a Shopify cart from CFG.SHOP and opens its secure
+     checkout. Each
      flavor mix is its own variant, so the split arrives on the order as the
      line item itself. The ship date rides on the cart line as a visible
      attribute, so Shopify's checkout and the order show it too.
@@ -1741,11 +1776,12 @@
      the address, which only Shopify checkout knows: the site never shows a
      shipping amount. */
   function shipsFree(pack) { return pack === 'elite'; }
-  function shipWords(pack) { return shipsFree(pack) ? 'Free shipping' : 'Shipping calculated at checkout'; }
   function canSubscribe(pack) { return SUBS && SHOP_PRICES[pack].sub > 0; }
-  /* The plan a pack opens on: what the visitor picked, else Subscribe; a
-     pack that cannot be a subscription (the single tin) is one time. */
-  function planFor(pack, want) { return canSubscribe(pack) ? (want === 'one' ? 'one' : 'sub') : 'one'; }
+  /* The plan a pack opens on: ONE TIME, always. It is a subscription only
+     when the visitor picked Subscribe (or followed a link that says
+     plan=sub) and the pack can be one; the single tin never can. Nobody is
+     put on a recurring charge they did not choose. */
+  function planFor(pack, want) { return want === 'sub' && canSubscribe(pack) ? 'sub' : 'one'; }
   function freeTins(pack, mode) { return pack === 'elite' && mode === 'sub' && canSubscribe(pack) ? FREE_TINS : 0; }
   function freeTinLabel(n) { return n + ' free tin' + (n > 1 ? 's' : ''); }
   function freqLabel(m) { return m === 1 ? 'every month' : 'every ' + m + ' months'; }
@@ -1822,7 +1858,14 @@
   function shipText(pack) {
     return shipsFree(pack)
       ? 'Free shipping: we cover the full cost.'
-      : 'You pay the full carrier-calculated shipping rate for your address, shown at checkout before you pay.';
+      : "Shipping is the carrier's rate for your address, shown at checkout before you pay.";
+  }
+  /* The same rule under the pack cards, where "+ shipping" is first read:
+     what it means, and the pack that has none. */
+  function shipHint(pack) {
+    return shipsFree(pack)
+      ? 'Free shipping on 5 tins: we cover the full cost.'
+      : "Shipping is the carrier's rate for your address, shown at checkout before you pay. 5 tins ship free.";
   }
   /* The estimated ship date and when the card is charged: next to the
      button, in the sheet, and on the Shopify cart line. */
@@ -1890,42 +1933,29 @@
         return { mint: Math.ceil(tins / 2), cherry: Math.floor(tins / 2) };
       }
 
-      function stepper(key, label) {
-        var row = el('div', 'step');
-        var name = el('span', 'step__k', label);
-        name.id = 'step-' + key;
-        var minus = el('button', 'step__btn', '−');
-        minus.type = 'button';
-        minus.setAttribute('aria-label', 'One less ' + label);
-        var n = el('output', 'step__n', '0');
-        n.setAttribute('aria-labelledby', 'step-' + key);
-        n.setAttribute('aria-live', 'polite');
-        var plus = el('button', 'step__btn', '+');
-        plus.type = 'button';
-        plus.setAttribute('aria-label', 'One more ' + label);
-        row.appendChild(name);
-        var ctl = el('div', 'step__ctl');
-        ctl.appendChild(minus); ctl.appendChild(n); ctl.appendChild(plus);
-        row.appendChild(ctl);
-        /* The two always add up to the pack: one more of this flavor is one
-           fewer of the other. There is no invalid state to explain. */
-        var other = key === 'mint' ? 'cherry' : 'mint';
-        minus.addEventListener('click', function () {
-          if (!activeCheckout && state[key] > 0) { state[key]--; state[other]++; paint(); }
-        });
-        plus.addEventListener('click', function () {
-          if (!activeCheckout && state[other] > 0) { state[key]++; state[other]--; paint(); }
-        });
-        ui[key] = { n: n, minus: minus, plus: plus };
-        return row;
+      /* One line of the summary: a label and what was chosen. */
+      function row(parent, label) {
+        var r = el('div', 'sheet__row');
+        r.appendChild(el('span', 'sheet__k', label));
+        var v = el('span', 'sheet__v');
+        r.appendChild(v);
+        parent.appendChild(r);
+        return v;
       }
 
+      /* THE SHEET ASKS NOTHING. The flavor mix and the plan were chosen in
+         the buy box, so here they are read back, with what it costs, what
+         shipping is, when it ships and when the card is charged. The button
+         and its status line sit in a footer that stays on screen however
+         long the terms above it run (styles.css 17d), so on a phone the way
+         to pay is never below the fold. Changing anything is the buy box's
+         job: "Change order" and the cross both go back to it. */
       function build() {
-        sheet = el('div', 'wlp');
+        sheet = el('div', 'wlp wlp--sheet');
         sheet.id = 'pack-sheet';
         sheet.hidden = true;
 
-        panel = el('div', 'wlp__panel is-dark');
+        panel = el('div', 'wlp__panel sheet is-dark');
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-modal', 'true');
         panel.setAttribute('aria-labelledby', 'pack-h');
@@ -1936,53 +1966,43 @@
         close.setAttribute('aria-label', 'Close');
         panel.appendChild(close);
 
-        panel.appendChild(el('p', 'eyebrow', 'Your pre-order'));
+        var body = el('div', 'sheet__body');
+        body.appendChild(el('p', 'eyebrow', 'Your pre-order'));
         ui.h = el('h2', 'display wlp__h');
         ui.h.id = 'pack-h';
-        panel.appendChild(ui.h);
-        ui.lede = el('p', 'lede');
-        panel.appendChild(ui.lede);
+        body.appendChild(ui.h);
 
-        var steps = el('div', 'steps');
-        steps.appendChild(stepper('mint', 'Crispy Mint'));
-        steps.appendChild(stepper('cherry', 'Black Cherry'));
-        panel.appendChild(steps);
-
-        var mode = el('div', 'mode');
-        mode.setAttribute('role', 'group');
-        mode.setAttribute('aria-label', 'Purchase option');
-        ui.mode = mode;
-        ui.modeBtns = [['one', 'One time'], ['sub', 'Subscribe']].map(function (m) {
-          var b = el('button', 'mode__btn', m[1]);
-          b.type = 'button';
-          b.dataset.mode = m[0];
-          b.addEventListener('click', function () {
-            if (activeCheckout || b.disabled) return;
-            state.mode = m[0]; paint(); say(ui.micro);
-          });
-          mode.appendChild(b);
-          return b;
-        });
-        panel.appendChild(mode);
+        var rows = el('div', 'sheet__rows');
+        ui.mix = row(rows, 'Flavor');
+        ui.plan = row(rows, 'Plan');
+        body.appendChild(rows);
 
         ui.price = el('p', 'pack__price');
-        panel.appendChild(ui.price);
+        body.appendChild(ui.price);
         ui.terms = el('p', 'pack__terms');
-        panel.appendChild(ui.terms);
-        /* The estimated ship date and the charge, right above the button. */
+        body.appendChild(ui.terms);
+        /* The estimated ship date and the charge. */
         ui.ships = el('p', 'pack__ships');
-        panel.appendChild(ui.ships);
+        body.appendChild(ui.ships);
+        panel.appendChild(body);
 
+        var foot = el('div', 'sheet__foot');
         ui.go = el('button', 'btn pack__go', CFG.CTA_LABEL || 'Checkout');
         ui.go.type = 'button';
         ui.go.addEventListener('click', checkout);
-        panel.appendChild(ui.go);
+        foot.appendChild(ui.go);
 
-        ui.status = el('p', 'capture__micro', 'Secure checkout by Shopify. Launch codes go in on the next page.');
+        ui.status = el('p', 'capture__micro', 'Secure checkout by Shopify.');
         ui.status.setAttribute('role', 'status');
         ui.status.setAttribute('aria-live', 'polite');
         ui.micro = ui.status.textContent;
-        panel.appendChild(ui.status);
+        foot.appendChild(ui.status);
+
+        ui.back = el('button', 'sheet__back', 'Change order');
+        ui.back.type = 'button';
+        ui.back.addEventListener('click', shut);
+        foot.appendChild(ui.back);
+        panel.appendChild(foot);
 
         sheet.appendChild(panel);
         document.body.appendChild(sheet);
@@ -2001,28 +2021,25 @@
         });
       }
 
+      /* "2 Crispy Mint + 1 Black Cherry"; a single tin is just its flavor. */
+      function mixText() {
+        var many = state.mint + state.cherry > 1, parts = [];
+        if (state.mint) parts.push((many ? state.mint + ' ' : '') + 'Crispy Mint');
+        if (state.cherry) parts.push((many ? state.cherry + ' ' : '') + 'Black Cherry');
+        return parts.join(' + ');
+      }
+
       function paint() {
         var p = SHOP_PRICES[state.pack];
         var sub = state.mode === 'sub';
+        var price = money(packPrice(state.pack, state.mode));
         ui.h.textContent = tinsLabel(p.tins) + '.';
-        ui.lede.textContent = p.tins === 1 ? 'Pick your flavor. Same formula in both.' : 'Split it however you like. Same formula in both.';
-        ui.mode.hidden = !canSubscribe(state.pack);
-        ['mint', 'cherry'].forEach(function (k) {
-          var other = k === 'mint' ? 'cherry' : 'mint';
-          ui[k].n.textContent = String(state[k]);
-          ui[k].minus.disabled = !!activeCheckout || state[k] === 0;
-          ui[k].plus.disabled = !!activeCheckout || state[other] === 0;
-        });
-        ui.modeBtns.forEach(function (b) {
-          var on = b.dataset.mode === state.mode;
-          b.classList.toggle('is-on', on);
-          b.setAttribute('aria-pressed', on ? 'true' : 'false');
-          b.disabled = !!activeCheckout || (b.dataset.mode === 'sub' && !sellingPlan(state.pack, state.every));
-          if (b.dataset.mode === 'sub') b.title = sellingPlan(state.pack, state.every) ? '' : 'Subscriptions are not available yet.';
-        });
+        ui.mix.textContent = mixText();
+        ui.plan.textContent = sub ? 'Subscribe, ' + freqLabel(state.every) : 'One time';
         ui.go.disabled = !!activeCheckout;
         ui.go.setAttribute('aria-busy', activeCheckout ? 'true' : 'false');
-        ui.price.textContent = money(packPrice(state.pack, state.mode)) + (sub ? ' / ' + freqShort(state.every) : '') +
+        ui.back.disabled = !!activeCheckout;
+        ui.price.textContent = price + (sub ? ' / ' + freqShort(state.every) : '') +
           (shipsFree(state.pack) ? ' \u00b7 free shipping' : ' + shipping');
         /* The auto-renewal disclosure sits next to the button that agrees to
            it, in plain words, before any payment — which is what the FTC's
@@ -2031,7 +2048,8 @@
           ? renewText(state.pack, state.every)
           : 'One delivery. ' + shipText(state.pack);
         ui.ships.textContent = shipsText();
-        ui.go.textContent = sub ? 'Subscribe' : (CFG.CTA_LABEL || 'Checkout');
+        /* The button says what it charges: the pack's price. */
+        ui.go.textContent = (sub ? 'Subscribe' : (CFG.CTA_LABEL || 'Checkout')) + ' \u00b7 ' + price;
       }
 
       function open(pack, mode, from, mix, every, bonus) {
@@ -2286,18 +2304,20 @@
           up to the pack and there is nothing to get wrong.
        2. Pack: a single tin, 3 tins or 5 tins, each with what it costs to
           ship (free on 5 tins, the carrier's rate at checkout otherwise).
-       3. Plan (3 and 5 tins only): Subscribe or One time. A single tin is
-          one time only, so the step is hidden on it. 3 and 5 tins open on
-          Subscribe until the visitor picks One time; the pick is kept as
-          they move between packs. Hidden altogether while SUBSCRIPTIONS is
-          off in config.js.
+       3. Plan (3 and 5 tins only): One time or Subscribe. A single tin is
+          one time only, so the step is hidden on it. Every pack opens on
+          One time; Subscribe is only ever the visitor's own pick (or a
+          link's plan=sub), kept as they move between packs. Its segment
+          says what it saves, worked out from config.js. Hidden altogether
+          while SUBSCRIPTIONS is off in config.js.
 
      Under the steps, the order line (pouches and the price of a pouch,
      worked out from the pack price) and the PRE-ORDER button with the
      estimated ship date beside it. The button hands the order to the 13c
      sheet. Under that, the small "email me updates" form (section 13).
-     With SALES_OPEN false the button is hidden and the form is all there
-     is.
+     With SALES_OPEN false the button is hidden, the form is all there is,
+     and it stands first in the box, right under the facts, so the email
+     field is on a phone's first screen.
 
      The flavor the box is mostly in leads: it sets <body data-sku>, which
      paints the gallery stage, the buttons and every selected edge (CSS
@@ -2325,6 +2345,16 @@
     (function () {
       var card = order.closest('.stack__card') || order;
       document.body.classList.add('has-order');
+      /* THE WAITLIST'S BOX. While sales are closed the email form is the
+         one thing to do here, so it moves up to stand right after the
+         facts, ahead of the flavor and the pack (which stay, as what it
+         will cost). Moved in the DOM, not with CSS order, so the tab order
+         matches what is seen. */
+      if (!salesOpen) {
+        var updEl = $('.upd', order), factsEl = $('.buy__facts', order);
+        if (updEl && factsEl) factsEl.parentNode.insertBefore(updEl, factsEl.nextSibling);
+        order.classList.add('is-waitlist');
+      }
       var q = {};
       location.search.replace(/^\?/, '').split('&').forEach(function (kv) {
         var p = kv.split('=');
@@ -2345,9 +2375,9 @@
         mode: 'one', want: null,
         every: 0, mint: 0, cherry: 0, everyChosen: false, bonus: 'cherry', bonusChosen: false
       };
-      /* The plan: what the visitor picked (st.want, from the Plan step or a
-         link to a 3- or 5-tin order), else Subscribe. A pack that cannot be
-         a subscription is one time and leaves the pick alone. */
+      /* The plan: one time, unless the visitor picked Subscribe (st.want,
+         from the Plan step or a link to a 3- or 5-tin order). A pack that
+         cannot be a subscription is one time and leaves the pick alone. */
       if (canSubscribe(st.pack) && 'plan' in q) st.want = q.plan === 'once' || q.plan === 'one' ? 'one' : 'sub';
       function fitMode() { st.mode = planFor(st.pack, st.want); }
       fitMode();
@@ -2388,7 +2418,8 @@
         btn: one('[data-order-btn]'),
         termsLine: one('[data-order-terms-line]'), termsShort: one('[data-order-terms-short]'), terms: one('[data-order-terms]'),
         tlink: one('.sum__tlink'),
-        line: one('[data-order-line]'), ship: one('[data-order-ship]')
+        line: one('[data-order-line]'), ship: one('[data-order-ship]'),
+        planSave: one('[data-plan-save]')
       };
       var pps = $$('[data-pp]', order);
       var picks = $$('[data-pick]');   // the tiles, and the gallery's last frame
@@ -2614,7 +2645,10 @@
         planIns.forEach(function (r) { r.checked = (r.value === 'sub') === sub; });
         if (planEl) planEl.classList.toggle('is-once', !sub);
         shut(planBody, !sub);
-        seg(planEl, sub ? 0 : 1);
+        seg(planEl, sub ? 1 : 0);   // One time is the first segment
+        /* What Subscribe saves on this pack, beside its name. */
+        var saves = canSubscribe(st.pack) ? cents(p.one - p.sub) : 0;
+        if (ui.planSave) { ui.planSave.hidden = !(saves > 0); ui.planSave.textContent = saves > 0 ? 'Save ' + money(saves) : ''; }
         opts.forEach(function (x, i) { x.r.checked = x.m === st.every; if (x.r.checked) seg(every, i); });
         if (ui.hint) ui.hint.textContent = 'About ' + hintLong(tins, st.every) + '.';
         /* The free tin: 5-tin subscriptions only, in box FREE_TIN_BOX. */
@@ -2656,7 +2690,7 @@
         /* The order line: pouches and what one costs, from the pack price. */
         var pp = perPouch(st.pack, st.mode);
         if (ui.line) put(ui.line, tinsLabel(tins) + ' · ' + (tins * POUCHES) + ' pouches' + (pp === null ? '' : ' · ' + money(pp) + ' a pouch'));
-        if (ui.ship) ui.ship.textContent = shipText(st.pack);
+        if (ui.ship) ui.ship.textContent = shipHint(st.pack);
         if (ui.termsLine) ui.termsLine.hidden = !sub;
         if (ui.termsShort) {
           ui.termsShort.textContent = sub ? renewShort(st.pack, st.every) : '';
@@ -2727,7 +2761,9 @@
         });
       }
       /* The bar's button is the buy box's own: it opens the order sheet.
-         While sales are closed it goes to the email field instead. */
+         While sales are closed it opens the email dialog (13b), like every
+         other "Get early access" button; if that cannot be, it goes to the
+         box's own email field. */
       if (barBtn) {
         barBtn.addEventListener('click', function (e) {
           if (!(salesOpen && go)) track('cta_clicked', snap('bar'));
@@ -2735,6 +2771,7 @@
           if (!target) return;
           e.preventDefault();
           if (salesOpen && go) { fromBar = true; go.click(); fromBar = false; return; }
+          if (openWaitlist) { openWaitlist(barBtn); return; }
           target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
           target.focus({ preventScroll: true });
         });
@@ -2753,108 +2790,42 @@
 
 
   /* 13e. HOW ZELYTE COMPARES ==============================================
-     index.html #compare. Every number comes from data: the competitors from
-     competitors.js (window.ZELYTE_COMPETITORS), ZELYTE's prices from
-     config.js (SHOP_PRICES, section 13c) and its formula from formula.js.
+     index.html #compare: what is in one pouch of each brand. Every cell
+     comes from data: the competitors from competitors.js
+     (window.ZELYTE_COMPETITORS) and ZELYTE from formula.js (its cells carry
+     data-formula tokens, filled by 1b).
 
-     Same basis for every brand. Price per pouch is the best pack price
-     divided by the pouches in it: "one" on the one-time price, "sub" on the
-     ongoing subscription price. No first-order promo and no shipping on
-     either side. Each brand is priced on its own, one pouch each: no brand
-     is added to another. Rounded once, by money(). Ultra sells by
-     subscription only, so its "one" is null and reads "Subscription only".
+     Four rows: both in one pouch, electrolytes, caffeine per pouch, pouches
+     per tin. NO PRICE IS COMPARED, for any brand (decided December 23,
+     2026): these are different products, a pouch of one is not a pouch of
+     another, and a per-pouch price row said nothing about what is in it.
+     ZELYTE's own prices are on the product page.
 
-     ZELYTE's packs are the single tin, 3 tins and 5 tins; the table shows
-     the lowest and the notes list all three, each worked out from its
-     price ($11 / 18 for the single tin). The card carries the Subscribe /
-     Buy once toggle (section 12b). Were SUBSCRIPTIONS turned off, ZELYTE
-     would have no "sub" price: the toggle is then hidden and the card
-     shows one-time prices only.
-
-     compareRows() is pure, between the markers, so scripts/test-compare.mjs
-     can run it on the real data files. This only fills the cells and the
-     "How we priced this" notes. No animation.
+     This fills the cells and the "Sources" notes. No animation.
      ====================================================================== */
-  /* compareRows:start */
-  function compareRows(C, prices, perTin, money) {
-    function best(list) {
-      var m = null;
-      list.forEach(function (x) { if (x && x.v != null && (m === null || x.v < m.v)) m = x; });
-      return m;
-    }
-    var us = { sub: null, one: null }, usPacks = { sub: [], one: [] };
-    ['sub', 'one'].forEach(function (mode) {
-      Object.keys(prices).forEach(function (k) {
-        var p = prices[k], n = p.tins * perTin;
-        if (p[mode] > 0 && n > 0) {
-          usPacks[mode].push({ v: p[mode] / n, how: p.tins + (p.tins === 1 ? ' tin' : ' tins') + ', $' + p[mode] + ' / ' + n + ' pouches' });
-        }
-      });
-      us[mode] = best(usPacks[mode]);
-    });
-    var each = {};
-    C.order.forEach(function (id) {
-      var b = C.brands[id], s = b.subscribe || {};
-      var one = b.oneTime ? best(b.packs.map(function (pk) {
-        var n = pk.cans * b.perCan;
-        return { v: pk.price / n, how: pk.note + ', $' + pk.price + ' / ' + n + ' pouches' };
-      })) : null;
-      var sub = null;
-      if (s.listPerCan) {
-        var can = s.listPerCan * (1 - (s.promoPct || 0) / 100);
-        sub = { v: can / b.perCan, how: '$' + s.listPerCan + ' a can, ' + s.promoPct + '% off at ' + s.promoMinCans + '+ cans (' + s.promo + ') = ' + money(can) + ' / ' + b.perCan + ' pouches' };
-      } else if (s.pct != null) {
-        sub = best(b.packs.map(function (pk) {
-          var n = pk.cans * b.perCan, net = pk.price * (1 - s.pct / 100);
-          return { v: net / n, how: pk.note + ', $' + pk.price + ' less ' + s.pct + '% = ' + money(net) + ' / ' + n + ' pouches' };
-        }));
-      }
-      each[id] = { sub: sub, one: one };
-    });
-    return { us: us, usPacks: usPacks, each: each };
-  }
-  /* compareRows:end */
-
   (function () {
     var card = $('#compare');
     var C = window.ZELYTE_COMPETITORS;
     if (!card || !C || !F) return;
-    var R = compareRows(C, SHOP_PRICES, F.perTin, money);
-    /* No subscription to compare: one-time prices, and no toggle. */
-    if (!SUBS) {
-      card.classList.remove('is-mode-sub');
-      card.classList.add('is-mode-one');
-      var modes = $('.cmp__modes', card);
-      if (modes) modes.hidden = true;
-    }
     var ICON = {
       yes: '<svg class="cmp__ic" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9"/></svg><span class="visually-hidden">Yes</span>',
       no: '<svg class="cmp__ic cmp__ic--no" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5"/></svg><span class="visually-hidden">No</span>'
     };
     var usBoth = !!(F.perPouch.caffeine && F.order.length > 1);
-    function price(x, brand) {
-      if (x) return money(x.v);
-      return brand && !brand.oneTime ? 'Subscription only' : '';
-    }
     $$('[data-cmp]', card).forEach(function (el) {
       var bits = el.dataset.cmp.split(':'), id = bits[0], f = bits[1];
       if (id === 'checked') { el.textContent = C.checkedLabel; return; }
       var b = id === 'us' ? null : C.brands[id];
       if (id !== 'us' && !b) return;
       if (f === 'both') { el.innerHTML = (id === 'us' ? usBoth : b.both) ? ICON.yes : ICON.no; return; }
-      if (id === 'us') { el.textContent = price(R.us[f]); return; }
-      if (f === 'sub' || f === 'one') {
-        el.textContent = price(R.each[id][f], b);
-        if (!R.each[id][f]) el.classList.add('is-na');
-        return;
-      }
+      if (!b) return;
       if (f === 'caffeine') el.textContent = b.caffeine;
       else if (f === 'electrolytes') el.textContent = b.electrolyteTypes ? b.electrolyteTypes + (b.electrolyteTypes === 1 ? ' type' : ' types') : 'None';
       else if (f === 'perCan') el.textContent = String(b.perCan);
     });
 
-    /* How we priced this: per pouch on both bases, the promos left out,
-       Ultra's offer, the shared facts and the sources. */
+    /* Sources: where each brand's facts were read, and whose names these
+       are. */
     var how = $('[data-cmp-how]', card);
     if (!how) return;
     function node(tag, text, cls) {
@@ -2863,51 +2834,6 @@
       if (text) n.textContent = text;
       return n;
     }
-    function line(name, sub, one) {
-      var li = node('li');
-      li.appendChild(node('b', name + ' '));
-      /* One-time prices only while we sell no subscription. A brand that
-         sells by subscription only has no price in the table; its ongoing
-         subscription price is given here so nothing is hidden. */
-      li.appendChild(document.createTextNode(SUBS
-        ? 'Subscribe ' + (sub ? money(sub.v) + ' a pouch (' + sub.how + ')' : 'not offered') + '. ' +
-          'Buy once ' + (one ? money(one.v) + ' a pouch (' + one.how + ')' : 'not offered: subscription only') + '.'
-        : (one ? money(one.v) + ' a pouch (' + one.how + ').'
-          : 'Subscription only, so no one-time price' + (sub ? '. On subscription: ' + money(sub.v) + ' a pouch (' + sub.how + ').' : '.'))));
-      return li;
-    }
-    var list = node('ul', '', 'cmp__how-list');
-    /* Every ZELYTE pack, each from its own price, on each basis it is sold
-       on; the table shows the lowest of each. */
-    function packs(all) {
-      return all.map(function (x) { return money(x.v) + ' a pouch (' + x.how + ')'; }).join('; ');
-    }
-    var ours = node('li');
-    ours.appendChild(node('b', 'ZELYTE '));
-    ours.appendChild(document.createTextNode(
-      (SUBS && R.usPacks.sub.length ? 'Subscribe ' + packs(R.usPacks.sub) + '. Buy once ' : '') +
-      packs(R.usPacks.one) + '. The table shows the lowest' + (SUBS ? ' of each.' : '.')));
-    list.appendChild(ours);
-    C.order.forEach(function (id) { list.appendChild(line(C.brands[id].name, R.each[id].sub, R.each[id].one)); });
-    how.appendChild(list);
-
-    var notes = node('ul', '', 'cmp__how-list');
-    var left = [];
-    C.order.forEach(function (id) { if (C.brands[id].leftOut) left.push(C.brands[id].name + "'s " + C.brands[id].leftOut); });
-    notes.appendChild(node('li', 'We left out shipping for every brand' + (SUBS && FREE_TINS ? ', our free tin (box ' + FREE_BOX + ' of a 5-tin subscription)' : '') + ' and' +
-      " every brand's first-order promos" + (left.length ? ' (' + left.join('; ') + ')' : '') + '.'));
-    if (!SUBS) notes.appendChild(node('li', "Every price is the brand's regular one-time price for its best-priced pack."));
-    C.order.forEach(function (id) {
-      var s = C.brands[id].subscribe || {};
-      if (s.promo) notes.appendChild(node('li', C.brands[id].name + "'s price is a " + s.promo + ' (' + s.promoPct + '% off at ' + s.promoMinCans + '+ cans; $' + s.listPerCan + ' a can before it). ' + (C.brands[id].oneTime ? '' : 'It sells by subscription only.')));
-    });
-    notes.appendChild(node('li', 'All four are sugar-free and nicotine-free.'));
-    notes.appendChild(node('li', C.order.map(function (id) { return C.brands[id].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') +
-      ' are trademarks of their owners, who are not affiliated with ZELYTE.'));
-    how.appendChild(notes);
-
-    var src = node('p', 'Sources, checked ' + C.checkedLabel + ':', 'cmp__how-k');
-    how.appendChild(src);
     var links = node('ul', '', 'cmp__how-src');
     C.order.forEach(function (id) {
       var li = node('li'), a = node('a', C.brands[id].url.replace(/^https?:\/\//, ''));
@@ -2915,6 +2841,11 @@
       li.appendChild(a); links.appendChild(li);
     });
     how.appendChild(links);
+    var notes = node('ul', '', 'cmp__how-list');
+    notes.appendChild(node('li', 'All four are sugar-free and nicotine-free.'));
+    notes.appendChild(node('li', C.order.map(function (id) { return C.brands[id].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') +
+      ' are trademarks of their owners, who are not affiliated with ZELYTE.'));
+    how.appendChild(notes);
   })();
 
   /* 13f. THE GALLERY ======================================================
@@ -3365,9 +3296,13 @@
         var k = wide ? 1 : Math.max(.5, left);
         stage.style.transform = k > .999 ? '' : 'scale(' + k.toFixed(4) + ')';
         if (nav) nav.classList.toggle('is-solid', wide ? window.pageYOffset > 6 : b.top < nav.getBoundingClientRect().bottom + 8);
-        if (view) view.rest(left < .04);
+        /* Covered by the buy sheet, or under the menu or a dialog (the
+           email dialog, 13b, or the checkout sheet, 13c): nothing is drawn. */
+        if (view) view.rest(left < .04 || /(^| )(menu|popup)-open( |$)/.test(document.body.className));
       }
       function layLater() { if (!layT) layT = requestAnimationFrame(lay); }
+      /* A dialog opening or closing changes nothing but <body>'s class. */
+      if (window.MutationObserver) new MutationObserver(layLater).observe(document.body, { attributes: true, attributeFilter: ['class'] });
       window.addEventListener('scroll', layLater, { passive: true });
       window.addEventListener('resize', function () { room0 = null; layLater(); }, { passive: true });
       if (window.ResizeObserver && buy) new ResizeObserver(layLater).observe(buy);

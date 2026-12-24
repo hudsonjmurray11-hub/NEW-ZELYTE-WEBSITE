@@ -14,11 +14,77 @@ does not apply `vercel.json`, so the retired URLs 404 locally instead of
 redirecting (the two old flavor pages are stubs that redirect themselves, so
 they work locally too).
 
+## The first-time visitor (December 23, 2026)
+
+**This section and "Pre-orders" under it are the current state. Where an
+older passage below disagrees with them, they are right.**
+
+The page is written for someone on a phone who has never heard of ZELYTE.
+What changed, and the rule behind each change:
+
+- **No nicotine, on the first screen.** The homepage hero has a fact row
+  under the tagline (`.hero__facts`: 0 nicotine, 165mg electrolytes, 40mg caffeine,
+  0 sugar; the electrolytes are the `electrolytes.mg` token, the four in
+  `formula.js` added up). The buy box's facts lead with nicotine, and below 900px they
+  are one tight line right under the heading instead of last in the box.
+- **"Get early access" is an email box.** While `SALES_OPEN` is `false`:
+  the hero carries the form itself (`.hero__join`, `data-source="hero"`);
+  every other primary button (`a[data-cta]`: nav, phone bar, menu, 404)
+  opens the dialog with the email field focused (main.js 13b
+  `openWaitlist()`; without JS the link still goes to `CTA_HREF`); and on
+  `shop.html` main.js 13d moves the email block (`.upd`) up to stand right
+  after the facts. The uninvited popup (timer, exit) never opens while any
+  sign-up form is on screen. A field is 16px, so an iPhone does not zoom.
+- **No line around the waitlist forms** (the owner's call, December 23,
+  2026). While sales are closed a form is the field and its button: no
+  promise beside it, no small print under it. The status line under it
+  (`[data-micro]`) is empty until there is an error or a thank-you
+  (`formThanks()`). `UPDATES_MICRO` still shows while sales are open.
+- **One time is the default.** `planFor()` returns Subscribe only when the
+  visitor picked it or the link says `plan=sub`. The Plan step lists One
+  time first, and Subscribe says what it saves (`[data-plan-save]`, from
+  the two prices).
+- **The checkout sheet asks nothing** (main.js 13c, styles.css 17d). It
+  reads the order back (flavor, plan, price, shipping, ship date, the
+  charge, the renewal terms on a subscription). The button says what it
+  charges ("Pre-order · $33") and sits in a footer that never leaves the
+  screen; on a phone the sheet stands at the foot of the screen, sized in
+  `dvh`. "Change order" goes back to the buy box. The launch-code line is
+  gone: launch codes still work in Shopify's own discount field.
+- **Shipping, in plain words.** `SHIPPING_LINE` and `shipText()` /
+  `shipHint()` say the carrier's rate is shown at checkout before you pay,
+  and 5 tins ship free. The site shows no amount: none exists until a
+  measured weight and a carrier rate are in Shopify.
+- **Tested athletes.** `science.html#tested` holds the drug-test answer
+  (the FAQ's, word for word; it claims no certification) and
+  `science.html#ingredients` the label's "Other ingredients", from
+  `formula.js` `otherIngredients` (names only) with `madeIn`. Both selling
+  pages link to them from the "in one pouch" card and the FAQ.
+- **The comparison compares no price**, for any brand (see Comparison).
+- **The founder card is fifth** on the homepage, ahead of the comparison:
+  it is the page's one real proof that an athlete uses it. No quote, count
+  or name on the site is invented; add athlete proof only from real,
+  permitted material.
+- **Dialogs rest the tins.** On `shop.html` the stage draws nothing under
+  the menu, the email dialog or the checkout sheet (main.js 13f `lay()`),
+  as the homepage's tins already did.
+
+**Open questions for the owner** (left off the site): real athlete quotes
+and photos; a real shipping rate or a flat fee; any third-party sport
+certification; and potassium, which the site lists at 13 mg while the
+printed Supplement Facts on both labels lists none.
+
+Checking both modes without touching `config.js`: serve the folder twice,
+once as is and once answering `/config.js` with `SALES_OPEN` flipped in the
+response (any small local server can do it). The file on disk stays
+`false`. Phone sizes were checked in headless Chrome with
+`tools/3d`'s `playwright-core` at 390x844, 375x667 and 320x568.
+
 ## Pre-orders (December 20, 2026)
 
-**This section is the current state. Where an older passage below disagrees
-with it ("$4.99 shipping", "Reserve", "January 2027", a 5-tin default, the
-renewal date counted from checkout), this section is right.**
+**Where an older passage below disagrees with this section ("$4.99
+shipping", "Reserve", "January 2027", a 5-tin default, the renewal date
+counted from checkout), this section is right.**
 
 **The site is a waitlist again (December 21, 2026).** `SALES_OPEN` is
 `false` in `config.js`. Everything below about pre-orders is built, tested
@@ -27,15 +93,15 @@ and switched off. Branch `preorders-single-tin`.
 While `SALES_OPEN` is `false`:
 
 - Every primary button reads `Get early access` (`CTA_LABEL_CLOSED`) and
-  goes to the product page.
-- The email form is the only action: on the homepage's closing block, in
-  the buy box and in the popup. Its button (`[data-form-btn]`) is solid and
-  reads `Get early access`. It saves the email, the flavor and the source
-  to `launch_signups`, as before. The old "Reserve my box" form that saved
-  a pack is not back.
+  opens the email dialog (see "The first-time visitor" above).
+- The email form is the only action: in the homepage's hero and closing
+  block, in the buy box and in the dialog. Its button (`[data-form-btn]`)
+  is solid and reads `Get early access`. It saves the email, the flavor
+  and the source to `launch_signups`, as before. The old "Reserve my box"
+  form that saved a pack is not back.
 - The buy box still shows the flavors, the three packs and their prices,
-  with "Pre-orders are not open yet. Leave your email and we will tell you
-  when they are." in place of the order button.
+  with the email form first, under "Pre-orders are not open yet.", and
+  no order button.
 - Every `[data-sales="closed"]` block shows and every `[data-sales="open"]`
   block is hidden (main.js 1c): the homepage's closing block, both "When am
   I charged?" answers, and step 02 on `waitlist-confirmed.html`.
@@ -72,12 +138,12 @@ What the site does once the switch is on:
   with no selling plan. An empty slot in `SHOP.VARIANTS` cannot check out:
   the sheet says the pack is not available and sends nothing, and the
   launch-gate test fails.
-- **Subscribe or One time, on 3 and 5 tins.** `SUBSCRIPTIONS: true`. The
-  buy box's Plan step shows for 3 and 5 tins and opens on Subscribe until
-  the visitor picks One time (main.js `planFor`); a single tin is one time
-  only and never carries a selling plan. Subscriptions renew every 1, 2 or 3
-  months at the same price. The homepage comparison has its Subscribe / Buy
-  once toggle. Turning the flag off hides all of it.
+- **One time or Subscribe, on 3 and 5 tins.** `SUBSCRIPTIONS: true`. The
+  buy box's Plan step shows for 3 and 5 tins and opens on One time; it is a
+  subscription only when the visitor picks Subscribe (main.js `planFor`). A
+  single tin is one time only and never carries a selling plan.
+  Subscriptions renew every 1, 2 or 3 months at the same price. Turning the
+  flag off hides all of it.
 - **The free tin** is unchanged: 5-tin subscriptions only, one tin, in box 2
   (the first renewal), never the first box (`FREE_TINS`, `FREE_TIN_BOX`).
 - **A pre-order subscription does not renew before its first box ships.**
@@ -93,10 +159,10 @@ What the site does once the switch is on:
   Each contract has to be rescheduled by hand (step 7 below). Set
   `PREORDER: false` once the first batch has shipped.
 - **Shipping has no flat fee.** `SHIPPING_LINE` is the whole rule and the
-  FAQ's answer on both pages: "Single tins and 3-packs: you pay the full
-  carrier-calculated rate for your address, shown at checkout. 5-packs: free
-  shipping, we cover the full cost." The site never shows a shipping amount;
-  totals and buttons carry the pack price only. `SHIP_3` is gone.
+  FAQ's answer on both pages: "5-packs ship free. On a single tin or a
+  3-pack, the carrier's rate for your address is shown at checkout, before
+  you pay." The site never shows a shipping amount; totals and buttons
+  carry the pack price only. `SHIP_3` is gone.
 - **The ship date is `SHIP_DATE` in `config.js` and nowhere else**
   ("February 2027"). Every page shows it through an empty
   `data-cfg="SHIP_DATE"` element; main.js uses it for the buy box, the sheet,
@@ -115,10 +181,7 @@ What the site does once the switch is on:
   `email`, `flavor` and `source` only. The reserved-order columns
   (`pack`, `plan`, `cart_url`…) are no longer written: their check
   constraint only allows the old 3- and 5-tin packs.
-- **The comparison** follows its Subscribe / Buy once toggle. ZELYTE's cell
-  is its lowest pack on that basis ($0.47 subscribed, $0.56 one time, both
-  the 5-pack), the same rule as every other brand; "How we priced this"
-  lists every pack on both bases, each from its own price.
+- **The comparison** shows no price for any brand (December 23, 2026).
 
 Tests (the glob matters: `scripts/` also holds two scripts that talk to
 Supabase and Shopify):
@@ -127,7 +190,7 @@ Supabase and Shopify):
 node --test scripts/test-*.mjs
 ```
 
-63 tests, all pass. Two of them hold the switch: the label follows
+69 tests, all pass. Two of them hold the switch: the label follows
 `SALES_OPEN` in both directions, and no page says pre-orders are open
 outside a `data-sales="open"` element. The launch gate in
 `test-site-copy.mjs` fails if any slot in `SHOP.VARIANTS` is empty, or
@@ -179,11 +242,11 @@ repeats another slot's ID, while `SALES_OPEN` is `true`.
 
 ```
 index.html          Home, eight cards that lift away to reveal the next:
-                    hero, the two flavors (#packs, on black), how to use it (#how,
+                    hero (the facts and, on the waitlist, the email form),
+                    the two flavors (#packs, on black), how to use it (#how,
                     steps on a 00:00-25:00 timeline), what's in one pouch,
-                    why a pouch, the comparison (#compare), founder
-                    (#founder), questions (#faq) with the final sign-up
-                    (#signup)
+                    founder (#founder), the comparison (#compare), why a
+                    pouch, questions (#faq) with the final sign-up (#signup)
 shop.html           The product page, the one place to buy: the gallery
                     on a 00:00-25:00 ruler on the left, the buy box
                     (#order: flavor, pack, plan, button) on the right,
@@ -192,7 +255,9 @@ crispy-mint.html    Retired. noindex stubs that send their visitors to
 black-cherry.html   shop.html?flavor=crispy-mint|black-cherry, keeping
                     any query and #hash (vercel.json does the same with
                     a 308 on Vercel)
-science.html        Supplement Facts panel, and Use and safety
+science.html        Supplement Facts panel and the label's other
+                    ingredients (#ingredients), Drug tested? (#tested), and
+                    Use and safety
 privacy.html        Privacy policy
 terms.html          Terms of service (accessibility statement is section 13)
 shipping.html       Shipping and returns
@@ -359,9 +424,10 @@ nicotine, 0 sugar), then:
    beside it on Subscribe), and "+ shipping" or "Free shipping". A little
    pile of bars in the order's own colors stands in the corner. Changing the
    pack keeps the split's shape.
-3. **Plan** (3 and 5 tins). Subscribe | One time; Subscribe opens how often
-   (`FREQUENCIES_MONTHS`, the best fit picked, with what that comes to a
-   day) and, on 5 tins, the free tin in box 2 and its flavor. That defaults
+3. **Plan** (3 and 5 tins). One time | Subscribe (with what it saves);
+   Subscribe opens how often (`FREQUENCIES_MONTHS`, the best fit picked,
+   with what that comes to a day) and, on 5 tins, the free tin in box 2 and
+   its flavor. That defaults
    to the flavor with fewer tins and follows the mix until picked.
 
 Then what the order comes to, the button (`SALES_OPEN` true) or the email
@@ -370,7 +436,7 @@ trust row. On a phone the bar at the foot of the screen (`#cta-bar`) keeps
 the order in reach once the buy box is off screen; the flavor's name drops
 out of it where it does not fit, and the tin beside it shows it.
 
-Defaults: one tin of Crispy Mint, one time. 3 and 5 tins open on Subscribe.
+Defaults: one tin of Crispy Mint, one time. 3 and 5 tins open on One time too.
 Every price is authored in the HTML in that state, and without JS `:has()`
 still swaps them when One time is picked.
 
@@ -552,49 +618,37 @@ rule and the renewal text. The homepage pack cards use the same
 `paintPack()`, so they show the same strikes, savings and per-tin lines (the
 "Free shipping" chip on 5 tins only).
 
-**Comparison** (homepage `#compare`, after why a pouch; main.js 13e,
-styles.css 22e). "One pouch does both.": a line ("18 pouches a tin. Caffeine
-+ electrolytes from $0.47."), a source note, a Subscribe / Buy once pill
-(section 12b's `.mode`; Subscribe first), one table of ZELYTE against ZALT,
-Wip and Ultra, and a closed "How we priced this". Five rows: both in one
-pouch, dosed to stack, electrolytes (a count of types, never milligrams),
-pouches per tin, and **price per pouch**, the last and loudest: one pouch of
-each brand, each on its own. No brand is ever added to another to make up
-what it lacks (decided December 14, 2026). The toggle never moves anything: both prices sit in one grid
-cell and the other is hidden with `visibility`. At 1440x900 the card is
-exactly one screen, so section 7 pins it like `#how`; below 768 each row is a
-tile and the pill sticks under the nav while the card is on screen.
+**Comparison** (homepage `#compare`, after the founder; main.js 13e,
+styles.css 22e). "One pouch does both.": a line ("Caffeine and electrolytes
+together, 18 pouches a tin."), the date checked, one table of ZELYTE against
+ZALT, Wip and Ultra, and a closed "Sources". Four rows: both in one pouch,
+electrolytes (a count of types, never milligrams), caffeine per pouch, and
+pouches per tin. Below 768 each row is a tile.
 
-No number is typed into the markup. Competitors live in **`competitors.js`**
-(loaded on index.html only); ZELYTE comes from `config.js` (`SHOP_PRICES`)
-and `formula.js` (`perTin`, `caffeine.mg`, `dose.range`, and the
-`electrolytes.types` token). `compareRows()` is pure and
-`scripts/test-compare.mjs` pins its output. Same basis for every brand: best
-regular pack price over the pouches in it, ongoing subscription price for
-Subscribe, one-time for Buy once, never a first-order promo, the
-competitor's lower price when unsure, rounded once to 2 decimals. Checked
-Dec 8, 2026; recheck on each brand's page and update `checked` in
-`competitors.js` before changing a number.
+**No price is compared, for any brand** (decided December 23, 2026). The
+card used to end on price per pouch, with a Subscribe / Buy once pill and
+"How we priced this"; on that row Wip was $0.38 against ZELYTE's $0.47.
+These are different products (Wip has no electrolytes and 100 or 200 mg of
+caffeine a pouch), so a pouch of one is not a pouch of another. The row is
+gone for every brand rather than for the one it flattered least.
+`compareRows()`, main.js 12b and the price fields in `competitors.js` went
+with it. Do not put a price back for one brand without all of them.
 
-| Brand (source) | Per can | Pack used | Subscribe | Buy once |
-|---|---|---|---|---|
-| ZELYTE (config.js) | 18 | 5 tins | $0.47 ($42 / 90) | $0.56 ($50 / 90) |
-| ZALT ([tryzalt.com/products/v2-zalt-5-pack](https://tryzalt.com/products/v2-zalt-5-pack)) | 15 | 5-pack $44.95 (also 3 for $32.97, 4 for $39.96) | $0.51 (15% off) | $0.60 |
-| Wip ([wip.com/products/assorted-pack](https://wip.com/products/assorted-pack)) | 15 | 6-pack 100 mg $39.99 (200 mg $44.99) | $0.38 (15% off) | $0.44 |
-| Ultra Energy ([takeultra.com/products/energy-pouches](https://takeultra.com/products/energy-pouches)) | 15 | $16 a can list | $0.53 (holiday offer: 50% off at 4+ cans) | subscription only |
+No fact is typed into the markup. Competitors live in **`competitors.js`**
+(loaded on index.html only): `both`, `caffeine`, `electrolyteTypes`,
+`perCan`, `url`. ZELYTE comes from `formula.js` (`perTin`, `caffeine.mg`,
+`dose.range`, and the `electrolytes.types` token).
+`scripts/test-compare.mjs` pins the rows and that no price is shown.
+Checked Dec 8, 2026; recheck on each brand's page and update `checked` in
+`competitors.js` before changing a fact. Sources:
+[tryzalt.com](https://tryzalt.com/products/v2-zalt-5-pack),
+[wip.com](https://wip.com/products/assorted-pack),
+[takeultra.com](https://takeultra.com/products/energy-pouches). All four
+are sugar-free and nicotine-free.
 
-Price per pouch (ZELYTE / ZALT / Wip / Ultra): Subscribe $0.47 / $0.51 /
-$0.38 / $0.53; Buy once $0.56 / $0.60 / $0.44 / subscription only. Left out
-on purpose: ZELYTE's free tin
-(box 2 of a 5-tin subscription) and every brand's first-order promos (ZALT's
-30% off the first subscription order). The note reads "We left out our free
-tin (box 2 of a 5-tin subscription) and every brand's first-order promos".
-Ultra's price is a
-promo and the notes say so. All four are sugar-free and nicotine-free.
-
-**While `SALES_OPEN` is false** the buy box ends in the email form, which
-reserves the order. Section 13 saves it with the address (anon insert only,
-nothing is read back) into `launch_signups`:
+**While `SALES_OPEN` is false** the buy box's email form used to reserve
+the order (it now saves the email, the flavor and the source only; see
+"Pre-orders" above). The columns it wrote, still in `launch_signups`:
 
 | Column | Example |
 |---|---|
@@ -714,7 +768,9 @@ the emailed link's origin to `localhost:8080`.
 ### The waitlist popup
 
 `main.js` section 13b. The same launch-list ask as `#capture`, for the visitor
-who leaves before scrolling that far. It is built in JS rather than authored
+who leaves before scrolling that far, and (while `SALES_OPEN` is `false`) the
+dialog every "Get early access" button opens, on every page, with the email
+field focused (`openWaitlist()`, `source: 'cta'`). It is built in JS rather than authored
 into eight files, so the copy lives in one place — and with JS off nothing
 appears, which is right, because the form could not submit either.
 
@@ -733,9 +789,10 @@ once per page load:
 | Cursor leaves through the top edge | `(pointer: fine)` only |
 | Hard upward scroll flick | coarse pointers — the thumb going for "back" |
 
-**It will not open** if the visitor already answered (a `zelyte.waitlist.popup`
+**It will not open by itself** if the visitor already answered (a `zelyte.waitlist.popup`
 key of `dismissed` or `signed` in `localStorage`), if the mobile menu is open,
-or if `#signup` is already on screen — no stacking an ask on an ask. The
+or if any sign-up form (the hero's, `#signup`'s, the buy box's) is already on
+screen — no stacking an ask on an ask. A button always opens it. The
 `signed` flag is written by **every** successful signup, inline or popup, so
 someone who joined from `#signup` is never popped at afterwards. Every
 `localStorage` touch is wrapped in `try/catch`: Safari in private mode throws,
@@ -1265,9 +1322,9 @@ for.
 ## The sticky mobile CTA
 
 Below 820 the stylesheet hides `.nav__cta` and shows `.cta-bar`, which reads
-"3 tins · PRICE_3" with the CTA. On the homepage `main.js` section 2b shows
+"1 tin · PRICE_1" with the CTA. On the homepage `main.js` section 2b shows
 it only while no
-other CTA and no part of the footer is on screen. An IntersectionObserver
+other CTA, no email form and no part of the footer is on screen. An IntersectionObserver
 finds the candidates; because a stuck card can sit under the card after it,
 each candidate is also hit-tested at its centre (rAF-throttled on scroll, and
 only below 820px) and counts only if it is on top. It is hidden under the
@@ -1278,8 +1335,8 @@ the flavor's tin, "5 tins · Crispy Mint" over "$42 / 2 months" (the flavor
 drops out where it does not fit whole), and the page's button in the accent,
 all kept in step by 13d. Section 2b watches only the buy box and the footer, so the bar
 slides up once the whole buy box has left the screen and goes away over the
-footer; no hit-test and no scroll listener. Its button scrolls to the buy
-box and focuses the email field (with `SALES_OPEN`, it opens checkout). `waitlist-confirmed` and
+footer; no hit-test and no scroll listener. Its button opens the email
+dialog (with `SALES_OPEN`, it opens the checkout sheet). `waitlist-confirmed` and
 `success` do not have one.
 
 ## Supplement Facts

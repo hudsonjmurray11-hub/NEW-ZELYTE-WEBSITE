@@ -109,13 +109,44 @@
           <p class="facts__foot">&#8224; Daily Value not established. Percent Daily Values are based on a 2,000 calorie diet.</p>
           <p class="facts__warn">Do not exceed <span data-formula="dose.daily">6</span> pouches (<span data-formula="dose.dailyCaffeine">240</span> mg caffeine) in 24 hours. Contains caffeine. Not for children, or those pregnant or nursing. Do not chew or swallow.</p>
         </div>
+        <!-- OTHER INGREDIENTS ----------------------------------------------
+             The full list, word for word from the printed label on the
+             bottom of both tins (the same list in both flavors). It lives in
+             formula.js (otherIngredients, madeIn), names only: the label
+             prints no weights here and neither does this page. -->
+        <div class="ingr" id="ingredients">
+          <h2 class="ingr__k">Other ingredients</h2>
+          <p class="ingr__list" data-formula="otherIngredients">Microcrystalline Cellulose, Water, Vegetable Glycerin, Salt, Potassium Citrate, Magnesium Oxide, Sodium Carbonate, Xylitol, Natural and Artificial Flavors, Sucralose.</p>
+          <p class="ingr__note">As printed on the tin. The same in Crispy Mint and Black Cherry. No nicotine, no tobacco, no sugar. Made in <span data-formula="madeIn">Sweden</span>.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ DRUG TESTED? ============
+       One place a tested athlete, or their athletic trainer, can be sent
+       (#tested; the homepage and the product page link here). The answer is
+       the FAQ's, word for word. It makes no claim the FAQ does not: ZELYTE
+       holds no third-party sport certification, and says so. -->
+  <div class="stack__item">
+    <section class="stack__card is-dark" id="tested" aria-labelledby="test-h">
+      <div class="wrap">
+        <p class="eyebrow reveal">Tested athletes</p>
+        <h2 class="display" id="test-h">Drug tested?</h2>
+        <p class="lede reveal">Each pouch has <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and no nicotine. The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement.</p>
+        <ul class="uses">
+          <li class="reveal"><span class="uses__k">What is in it</span><p>Everything, on this page: the <a href="#facts">Supplement Facts</a> and the <a href="#ingredients">other ingredients</a>.</p></li>
+          <li class="reveal"><span class="uses__k">What is not</span><p>No nicotine. No tobacco. No sugar.</p></li>
+          <li class="reveal"><span class="uses__k">Certified for sport</span><p>Not yet. No third party has tested or certified ZELYTE.</p></li>
+          <li class="reveal"><span class="uses__k">Before you use it</span><p>Show this page to your athletic trainer.</p></li>
+        </ul>
       </div>
     </section>
   </div>
 
   <!-- ============ SAFETY ============ -->
   <div class="stack__item">
-    <section class="stack__card is-dark" id="safety" aria-labelledby="safe-h">
+    <section class="stack__card" id="safety" aria-labelledby="safe-h">
       <div class="wrap">
         <p class="eyebrow reveal">Use and safety</p>
         <h2 class="display" id="safe-h">Read this part.</h2>

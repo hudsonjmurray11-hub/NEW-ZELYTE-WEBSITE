@@ -37,11 +37,12 @@
    not write it by hand.
 
    SUBSCRIPTIONS is the switch for Subscribe. While it is true a 3-pack or
-   a 5-pack can be bought once or on subscription (the buy box's Plan step
-   and the homepage's Subscribe / Buy once toggle), and a subscription sends
-   its pack's selling plan to Shopify. A single tin is always one time.
-   While it is false the site sells one time only: the Plan step, the
-   toggle and every subscription price are hidden and no plan is sent.
+   a 5-pack can be bought once or on subscription (the buy box's Plan step),
+   and a subscription sends its pack's selling plan to Shopify. A single tin
+   is always one time, and every pack opens on One time: Subscribe is only
+   ever the visitor's own pick. While it is false the site sells one time
+   only: the Plan step and every subscription price are hidden and no plan
+   is sent.
 
    PREORDER says the first batch has not shipped yet. While it is true a
    subscription's first box is a pre-order, and the site promises that its
@@ -62,6 +63,10 @@
    Never put Admin tokens, private Storefront tokens, or app secrets here.
    Shopify prices and validates the actual cart. No payment data touches this
    site, and the pack builder does not forward any personal data.
+
+   While SALES_OPEN is false a click on any primary button opens the email
+   dialog (main.js 13b) instead of going anywhere, and the homepage's hero
+   and the buy box carry the email form itself.
 
    THE FIRST BLOCK IS THE SITE'S COPY. main.js section 1c reads it: CTA_LABEL
    (CTA_LABEL_OPEN or CTA_LABEL_CLOSED, by SALES_OPEN) and CTA_HREF drive
@@ -87,7 +92,8 @@ window.ZELYTE_CONFIG = {
      SHIPPING: there is no flat fee anywhere. Single tins and 3-packs pay
        the carrier-calculated rate for the address, shown at Shopify
        checkout. 5-packs ship free. SHIPPING_LINE says exactly this and is
-       the FAQ's answer.
+       the FAQ's answer. The site names no shipping amount, because none is
+       known until checkout; do not add one that Shopify does not charge.
      SHIP_DATE is the estimated ship date. This is the ONLY place it is
        written: every page, the buy box, the order sheet, the popup and the
        Shopify cart line read it from here.
@@ -105,8 +111,11 @@ window.ZELYTE_CONFIG = {
   FREE_TIN_BOX: 2,
   FOUNDING_PRICE_LOCK: true,
   FREQUENCIES_MONTHS: [1, 2, 3],
-  SHIPPING_LINE: 'Single tins and 3-packs: you pay the full carrier-calculated rate for your address, shown at checkout. 5-packs: free shipping, we cover the full cost.',
+  SHIPPING_LINE: "5-packs ship free. On a single tin or a 3-pack, the carrier's rate for your address is shown at checkout, before you pay.",
   SHIP_DATE: 'February 2027',
+  /* The line under an email form while sales are open. While they are
+     closed the forms carry no line at all: the field and its button. */
+  UPDATES_MICRO: 'One email when it ships. No spam.',
 
   SUPABASE_URL: 'https://yyutliqftvhmkvxgwpxz.supabase.co',
   SALES_OPEN: false,   // false: waitlist. true: pre-orders open. See the top of this file.

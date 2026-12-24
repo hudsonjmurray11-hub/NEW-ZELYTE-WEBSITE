@@ -243,10 +243,15 @@
         <div class="buy order is-single" id="order" data-order data-buybox>
           <h1 class="display buy__h" id="buy-h">Electrolytes and caffeine in one pouch.</h1>
           <p class="buy__lede">One under your top lip before you train, for up to 25 minutes.</p>
+          <!-- Nicotine first: a white tin of pouches reads as nicotine
+               until something says otherwise. On a phone these are one
+               tight line right under the heading, on the first screen.
+               While sales are closed main.js 13d moves the email form (.upd,
+               below) to stand right after this list. -->
           <ul class="buy__facts">
+            <li><b>0</b> nicotine</li>
             <li><b data-formula="caffeine.mg" data-fmt="compact">40mg</b> caffeine</li>
             <li><b data-formula="sodium.mg" data-fmt="compact">55mg</b> sodium</li>
-            <li><b>0</b> nicotine</li>
             <li><b>0</b> sugar</li>
           </ul>
 
@@ -329,13 +334,16 @@
           <!-- PLAN. 3 and 5 tins only: a single tin is one time, so the
                step is authored hidden and main.js 13d shows it for the
                packs that can subscribe (never while SUBSCRIPTIONS is off in
-               config.js). Subscribe opens how often (best fit first) and,
-               on 5 tins, the free tin in box 2 with its flavor. -->
+               config.js). One time is first and is what every pack opens
+               on; Subscribe is the visitor's own pick and says what it
+               saves ([data-plan-save], from config.js). Subscribe opens how
+               often (best fit first) and, on 5 tins, the free tin in box 2
+               with its flavor. -->
           <fieldset class="buy__step plan is-once" data-plan hidden>
             <legend class="buy__k">Plan</legend>
             <div class="seg">
-              <label class="seg__opt" for="o-plan-sub"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub"><span>Subscribe</span></label>
               <label class="seg__opt" for="o-plan-one"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-one" value="once" checked><span>One time</span></label>
+              <label class="seg__opt" for="o-plan-sub"><input class="seg__in plan__in" type="radio" name="o-plan" id="o-plan-sub" value="sub"><span>Subscribe<i class="seg__save" data-plan-save hidden></i></span></label>
             </div>
             <div class="fold is-shut" data-plan-body inert aria-hidden="true">
               <div class="fold__in">
@@ -364,24 +372,28 @@
                the charge), whose button goes to Shopify checkout. Under it,
                the small "email me updates" form: main.js 13 saves the email
                and the flavor to the same list as before, and nothing else.
-               With SALES_OPEN false the button and its notes are hidden
-               and the form is all there is. -->
+               With SALES_OPEN false the button and its notes are hidden,
+               the form is all there is, and main.js 13d moves it up to
+               stand right after the facts. -->
           <div class="buy__go">
             <p class="buy__line" data-order-line></p>
             <button class="btn buy__btn order__go" type="button" data-order-go data-sales="open">Pre-order</button>
             <p class="buy__ships" data-sales="open"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Estimated ship date: <b data-cfg="SHIP_DATE"></b>. Charged today.</span></p>
-            <p class="buy__note" data-sales="open" data-order-ship></p>
-            <p class="buy__note" data-sales="closed" hidden>Pre-orders are not open yet. Leave your email and we will tell you when they are.</p>
+            <!-- What "+ shipping" means, for the pack that is picked, in
+                 both modes (main.js 13c shipHint). No amount: only Shopify
+                 checkout knows the carrier's rate for an address. -->
+            <p class="buy__note buy__note--ship" data-order-ship>Shipping is the carrier's rate for your address, shown at checkout before you pay. 5 tins ship free.</p>
             <p class="sum__terms" data-order-terms-line hidden><span data-order-terms-short></span> <button class="sum__tlink" type="button" aria-expanded="false" aria-controls="order-terms">Terms</button></p>
             <p class="sum__full" id="order-terms" data-order-terms hidden></p>
             <div class="upd">
               <p class="upd__k" id="upd-k" data-sales="open">Not ready? Get an email when it ships.</p>
+              <p class="upd__k upd__k--wait" data-sales="closed" hidden>Pre-orders are not open yet.</p>
               <form class="capture__form order__form upd__form" data-signup="order-status" data-source="updates" aria-labelledby="upd-k" novalidate>
                 <label class="visually-hidden" for="order-email">Email address</label>
                 <input class="capture__input" id="order-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Email address" required>
                 <button class="btn btn--ghost upd__btn" type="submit" data-form-btn>Email me updates</button>
               </form>
-              <p class="capture__micro" id="order-status" role="status" aria-live="polite"></p>
+              <p class="capture__micro" id="order-status" role="status" aria-live="polite" data-micro></p>
             </div>
           </div>
 
@@ -442,7 +454,7 @@
           <div><dt data-formula="magnesium.label">Magnesium</dt><dd data-formula="magnesium.mg">12 mg</dd></div>
           <div><dt>Sugar, nicotine, tobacco</dt><dd>None</dd></div>
         </dl>
-        <p class="one__more"><a href="science.html#facts">Full Supplement Facts</a></p>
+        <p class="one__more"><a href="science.html#ingredients">Full ingredients</a><a href="science.html#tested">Drug tested? Read this</a></p>
       </div>
     </section>
   </div>
@@ -468,7 +480,7 @@
             </div>
             <div class="qa">
               <h4 class="qa__h"><button class="qa__btn" type="button" id="q2" aria-expanded="false" aria-controls="a2">What does shipping cost?<span class="qa__i" aria-hidden="true"></span></button></h4>
-              <div class="qa__a" id="a2" hidden><p><span data-cfg="SHIPPING_LINE"></span> There is no flat shipping fee.</p></div>
+              <div class="qa__a" id="a2" hidden><p><span data-cfg="SHIPPING_LINE"></span></p></div>
             </div>
             <div class="qa">
               <h4 class="qa__h"><button class="qa__btn" type="button" id="q3" aria-expanded="false" aria-controls="a3">When am I charged?<span class="qa__i" aria-hidden="true"></span></button></h4>
@@ -512,6 +524,10 @@
           <h3 class="faq__k" id="fq-pouch">The pouch</h3>
           <div class="faq__list">
             <div class="qa">
+              <h4 class="qa__h"><button class="qa__btn" type="button" id="q11" aria-expanded="false" aria-controls="a11">Can I use it if I get drug tested?<span class="qa__i" aria-hidden="true"></span></button></h4>
+              <div class="qa__a" id="a11" hidden><p>Each pouch has <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and no nicotine. The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement. <a href="science.html#tested">Everything in a pouch, for you and your trainer</a>.</p></div>
+            </div>
+            <div class="qa">
               <h4 class="qa__h"><button class="qa__btn" type="button" id="q5" aria-expanded="false" aria-controls="a5">How long does a tin last?<span class="qa__i" aria-hidden="true"></span></button></h4>
               <div class="qa__a" id="a5" hidden><p>A tin holds <span data-formula="perTin">18</span> pouches. At one a day that is <span data-formula="perTin">18</span> days; at two a day, half that. A 5-pack is <span data-formula="perTin.x5">90</span> pouches.</p></div>
             </div>
@@ -530,10 +546,6 @@
             <div class="qa">
               <h4 class="qa__h"><button class="qa__btn" type="button" id="q10" aria-expanded="false" aria-controls="a10">How much caffeine is in one?<span class="qa__i" aria-hidden="true"></span></button></h4>
               <div class="qa__a" id="a10" hidden><p><span data-formula="caffeine.mg" data-fmt="compact">40mg</span> per pouch. Three pouches is 120mg. Don't use more than six in a day, and count your other caffeine.</p></div>
-            </div>
-            <div class="qa">
-              <h4 class="qa__h"><button class="qa__btn" type="button" id="q11" aria-expanded="false" aria-controls="a11">Can I use it if I get drug tested?<span class="qa__i" aria-hidden="true"></span></button></h4>
-              <div class="qa__a" id="a11" hidden><p>Each pouch has <span data-formula="caffeine.mg" data-fmt="compact">40mg</span> of caffeine and no nicotine. The NCAA only restricts caffeine above a urine level of 15 micrograms per milliliter. Zelyte is not third-party certified for sport yet, so check with your athletic trainer before using any supplement.</p></div>
             </div>
           </div>
         </div>

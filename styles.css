@@ -187,8 +187,8 @@ p{max-width:68ch}
    white with blue type. The product page keeps its outline nav button
    (.has-order .nav__cta, later at the same weight) and its flavor-colored
    buy bar (.cta-bar--buy, 17f). */
-.btn.nav__cta,.btn.hero__btn,.cta-bar:not(.cta-bar--buy) .btn,.menu .btn.menu__cta{background:var(--blue);border-color:var(--blue);color:var(--white)}
-.btn.nav__cta:hover,.btn.hero__btn:hover,.cta-bar:not(.cta-bar--buy) .btn:hover{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.btn.nav__cta,.btn.hero__btn,.btn.hero__go,.cta-bar:not(.cta-bar--buy) .btn,.menu .btn.menu__cta{background:var(--blue);border-color:var(--blue);color:var(--white)}
+.btn.nav__cta:hover,.btn.hero__btn:hover,.btn.hero__go:hover,.cta-bar:not(.cta-bar--buy) .btn:hover{background:var(--navy);border-color:var(--navy);color:var(--white)}
 .menu .btn.menu__cta:hover{background:var(--white);border-color:var(--white);color:var(--blue)}
 /* The ghost stays a ghost on a dark card: `.is-dark .btn` above would
    otherwise fill it chalk under its own chalk type. */
@@ -444,6 +444,30 @@ h1.hero__h1{font-size:clamp(1.6rem,8vw,3.6rem);letter-spacing:-.045em;line-heigh
 .hero__btn{margin-top:clamp(16px,2vw,26px);min-height:48px;min-width:12em}
 .hero__tin{position:relative;z-index:1;width:auto;height:min(130px,17svh)}
 .hero__copy{position:relative;z-index:2}
+/* What it is not, on the first screen: four numbers on one line, the buy
+   box's own fact row (17f), nicotine first. Someone who has never heard of
+   ZELYTE reads a white tin of pouches as nicotine until this says no. */
+.hero__facts{
+  list-style:none;margin:clamp(14px,2vw,22px) 0 0;padding:10px 0;max-width:460px;
+  display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;   /* "electrolytes" needs more than a quarter */
+  border-top:1px solid var(--hair-light);border-bottom:1px solid var(--hair-light);
+}
+.hero__facts li{
+  display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 0 0 10px;border-left:1px solid var(--hair-light);
+  font-family:var(--data);font-weight:500;font-size:12px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--iron);white-space:nowrap;
+}
+.hero__facts li:first-child{padding-left:0;border-left:0;color:var(--asphalt)}
+.hero__facts b{font-family:var(--display);font-weight:400;font-size:clamp(20px,2vw,26px);line-height:1.1;letter-spacing:-.02em;color:var(--asphalt)}
+@media (max-width:359.98px){.hero__facts li{font-size:11px;letter-spacing:0}}
+/* While sales are closed the hero's action is the email form itself: the
+   field and its button on one line where they fit (they wrap, the button
+   full width, on the narrowest phones). 16px in the field, or an iPhone zooms the page in when it is
+   tapped. */
+.hero__join{margin-top:clamp(16px,2vw,24px);max-width:520px}
+.hero__form{gap:8px;max-width:none}
+.hero__form .capture__input{flex:1 1 150px;min-height:52px;padding:10px 14px;font-size:16px;letter-spacing:0}
+.hero__go{flex:1 0 auto;min-height:52px;padding:0 18px;white-space:nowrap}
+.hero__join .capture__micro{margin-top:12px}
 /* The 3D tins (main.js 6e, tools/3d/src/float.js): a canvas laid over each
    tin's picture, a little larger than it to leave room for the turn. The
    picture keeps its place and its words. A tile's tin lets the pointer
@@ -525,6 +549,7 @@ a.sku:hover{transform:translateY(-3px)}
 .capture__input:focus{border-color:var(--asphalt)}
 .capture__input[aria-invalid="true"]{border-color:var(--cherry)}
 .capture__micro{font-family:var(--data);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--iron);margin:16px 0 0}
+.capture__micro.capture__micro:empty{margin:0}   /* no line: no gap, but still there to announce an error */
 .is-dark .capture__micro{color:var(--frost)}
 .capture__micro.is-error{color:var(--cherry)}
 .capture__micro.is-ok{color:var(--asphalt)}
@@ -562,7 +587,10 @@ a.sku:hover{transform:translateY(-3px)}
 .wlp__panel{
   position:relative;
   width:min(560px,100%);
+  /* dvh: on an iPhone 100vh is the screen with Safari's bars away, so a
+     panel sized by it runs under the toolbar and its last control with it. */
   max-height:calc(100vh - (var(--gutter) * 2));
+  max-height:calc(100dvh - (var(--gutter) * 2));
   overflow-y:auto;
   background:var(--asphalt);
   /* Declared here, not inherited. The chalk on every other dark surface comes
@@ -584,6 +612,9 @@ a.sku:hover{transform:translateY(-3px)}
 .wlp h2.wlp__h{font-size:clamp(28px,3.4vw,40px);margin:6px 0 0}
 .wlp .lede{margin-top:12px}
 .wlp .capture__form{margin-top:clamp(18px,2.2vw,24px);max-width:none}
+/* 16px in the field, or an iPhone zooms the page in when it is focused,
+   which is at once when a button opened the dialog. */
+.wlp .capture__input,.signup .capture__input{font-size:16px;letter-spacing:0}
 .wlp__buy{margin-top:clamp(18px,2.2vw,24px);width:100%}
 .wlp__or{margin:clamp(18px,2.2vw,24px) 0 0;font-size:15px;line-height:20px;color:var(--frost)}
 .wlp__or+.capture__form{margin-top:10px}
@@ -601,29 +632,47 @@ body.popup-open{overflow:hidden}
 
 
 
-/* 17d PACK BUILDER ========================================================
-   main.js section 13c. It is the popup's .wlp shell with two steppers in it,
-   so everything above applies and this adds only the rows. Same eight colors:
-   hairline rows on asphalt, mono numerals, chalk only on the action.
+/* 17d THE CHECKOUT SHEET ==================================================
+   main.js section 13c. The popup's .wlp shell, as a summary: what was chosen
+   in the buy box read back (two rows), the price, shipping, the ship date,
+   the charge. It asks nothing. Same eight colors: hairline rows on asphalt,
+   mono labels, chalk only on the action.
+
+   THE BUTTON IS ALWAYS ON SCREEN. The panel is a column: the body scrolls,
+   the footer (the button, its status line, "Change order") does not. On a
+   phone the panel is a sheet at the foot of the screen, as tall as the
+   screen really is (dvh, see 17c) and clear of the home indicator.
    ========================================================================== */
-.steps{margin-top:clamp(20px,2.6vw,28px);border-top:1px solid var(--hair-dark)}
-.step{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--hair-dark)}
-.step__k{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--chalk)}
-.step__ctl{display:flex;align-items:center;gap:6px}
-.step__btn{
-  width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;
-  background:transparent;color:var(--chalk);border:1px solid var(--hair-dark);border-radius:var(--r-btn);
-  font-family:var(--data);font-size:18px;line-height:1;cursor:pointer;
-}
-.step__btn:hover:not(:disabled){border-color:var(--chalk)}
-.step__btn:disabled{color:var(--iron);cursor:default}
-.step__n{min-width:2.5ch;text-align:center;font-family:var(--data);font-size:18px;color:var(--chalk)}
-.wlp .mode{margin-top:clamp(18px,2.2vw,24px)}
+.wlp__panel.sheet{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.sheet__body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(26px,3.6vw,40px) clamp(20px,3.6vw,40px) 18px}
+.sheet__rows{margin-top:clamp(16px,2.2vw,22px);border-top:1px solid var(--hair-dark)}
+.sheet__row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--hair-dark)}
+.sheet__k{flex:none;font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--frost)}
+.sheet__v{font-weight:600;font-size:16px;line-height:1.3;text-align:right;color:var(--chalk)}
 .pack__price{font-family:var(--display);font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em;line-height:1;margin:clamp(18px,2.2vw,24px) 0 0;color:var(--chalk)}
 .pack__terms{margin:10px 0 0;font-size:1rem;color:var(--frost)}
 .pack__ships{margin:10px 0 0;font-size:1rem;font-weight:600;color:var(--chalk)}
-.pack__go{margin-top:clamp(18px,2.2vw,24px);width:100%}
+.sheet__foot{
+  flex:none;display:flex;flex-direction:column;align-items:center;
+  padding:14px clamp(20px,3.6vw,40px) calc(10px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--hair-dark);background:var(--asphalt);
+}
+.pack__go{width:100%;min-height:54px;font-size:15px}
 .pack__go:disabled{opacity:.6;cursor:default}
+.sheet__foot .capture__micro{margin-top:10px;text-align:center}
+.sheet__back{
+  min-height:44px;margin-top:2px;padding:0 14px;background:none;border:0;cursor:pointer;
+  font:inherit;font-size:15px;color:var(--frost);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;
+}
+.sheet__back:hover{color:var(--chalk)}
+.sheet__back:disabled{opacity:.5;cursor:default}
+@media (max-width:599.98px){
+  .wlp--sheet{align-items:flex-end;padding:0}
+  .wlp--sheet .wlp__panel{
+    width:100%;border-width:1px 0 0;border-radius:var(--r-card) var(--r-card) 0 0;
+    max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);
+  }
+}
 
 
 /* 17e PACK CARDS (shared) ==================================================
@@ -782,16 +831,17 @@ body.is-live .set__c--cherry{transition:opacity 520ms linear}
 }
 h1.display.buy__h{font-size:clamp(19px,5.9vw,30px);line-height:1;letter-spacing:-.035em}
 .buy__lede{order:5;margin:22px 0 0;font-size:16px;line-height:1.45;color:var(--iron);max-width:none}
-.buy__facts{
-  order:5;list-style:none;margin:14px 0 0;padding:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  border-top:1px solid var(--hair-light);border-bottom:1px solid var(--hair-light);
-}
+/* The facts. On a phone (and up to 900px) one tight line right under the
+   heading, nicotine first, so "0 nicotine" is on the first screen; from
+   900px the four-column row with the big numbers. */
+.buy__facts{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 0}
 .buy__facts li{
-  display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 0 0 10px;border-left:1px solid var(--hair-light);
-  font-family:var(--data);font-weight:500;font-size:12px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--iron);white-space:nowrap;
+  display:inline-flex;align-items:baseline;gap:4px;min-width:0;
+  font-family:var(--data);font-weight:500;font-size:12px;line-height:16px;letter-spacing:.02em;text-transform:uppercase;color:var(--iron);white-space:nowrap;
 }
-.buy__facts li:first-child{padding-left:0;border-left:0}
-.buy__facts b{font-family:var(--display);font-weight:400;font-size:20px;line-height:23px;letter-spacing:-.02em;color:var(--asphalt)}
+.buy__facts li+li::before{content:'\00b7';margin:0 1px 0 5px}
+.buy__facts b{font-weight:500;color:var(--asphalt)}
+.buy__facts li:first-child{color:var(--asphalt)}
 
 /* A step: a small label over its control. On a phone the flavor and the
    pack say what they are, so their labels are for screen readers. */
@@ -888,7 +938,7 @@ h1.display.buy__h{font-size:clamp(19px,5.9vw,30px);line-height:1;letter-spacing:
 
 /* Segmented controls: equal segments on a faint track, and a white thumb
    that slides to the one picked (13d sets --i; :has() does it without
-   JS). Plan is Subscribe | One time; under Subscribe, how often. */
+   JS). Plan is One time | Subscribe; under Subscribe, how often. */
 .seg{
   --n:2;--i:0;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));
   padding:3px;background:rgba(12,14,16,.07);border-radius:var(--r-ui);
@@ -914,6 +964,14 @@ h1.display.buy__h{font-size:clamp(19px,5.9vw,30px);line-height:1;letter-spacing:
 .seg__in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .seg__opt:has(.seg__in:focus-visible){outline:2px solid var(--asphalt);outline-offset:-2px;border-radius:calc(var(--r-ui) - 2px)}
 .seg--sm .seg__opt{font-family:var(--body);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none}
+/* What Subscribe saves on the pack that is picked (13d), under its name:
+   two short lines fit a segment at any width, where one long one did not. */
+.seg__opt>span:has(.seg__save:not([hidden])){flex-direction:column;gap:1px}
+.seg__save{
+  font-family:var(--data);font-style:normal;font-weight:500;font-size:12px;line-height:14px;letter-spacing:.03em;white-space:nowrap;
+  color:var(--sku-btn);
+}
+.seg__save[hidden]{display:none}
 
 /* PLAN: the segments, then Subscribe's fold: how often, what that comes
    to a day, and on 5 tins the free tin in box 2 with its flavor. */
@@ -969,6 +1027,23 @@ h1.display.buy__h{font-size:clamp(19px,5.9vw,30px);line-height:1;letter-spacing:
 .buy .capture__form.upd__form{flex-direction:row;flex-wrap:wrap;gap:8px}
 .buy .capture__form.upd__form .capture__input{flex:1 1 200px;width:auto;min-height:50px;padding:10px 14px}
 .upd__btn{flex:1 0 auto;min-height:50px;padding:0 16px;white-space:nowrap}
+/* While sales are closed (main.js 13d: .is-waitlist) the form is the box's
+   one action and stands first, right under the facts: its line in ink, no
+   rule over it, and the field and button on one line wherever they fit. */
+.buy.is-waitlist .upd{margin-top:14px;padding-top:0;border-top:0}
+.buy.is-waitlist .upd__k{font-size:15px;color:var(--asphalt)}
+.buy.is-waitlist .capture__form.upd__form .capture__input{flex:1 1 150px}
+.buy.is-waitlist .buy__go{margin-top:12px}
+/* A short phone (an iPhone SE): the field and the button share a line, so
+   the button is still on the first screen under the tin. */
+@media (max-height:700px) and (min-width:360px) and (max-width:899.98px){
+  .buy.is-waitlist .capture__form.upd__form{flex-wrap:nowrap}
+  .buy.is-waitlist .capture__form.upd__form .capture__input{flex:1 1 auto;min-width:0}
+  .buy.is-waitlist .upd__btn{flex:none;width:auto}
+}
+/* What "+ shipping" means, by the button (under the packs while sales are
+   closed and there is no button). */
+.buy__note--ship{margin-top:10px}
 .sum__terms{margin:0;font-size:14px;line-height:20px;color:var(--iron)}
 .sum__tlink{
   display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-12px 0;padding:0 4px;
@@ -1036,7 +1111,14 @@ h1.display.buy__h{font-size:clamp(19px,5.9vw,30px);line-height:1;letter-spacing:
   }
   h1.display.buy__h{font-size:clamp(23px,1.96vw,29px);line-height:.98}
   .buy__lede{order:0;margin-top:9px}
-  .buy__facts{order:0;margin-top:14px;padding:9px 0}
+  .buy__facts{
+    margin-top:14px;padding:9px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+    border-top:1px solid var(--hair-light);border-bottom:1px solid var(--hair-light);
+  }
+  .buy__facts li{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:0 0 0 10px;border-left:1px solid var(--hair-light);line-height:14px;letter-spacing:.04em}
+  .buy__facts li:first-child{padding-left:0;border-left:0}
+  .buy__facts li+li::before{content:none}
+  .buy__facts b{font-family:var(--display);font-weight:400;font-size:20px;line-height:23px;letter-spacing:-.02em}
   .buy__step,.buy__step--flavor,.buy__step--pack{margin-top:16px}
   .fl{gap:8px;padding-right:6px}
   .fl__sw{width:38px}
@@ -1148,7 +1230,7 @@ body.is-live .one{transition:background-color 400ms var(--ease)}
 .one__list div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:5px;min-width:0;padding:13px 0 18px;border-top:1px solid rgba(255,255,255,.34)}
 .one__list dt{font-family:var(--data);font-weight:500;font-size:13px;line-height:17px;letter-spacing:.03em;text-transform:uppercase}
 .one__list dd{margin:0;font-family:var(--display);font-size:clamp(23px,7vw,40px);line-height:1;letter-spacing:-.04em;text-transform:uppercase;white-space:nowrap}
-.one__more{margin:4px 0 0}
+.one__more{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:0 24px}
 .one__more a{
   display:inline-flex;align-items:center;min-height:44px;
   font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase;
@@ -1469,26 +1551,6 @@ html:not(.js) .gal__half--cherry{background:var(--cherry)}
    the page still prices correctly with JavaScript off. The section carries
    the mode; JS only swaps that one class. */
 .is-mode-sub .m-one,.is-mode-one .m-sub{display:none}
-.mode{
-  display:inline-flex;gap:4px;padding:4px;margin-top:clamp(24px,3vw,32px);
-  background:var(--white);border:1px solid var(--hair-light);border-radius:var(--r-ui);
-}
-.is-dark .mode{background:transparent;border-color:var(--hair-dark)}
-.mode__btn{
-  font-family:var(--data);font-weight:500;font-size:13px;
-  letter-spacing:.05em;text-transform:uppercase;
-  color:var(--iron);background:transparent;border:0;border-radius:calc(var(--r-ui) - 4px);
-  padding:9px 16px;cursor:pointer;white-space:nowrap;
-}
-.mode__btn:hover{color:var(--asphalt)}
-.mode__btn:active{transform:scale(.96)}
-.is-dark .mode__btn{color:var(--frost)}
-.is-dark .mode__btn:hover{color:var(--chalk)}
-/* Chalk on asphalt (16.15:1), the primary button's pairing; turned over
-   on a dark card. */
-.mode__btn.is-on{background:var(--asphalt);color:var(--chalk)}
-.is-dark .mode__btn.is-on{background:var(--chalk);color:var(--asphalt)}
-
 .timeline{list-style:none;margin:clamp(28px,3.6vw,48px) 0 0;padding:0;display:grid;gap:0}
 .timeline li{display:grid;grid-template-columns:88px 1fr;gap:clamp(16px,2.4vw,32px);padding:18px 0;border-top:1px solid var(--hair-dark)}
 .timeline__y{font-family:var(--data);font-weight:500;font-size:13px;letter-spacing:.05em;color:var(--chalk)}
@@ -1711,6 +1773,13 @@ html:not(.js) .gal__half--cherry{background:var(--cherry)}
 }
 
 
+/* The label's "Other ingredients", under the panel and as wide as it. */
+.ingr{max-width:420px;margin-top:22px}
+.ingr__k{margin:0;font-family:var(--data);font-weight:500;font-size:13px;line-height:1.4;letter-spacing:.05em;text-transform:uppercase;color:var(--asphalt)}
+.ingr__list{margin:8px 0 0;max-width:none;font-size:17px;line-height:1.5;color:var(--asphalt)}
+.ingr__note{margin:10px 0 0;max-width:none;font-family:var(--data);font-size:13px;line-height:1.5;letter-spacing:.02em;color:var(--iron)}
+
+
 /* 19 FOOTER =============================================================== */
 .footer{
   background:var(--asphalt);color:var(--chalk);
@@ -1834,7 +1903,7 @@ html.js .reveal.is-now{transition:none}
 .num--lead{grid-column:1/-1;background:var(--blue);border-color:var(--blue)}
 .num--lead dt,.num--lead dd{color:var(--white)}   /* 4.90:1 */
 .inside__line{margin:clamp(20px,2.8vw,32px) 0 0;font-weight:600;font-size:clamp(18px,1.6vw,22px)}
-.inside__more{margin:4px 0 0}
+.inside__more{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:0 24px}
 .inside__more a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--navy);text-underline-offset:4px}
 
 /* Why a pouch (dark): four tiles, each with a big mono index. */
@@ -1972,10 +2041,12 @@ html.js .reveal.is-now{transition:none}
   .hero__copy{display:contents}
   .hero__copy>*{position:relative;z-index:2;grid-column:1}
   .hero__copy>h1.hero__h1{grid-column:1 / -1;font-size:clamp(2.4rem,8vw,4rem);margin-bottom:clamp(8px,2vw,20px)}
-  .hero__stage{grid-column:2;grid-row:2 / span 2}
-  /* The two rows split the tin's height; the tagline and button meet in the middle. */
+  .hero__stage{grid-column:2;grid-row:2 / span 3}
+  /* The tin stands beside the tagline, the facts and the button (or the
+     email form), which meet around its middle. */
   .hero__kicker{align-self:end}
   .hero__btn{justify-self:start;align-self:start}
+  .hero__join{align-self:start}
 }
 @media (min-width:900px){
 
@@ -2009,33 +2080,19 @@ html.js .reveal.is-now{transition:none}
 
 
 /* 22e HOW ZELYTE COMPARES (index.html #compare) ==========================
-   A scorecard: headline, one price line, the source note, the Subscribe /
-   Buy once pill (section 18's .mode, run by main.js 12b), then one compact
-   table with ZELYTE as the single solid asphalt column, and a closed
-   "How we priced this". Same card padding, wrap and h2 as every other home
-   card; sized so the whole card fits a 1440x900 screen (and so pins, like
-   #how). "Price per pouch" is the last row and the loudest: each brand's
-   own pouch, never two brands added together.
-
-   Both prices sit in one grid cell (.cmp__p / .cmp__v): the inactive one is
-   hidden with visibility, not display, so the toggle never moves anything.
+   What is in one pouch: headline, one line, the source note, then one
+   compact table with ZELYTE as the single solid asphalt column, and a
+   closed "Sources". Same card padding, wrap and h2 as every other home
+   card. No price is compared (main.js 13e), so there is no Subscribe / Buy
+   once pill and no louder last row: four equal rows.
 
    Below 768 each row is its own white tile: the label, ZELYTE as a full
    asphalt block, then the other three side by side, each named from
-   data-brand. The pill sticks under the nav while the card is on screen;
-   overflow:clip (not hidden) keeps the card's rounded clip without making
-   it a scroll container, which would stop the pill sticking.
+   data-brand.
    ========================================================================== */
 #compare{overflow:hidden;overflow:clip}
 .cmp__line{margin:clamp(12px,1.4vw,18px) 0 0;font-weight:600;font-size:clamp(18px,1.6vw,22px);line-height:1.3;color:var(--asphalt)}
-.cmp__v{color:var(--asphalt)}
 .cmp__src{margin:6px 0 0;font-family:var(--data);font-size:13px;line-height:1.5;letter-spacing:.02em;color:var(--iron)}
-.cmp__modes{display:flex;justify-content:center;margin-top:clamp(14px,1.8vw,22px)}
-.cmp__modes .mode{margin-top:0}
-
-.cmp__p,.cmp__v{display:inline-grid}
-.cmp__p>*,.cmp__v>*{grid-area:1/1}
-#compare.is-mode-sub .m-one,#compare.is-mode-one .m-sub{display:block;visibility:hidden}
 
 .cmp{
   margin-top:clamp(12px,1.4vw,16px);
@@ -2057,14 +2114,7 @@ html.js .reveal.is-now{transition:none}
 .cmp__us{font-family:var(--display);font-size:clamp(16px,1.5vw,20px);letter-spacing:-.01em;color:var(--white)}
 .cmp__ic{display:inline-block;width:24px;height:24px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .cmp__ic--no{stroke-width:1.8;color:var(--iron)}
-/* The main row: last, taller, set off by a heavier rule, prices in Archivo. */
-.cmp__t tbody tr:nth-last-child(2)>*{border-bottom:2px solid var(--asphalt)}
-.cmp__t tbody tr:nth-last-child(2)>.is-us{border-bottom-color:rgba(255,255,255,.5)}
 .cmp__t tbody tr:last-child>*{border-bottom:0}
-.cmp__main th,.cmp__main td{height:84px;background:rgba(12,14,16,.04)}
-.cmp__main .cmp__k{font-size:14px}
-.cmp__p{font-family:var(--display);font-size:clamp(24px,2.3vw,32px);line-height:1;letter-spacing:-.02em}
-.cmp__p .is-na{align-self:center;font-family:var(--body);font-weight:500;font-size:14px;letter-spacing:0;line-height:1.2;color:var(--iron)}
 
 .cmp__how{margin-top:clamp(8px,1vw,12px)}
 .cmp__how summary{
@@ -2082,11 +2132,6 @@ html.js .reveal.is-now{transition:none}
 .cmp__how-src a{display:inline-flex;align-items:center;min-height:44px;font-family:var(--data);font-size:13px;color:var(--asphalt);text-underline-offset:3px;text-decoration-thickness:1px}
 
 @media (max-width:767px){
-  .cmp__modes{
-    position:sticky;top:calc(var(--nav-h) + 8px);z-index:3;
-    margin-inline:calc(var(--gutter) * -1);padding:8px var(--gutter);
-    background:linear-gradient(var(--chalk) 75%,rgba(233,235,234,0));
-  }
   .cmp{padding:0;background:transparent;border:0;border-radius:0;margin-top:4px}
   .cmp__t,.cmp__t tbody,.cmp__t th,.cmp__t td{display:block}
   .cmp__t thead{display:none}
@@ -2107,15 +2152,8 @@ html.js .reveal.is-now{transition:none}
   .cmp__t td.is-us{grid-column:1/-1;display:block;padding:9px 12px;font-size:16px;text-align:right;background:var(--asphalt)}
   .cmp__t td.is-us{line-height:24px}
   .cmp__t td.is-us::before{float:left;line-height:24px;color:var(--white)}
-  .cmp__main td.is-us::before{line-height:34px}
-  /* Price per pouch: the loudest tile. */
-  .cmp__main{border:2px solid var(--asphalt)!important;box-shadow:0 6px 18px rgba(12,14,16,.14)}
-  .cmp__main .cmp__k{font-size:15px}
-  .cmp__main td .cmp__p{font-size:22px}
-  .cmp__main td.is-us .cmp__p{font-size:34px}
 }
-/* Narrowest phones: the other three stack, one line each, so "Subscription
-   only" never has to break. */
+/* Narrowest phones: the other three stack, one line each. */
 @media (max-width:359px){
   .cmp__t tr{grid-template-columns:1fr}
   .cmp__t td{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
@@ -2137,9 +2175,7 @@ html.js .reveal.is-now{transition:none}
 .legal__toc a{padding:11px 0;margin:0;min-height:44px;align-items:center}
 .menu__links a{display:inline-flex;align-items:center;min-height:44px}
 .menu__cta{align-self:flex-start;min-height:48px}
-.mode__btn{min-height:44px;padding:0 18px}
 .wlp__x{width:44px;height:44px;padding:0;top:6px;right:8px}
-.step__btn{width:44px;height:44px}
 .footer__cols div{gap:0}
 .footer__cols a,.footer__legal a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 .footer__legal nav{gap:8px 18px;flex-wrap:wrap}

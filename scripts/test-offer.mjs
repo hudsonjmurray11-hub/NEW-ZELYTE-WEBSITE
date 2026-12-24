@@ -26,7 +26,7 @@ function load(overrides = {}, formula = {}) {
     function dollars(v) { var n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; }
   ` + main.slice(a, b) + `
     globalThis.api = { usageHint, bestFit, saveVsTin, perTin, perPouch, tinBase, orderTotal, packPrice, freeTins, money,
-      renewText, renewShort, firstRenewal, planFor, PREORDER, shipText, shipWords, shipsText, tinsLabel, canSubscribe, freqLabel, freqShort, shipsFree, FREQS, SHOP_PRICES, SUBS, SHIP_DATE };`, ctx);
+      renewText, renewShort, firstRenewal, planFor, PREORDER, shipText, shipHint, shipsText, tinsLabel, canSubscribe, freqLabel, freqShort, shipsFree, FREQS, SHOP_PRICES, SUBS, SHIP_DATE };`, ctx);
   return ctx.api;
 }
 const PACKS = ['single', 'pro', 'elite'];
@@ -61,10 +61,15 @@ test('savings are measured against the single tin', () => {
 test('shipping: no flat fee; carrier rate at checkout on 1 and 3 tins, free on 5 only', () => {
   const o = load();
   assert.deepEqual(PACKS.map(o.shipsFree), [false, false, true]);
-  assert.deepEqual(PACKS.map(o.shipWords), ['Shipping calculated at checkout', 'Shipping calculated at checkout', 'Free shipping']);
-  assert.match(o.shipText('single'), /full carrier-calculated shipping rate for your address, shown at checkout/);
+  assert.equal(o.shipText('single'), "Shipping is the carrier's rate for your address, shown at checkout before you pay.");
   assert.equal(o.shipText('single'), o.shipText('pro'));
   assert.equal(o.shipText('elite'), 'Free shipping: we cover the full cost.');
+  // Under the pack cards: what "+ shipping" means, and the pack that has none.
+  assert.equal(o.shipHint('single'), o.shipText('single') + ' 5 tins ship free.');
+  assert.equal(o.shipHint('single'), o.shipHint('pro'));
+  assert.equal(o.shipHint('elite'), 'Free shipping on 5 tins: we cover the full cost.');
+  // No amount, anywhere: only Shopify checkout knows the carrier's rate.
+  for (const p of PACKS) assert.ok(!/\$\d/.test(o.shipText(p) + o.shipHint(p)), p);
   // The total the site shows never includes a shipping amount.
   assert.deepEqual(PACKS.map(p => o.orderTotal(p, 'one')), [11, 33, 50]);
   const offer = main.slice(a, b);
@@ -86,9 +91,10 @@ test('the shipped state: subscriptions on, pre-order on', () => {
   assert.deepEqual(PACKS.map(p => [o.SHOP_PRICES[p].one, o.SHOP_PRICES[p].sub]), [[11, null], [33, 29], [50, 42]]);
 });
 
-test('the plan a pack opens on: Subscribe for 3 and 5 tins until One time is picked; a single tin is one time', () => {
+test('the plan a pack opens on: ONE TIME, always; Subscribe only when it is picked, and never on a single tin', () => {
   const o = load();
-  assert.deepEqual(PACKS.map(p => o.planFor(p, null)), ['one', 'sub', 'sub']);
+  assert.deepEqual(PACKS.map(p => o.planFor(p, null)), ['one', 'one', 'one']);
+  assert.deepEqual(PACKS.map(p => o.planFor(p, undefined)), ['one', 'one', 'one']);
   assert.deepEqual(PACKS.map(p => o.planFor(p, 'one')), ['one', 'one', 'one']);
   assert.deepEqual(PACKS.map(p => o.planFor(p, 'sub')), ['one', 'sub', 'sub']);
   assert.deepEqual(PACKS.map(p => load({ SUBSCRIPTIONS: false }).planFor(p, 'sub')), ['one', 'one', 'one']);

@@ -72,5 +72,17 @@ window.ZELYTE_FORMULA = {
      control rather than being buried in the FAQ. */
   dose: { min: 1, max: 3, dailyMax: 6 },
 
-  perTin: 18
+  perTin: 18,
+
+  /* THE LABEL'S OWN WORDS. "Other Ingredients" and the country of
+     manufacture, copied from the printed bottom label of both tins (label
+     file v16; assets/3d/mint-bottom.webp and cherry-bottom.webp are the
+     same file as pictures). Both flavors print the same list. Names only,
+     in the label's order: no weight belongs here, and the compound weights
+     above stay internal. science.html shows these through the
+     data-formula tokens `otherIngredients` and `madeIn`. Change them only
+     when the printed label changes. */
+  otherIngredients: ['Microcrystalline Cellulose', 'Water', 'Vegetable Glycerin', 'Salt', 'Potassium Citrate',
+    'Magnesium Oxide', 'Sodium Carbonate', 'Xylitol', 'Natural and Artificial Flavors', 'Sucralose'],
+  madeIn: 'Sweden'
 };
